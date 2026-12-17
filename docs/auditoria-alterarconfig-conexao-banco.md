@@ -181,3 +181,37 @@ A análise direta do binário confirma que `AlteraConfig.exe` é um executável 
 Ainda não é possível afirmar com rigor se o configurador persiste os valores no INI, no Registro ou em ambos, nem se executa um teste de conexão ao confirmar. Essa conclusão depende de descompilação do evento de gravação ou observação dinâmica em VM isolada.
 
 **Status final desta etapa: análise estática do binário concluída parcialmente; engenharia reversa do fluxo de persistência e teste dinâmico continuam pendentes.**
+
+
+## 11. Varredura adicional da árvore Git — 2026-12-17
+
+Foi consultada a árvore Git recursiva da branch `loto` do repositório de origem (`alexoaraujo/loto`), com **1.030 entradas** e resposta sem truncamento.
+
+Resultado da busca por nomes de arquivos relacionados ao utilitário/configuração:
+
+- Encontrado `Utilitarios/AlteraConfig.exe`.
+- Não encontrados, nessa branch, arquivos `.vbp`, `.frm`, `.cls` ou `.bas` que correspondam ao projeto-fonte do configurador.
+- Não encontrado arquivo `META.INI` na árvore examinada.
+- A busca por nomes também identificou `Gerencial/Gerencial.bas`, um artefato grande (4.689.630 bytes) que não foi tratado como fonte do configurador: sua associação ao `AlteraConfig.exe` não está demonstrada e a tentativa de leitura textual UTF-8 foi recusada pelo serviço.
+- A branch `main` também foi examinada pela árvore recursiva (891 entradas); não foram encontrados arquivos com esses nomes/extensões relacionados ao configurador.
+
+**Interpretação:** a ausência desses arquivos na árvore não prova que nunca existiram ou que não estejam em outro histórico/branch/repositório. Significa apenas que não estão presentes com esses nomes na árvore atual examinada. Não atribuir a `Gerencial.bas` a lógica de `AlteraConfig.exe` sem evidência de vínculo.
+
+### Próximos passos técnicos
+
+1. Obter uma cópia dos bytes do EXE e calcular SHA-256 em ambiente controlado, preservando o binário original.
+2. Fazer análise de recursos e descompilação VB6/P-code com ferramenta apropriada, sem executar o binário no host.
+3. Se a descompilação não recuperar o evento `cmdOk_Click`, executar o EXE em VM isolada com snapshot e monitoramento de arquivos/Registro/processos/rede, usando apenas banco descartável e credenciais sintéticas.
+4. Registrar alterações de `META.INI`, arquivos auxiliares e chaves de Registro antes/depois da confirmação no formulário.
+5. Observar chamadas ODBC e tráfego de rede para determinar se há teste de conexão; não conectar ao `dbBingo` original durante essa etapa.
+
+### Atualização da matriz
+
+| Verificação adicional | Estado |
+|---|---|
+| Árvore recursiva da branch `loto` | Examinada: 1.030 entradas, sem truncamento |
+| Fonte VB6 correspondente presente na branch `loto` | Não localizada |
+| `META.INI` presente na branch `loto` | Não localizado |
+| Árvore recursiva da branch `main` | Examinada: 891 entradas |
+| Fonte correspondente localizada na branch `main` | Não localizada |
+| Associação de `Gerencial/Gerencial.bas` ao configurador | Não demonstrada |
