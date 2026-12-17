@@ -1,32 +1,100 @@
-# Auditoria técnica — Alterarconfig.exe e conexão com banco de dados
+# Auditoria técnica — AlteraConfig.exe e conexão com banco de dados
 
 **Projeto de destino:** `alexoaraujo/nea-loro-bingo`  
-**Origem indicada:** `alexoaraujo/loto`, branch `loto`, diretório `Utilitarios`  
-**Data:** 2026-12-17  
-**Classificação:** análise preliminar; não autoriza alteração de produção.
+**Origem:** `alexoaraujo/loto`, branch `loto`, diretório `Utilitarios`  
+**Data da atualização:** 2026-12-17  
+**Classificação:** auditoria estática preliminar; sem execução do binário.
 
-## 1. Objetivo
+## 1. Identificação inequívoca do executável
 
-Documentar o funcionamento conhecido do utilitário legado `Alterarconfig.exe`, identificar como o sistema LOTO configura a conexão com SQL Server e estabelecer os pontos de validação necessários para reproduzir o comportamento no NEA Loro Bingo.
+O nome real encontrado no repositório é **`AlteraConfig.exe`** (não `Alterarconfig.exe`).
 
-## 2. Resultado técnico já identificado
+- Caminho: `Utilitarios/AlteraConfig.exe`
+- Branch: `loto`
+- Tamanho: 65.536 bytes (64 KiB)
+- Git blob SHA-1: `4d85f6841e39be69c224c310b01ce9cf9d3063e3`
+- Arquitetura PE: x86 / Intel 386 (32 bits)
+- Assinatura PE: `PE\0\0`
+- Seções: `.text`, `.data`, `.rsrc`
+- Importação direta observada: `MSVBVM60.DLL` (runtime Visual Basic 6)
 
-Em análise estática anterior do projeto auxiliar VB6 `REFERENCIAS/Projeto_AlteraConfig`, foram identificadas chamadas às funções:
+Link: https://github.com/alexoaraujo/loto/blob/loto/Utilitarios/AlteraConfig.exe
 
-- `GetSetting`: leitura de configurações persistidas no Registro do Windows.
-- `SaveSetting`: gravação de configurações no Registro do Windows.
+**Nota sobre integridade:** o identificador acima é o Git blob SHA-1, não um SHA-256 calculado sobre o arquivo. O SHA-256 ainda precisa ser calculado após obtenção dos bytes em ambiente local/controlado.
 
-O grupo de configuração identificado é `Conexao`, com os campos:
+## 2. Evidências extraídas diretamente do binário
 
-| Campo | Finalidade |
+A leitura Base64 do blob foi bem-sucedida e permitiu extrair strings ASCII/Unicode e a tabela de importações PE, sem executar o programa.
+
+### 2.1 Interface e campos
+
+Foram encontradas referências a:
+
+- Formulário: `frmConfigura`
+- Título/legenda: `Altera Configura` / `Altera Configuração`
+- Opções de produto: `optLoto` e `optLotoMania`
+- Campos: `txtNm_Server`, `txtNm_Database`, `txtUsuario`, `txtSenha`
+- Rótulos: `Nome do Servidor`, `Nome do Banco de Dados`, `Usuário`, `Senha`
+- Botão: `cmdOk`
+
+Isso confirma que o executável é um configurador VB6 com seleção LOTO/LOTOMANIA e campos de servidor, banco, usuário e senha.
+
+### 2.2 Dados e nomes de configuração
+
+Foram extraídas as strings:
+
+- `[Nm_Server]`
+- `[Nm_Database]`
+- `[User]`
+- `[Password]`
+- `Conexao`
+- `Nm_Server`
+- `Nm_Database`
+- `User`
+- `Password`
+- `StrConexao`
+- `META.INI`
+- `Cd_Cliente`
+- `Cliente`
+- `LotoGames`
+- `Sistema`
+- `Loto Virtual`
+- `Meta Sistemas`
+- `CopyRight`
+- `2000-2004`
+
+Foi encontrada também a string literal `200.173.122.18`. Ela pode representar um endereço padrão ou referência de configuração, mas seu uso efetivo não foi provado; não deve ser tratado como servidor ativo nem como destino autorizado.
+
+### 2.3 Conexão SQL
+
+O executável contém literalmente o modelo:
+
+```text
+driver={SQL SERVER};server=[Nm_Server];UID=[User];PWD=[Password];database=[Nm_Database];
+```
+
+A presença da string comprova que o binário contém esse formato de conexão ODBC para SQL Server. Não comprova, isoladamente, em que rotina é usada, se é gravada no INI ou no Registro, nem se a conexão é testada pelo próprio configurador.
+
+### 2.4 Importações e APIs
+
+A tabela de importação PE mostrou `MSVBVM60.DLL`, coerente com Visual Basic 6. Também foram identificadas referências a `GetComputerNameA`, `GetPrivateProfileIntA`, `kernel32`, `MAPI32.DLL` e funções MAPI de e-mail.
+
+A presença de `META.INI` e `GetPrivateProfileIntA` é evidência de uso ou referência à família de APIs de perfil/INI. Não basta para afirmar quais chaves são lidas ou gravadas. A importação direta de `GetPrivateProfileStringA` não apareceu na tabela examinada; chamadas dinâmicas ou indiretas ainda são possíveis.
+
+**Correção importante:** a hipótese anterior de que este executável usa `GetSetting/SaveSetting` e grava a configuração no Registro não foi confirmada pelo binário. Essa informação veio de análise de um projeto auxiliar VB6 e não deve ser atribuída automaticamente a `AlteraConfig.exe`. A persistência efetiva ainda precisa ser demonstrada.
+
+## 3. Modelo de conexão observado
+
+| Campo | Origem/uso indicado pelas strings |
 |---|---|
-| `Nm_Server` | Nome ou endereço do servidor SQL Server |
-| `Nm_Database` | Nome do banco de dados |
-| `User` | Login SQL |
-| `Password` | Senha SQL; dado secreto, não documentar seu valor |
-| `StrConexao` | String de conexão consumida pelo cliente |
+| `Nm_Server` | Nome/endereço do SQL Server |
+| `Nm_Database` | Banco de dados |
+| `User` | Login |
+| `Password` | Senha; segredo não reproduzido |
+| `StrConexao` | String de conexão |
+| `Conexao` | Nome de seção/grupo encontrado |
 
-O padrão de conexão identificado é compatível com ADO/ODBC para SQL Server:
+Modelo de conexão embutido no executável:
 
 ```text
 driver={SQL SERVER};
@@ -36,73 +104,80 @@ PWD=[Password];
 database=[Nm_Database];
 ```
 
-A string acima é um modelo ilustrativo com placeholders, não uma credencial utilizável.
+A quebra de linhas é apenas para legibilidade; a string extraída do binário está em uma única linha.
 
-## 3. Configuração observada no sistema legado
+## 4. Fluxo funcional reconstruído — confiança parcial
 
-Na auditoria de configuração informada anteriormente, os aplicativos LOTO e LOTOMANIA apresentaram:
+1. O usuário abre o formulário `frmConfigura`.
+2. Seleciona LOTO ou LOTOMANIA.
+3. Informa servidor, banco, usuário e senha.
+4. Aciona `cmdOk`.
+5. O programa provavelmente monta/atualiza os valores de configuração e a string `StrConexao`.
+
+Os passos 1–3 são fortemente sustentados pelos nomes de controles e rótulos extraídos. O passo 4 é sustentado pela existência do controle `cmdOk`. O comportamento interno do evento `cmdOk_Click`, o destino da gravação e eventual teste de conexão não foram descompilados nem observados em execução; portanto, o passo 5 permanece hipótese.
+
+## 5. Configuração do legado previamente observada
+
+Em auditoria anterior foram informados os seguintes valores para LOTO e LOTOMANIA:
 
 | Parâmetro | Valor observado |
 |---|---|
 | Servidor | `DESKTOP-C84FVAL` |
 | Banco | `dbBingo` |
 | Login | `sa` |
-| Senha | Configurada; valor omitido |
+| Senha | Configurada; omitida |
 
-Também foi identificado em `META.INI` o contexto do produto LOTO Virtual, com identificação da Meta Sistemas e referência de copyright 2000–2004.
+Esses valores são evidência de uma configuração observada anteriormente, não uma leitura demonstrada do conteúdo atual do executável. Não se deve inferir que `200.173.122.18` substitui o servidor observado.
 
-**Importante:** esses valores registram a configuração examinada, não comprovam que o executável apontado na solicitação foi aberto e executado nesta sessão, nem que o servidor permanece disponível.
+## 6. Arquivos web relacionados
 
-## 4. Fluxo funcional provável a validar
+Foi lido `lotogames/web.config` na branch `loto`. Ele contém configuração ASP.NET antiga e um atributo `sqlConnectionString` de estado de sessão com referência a `127.0.0.1` e login `sa`, sem senha preenchida. Esse atributo pertence à configuração de sessão ASP.NET e **não demonstra** que o utilitário VB6 usa a mesma conexão ou o mesmo banco.
 
-1. O operador abre o utilitário de configuração.
-2. O utilitário apresenta ou recebe os parâmetros de conexão.
-3. Os valores são persistidos no Registro do Windows sob a seção/aplicação correspondente.
-4. O utilitário pode montar ou atualizar `StrConexao`.
-5. O aplicativo principal lê os parâmetros e utiliza ADO/ODBC para abrir a conexão com SQL Server.
+O arquivo `lotogames/util/atuconfsite.asp` instancia `ConfSite.clsConfSite` e lê valores de configuração do site para o objeto `Application`; não estabelece, por si só, a relação com `AlteraConfig.exe`.
 
-Os passos 1–5 constituem a hipótese de fluxo derivada do padrão VB6 identificado. A confirmação definitiva exige examinar o código-fonte correspondente ao executável e observar as chamadas efetivas em execução.
+## 7. Limitações da análise atual
 
-## 5. Pontos que ainda exigem validação direta do Alterarconfig.exe
+- Foi possível identificar e ler os bytes do EXE via Base64, mas não executá-lo.
+- Não foi feito cálculo SHA-256 local.
+- Não foi feita descompilação completa do P-code/código nativo VB6 nem reconstrução do evento `cmdOk_Click`.
+- Não foi localizada, nesta etapa, a fonte VB6 correspondente (`.vbp`, `.frm`, `.bas`, `.cls`) que prove a lógica interna.
+- Não foram confirmadas a chave/arquivo de persistência, as opções exatas de INI, nem se o utilitário testa a conexão.
+- Não foram executadas conexões contra servidor ou banco real.
+- A string `200.173.122.18` não foi atribuída a um endpoint operacional.
 
-- Localizar e obter o binário exato da branch `loto` e confirmar seu SHA-256.
-- Identificar versão, arquitetura e dependências VB6/ADO/ODBC.
-- Localizar o projeto VB6 correspondente (`.vbp`, `.frm`, `.bas`, `.cls`) e associá-lo ao executável por evidências.
-- Confirmar a chave exata do Registro: raiz, subchaves, nome do aplicativo e valores.
-- Confirmar se o utilitário grava `StrConexao` ou se a string é montada pelo aplicativo consumidor.
-- Identificar se há teste de conexão, tratamento de erro e validação dos campos.
-- Confirmar o comportamento quando servidor, banco, usuário ou senha estão vazios/incorretos.
-- Confirmar dependências de driver SQL Server e versão do provider ADO.
-- Comparar a configuração de LOTO e LOTOMANIA sem copiar segredos.
+## 8. Segurança e recomendações para o NEA Loro Bingo
 
-**Limitação desta entrega:** a leitura do caminho `Utilitarios/Alterarconfig.exe` pela API de conteúdo do GitHub retornou 404 nesta sessão. Portanto, o binário não foi inspecionado diretamente nesta execução. O resultado acima aproveita a análise estática anterior do projeto auxiliar VB6 e os dados de configuração já examinados; não deve ser interpretado como laudo final do binário.
+- Não versionar senha, string de conexão completa ou exportações de Registro/INI com credenciais.
+- Não reutilizar o login administrativo `sa` na aplicação nova.
+- Utilizar identidade de banco com privilégio mínimo, segredo em secret manager/variável protegida e TLS validado.
+- Separar desenvolvimento, homologação e produção.
+- Não copiar automaticamente o endereço IP embutido no EXE para configuração do NEA.
+- Não executar o utilitário legado contra produção; usar VM isolada e banco descartável/snapshot.
+- Preservar o binário original e registrar SHA-256 calculado localmente antes dos testes.
 
-## 6. Segurança e recomendações
-
-- Não versionar senhas, strings de conexão completas, arquivos de configuração com credenciais ou dumps do Registro contendo segredos.
-- Não utilizar o login administrativo `sa` na aplicação nova.
-- Para o NEA, preferir identidade de banco com privilégio mínimo, segredo em variável de ambiente/secret manager e TLS validado.
-- Não reutilizar automaticamente o servidor ou banco legado no ambiente novo.
-- Separar configuração de desenvolvimento, homologação e produção.
-- Não executar o utilitário legado contra banco de produção durante a engenharia reversa.
-- Preservar o executável original e registrar hashes antes de qualquer teste.
-
-## 7. Critérios para concluir a auditoria
+## 9. Matriz de evidências
 
 | Verificação | Estado |
 |---|---|
-| Identificação do mecanismo VB6 `GetSetting/SaveSetting` no projeto auxiliar | Identificado em análise anterior |
-| Campos da seção `Conexao` | Identificados |
-| Padrão ADO/ODBC SQL Server | Identificado |
-| Valores de conexão LOTO/LOTOMANIA | Observados em auditoria anterior |
-| Binário exato `Alterarconfig.exe` | Pendente de acesso/validação |
-| Associação inequívoca entre fonte VB6 e EXE | Pendente |
-| Chave completa do Registro e fluxo de gravação | Pendente |
-| Teste dinâmico controlado | Pendente |
-| Implementação/adaptação no NEA Loro Bingo | Não iniciada |
+| Caminho e nome real do EXE | Confirmado |
+| Tamanho e Git blob SHA | Confirmados |
+| PE x86 32-bit | Confirmado |
+| Runtime Visual Basic 6 | Confirmado pela importação `MSVBVM60.DLL` |
+| Formulário e campos de conexão | Confirmados por strings |
+| Seleção LOTO/LOTOMANIA | Confirmada por strings |
+| Modelo de conexão ODBC SQL Server | Confirmado por string literal |
+| Referência a `META.INI` e API de perfil INI | Confirmada por strings/importação |
+| Chaves efetivamente lidas/escritas | Pendente |
+| Persistência em Registro versus INI | Pendente |
+| Lógica do evento `cmdOk_Click` | Pendente |
+| Teste dinâmico isolado | Pendente |
+| SHA-256 calculado localmente | Pendente |
+| Implementação no NEA | Não iniciada |
 
-## 8. Conclusão
+## 10. Conclusão
 
-A evidência disponível indica que o legado VB6 mantém parâmetros de conexão no Registro do Windows e utiliza uma string ADO/ODBC para conectar-se ao SQL Server. O NEA Loro Bingo deve documentar e implementar a configuração de banco de forma segura, sem transportar credenciais do legado.
+A análise direta do binário confirma que `AlteraConfig.exe` é um executável VB6 de 32 bits, com interface para selecionar LOTO/LOTOMANIA e informar servidor, banco, usuário e senha. O arquivo contém uma string de conexão ODBC para SQL Server e referências a `META.INI`/API de perfil INI.
 
-Esta documentação é uma **auditoria preliminar**, não uma certificação do executável. O encerramento depende da obtenção do binário e, preferencialmente, do projeto VB6 correspondente para correlação estática e teste dinâmico isolado.
+Ainda não é possível afirmar com rigor se o configurador persiste os valores no INI, no Registro ou em ambos, nem se executa um teste de conexão ao confirmar. Essa conclusão depende de descompilação do evento de gravação ou observação dinâmica em VM isolada.
+
+**Status final desta etapa: análise estática do binário concluída parcialmente; engenharia reversa do fluxo de persistência e teste dinâmico continuam pendentes.**
