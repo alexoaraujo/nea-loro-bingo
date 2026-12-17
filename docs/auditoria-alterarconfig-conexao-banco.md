@@ -138,7 +138,7 @@ O arquivo `lotogames/util/atuconfsite.asp` instancia `ConfSite.clsConfSite` e l�
 ## 7. Limitações da análise atual
 
 - Foi possível identificar e ler os bytes do EXE via Base64, mas não executá-lo.
-- Não foi feito cálculo SHA-256 local.
+- SHA-256 calculado sobre os bytes do binário obtidos por Base64; o cálculo foi feito em memória, sem executar o EXE.
 - Não foi feita descompilação completa do P-code/código nativo VB6 nem reconstrução do evento `cmdOk_Click`.
 - Não foi localizada, nesta etapa, a fonte VB6 correspondente (`.vbp`, `.frm`, `.bas`, `.cls`) que prove a lógica interna.
 - Não foram confirmadas a chave/arquivo de persistência, as opções exatas de INI, nem se o utilitário testa a conexão.
@@ -171,7 +171,7 @@ O arquivo `lotogames/util/atuconfsite.asp` instancia `ConfSite.clsConfSite` e l�
 | Persistência em Registro versus INI | Pendente |
 | Lógica do evento `cmdOk_Click` | Pendente |
 | Teste dinâmico isolado | Pendente |
-| SHA-256 calculado localmente | Pendente |
+| SHA-256 do conteúdo binário | Calculado: `1aaa6693caee852be32111c3c32c5930ee3b2948e88749564a2eef2ef42acac1` |
 | Implementação no NEA | Não iniciada |
 
 ## 10. Conclusão
@@ -199,7 +199,7 @@ Resultado da busca por nomes de arquivos relacionados ao utilitário/configuraç
 
 ### Próximos passos técnicos
 
-1. Obter uma cópia dos bytes do EXE e calcular SHA-256 em ambiente controlado, preservando o binário original.
+1. Preservar uma cópia dos bytes do EXE com o SHA-256 registrado; repetir o cálculo localmente na VM antes da análise dinâmica para confirmar a cadeia de custódia.
 2. Fazer análise de recursos e descompilação VB6/P-code com ferramenta apropriada, sem executar o binário no host.
 3. Se a descompilação não recuperar o evento `cmdOk_Click`, executar o EXE em VM isolada com snapshot e monitoramento de arquivos/Registro/processos/rede, usando apenas banco descartável e credenciais sintéticas.
 4. Registrar alterações de `META.INI`, arquivos auxiliares e chaves de Registro antes/depois da confirmação no formulário.
@@ -215,3 +215,13 @@ Resultado da busca por nomes de arquivos relacionados ao utilitário/configuraç
 | Árvore recursiva da branch `main` | Examinada: 891 entradas |
 | Fonte correspondente localizada na branch `main` | Não localizada |
 | Associação de `Gerencial/Gerencial.bas` ao configurador | Não demonstrada |
+
+
+### 11.1. Integridade criptográfica adicional
+
+O conteúdo Base64 do arquivo foi decodificado em memória, totalizando 65.536 bytes, e o SHA-256 foi calculado sem executar o programa:
+
+- SHA-256: `1aaa6693caee852be32111c3c32c5930ee3b2948e88749564a2eef2ef42acac1`.
+- Git blob SHA-1: `4d85f6841e39be69c224c310b01ce9cf9d3063e3`.
+
+Os dois identificadores têm finalidades diferentes: o Git blob SHA-1 identifica o objeto Git (incluindo o cabeçalho Git do blob), enquanto o SHA-256 acima identifica os bytes do executável. Recomenda-se recalcular o SHA-256 após salvar a cópia local na VM e comparar antes de abrir o arquivo.
