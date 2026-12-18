@@ -11,6 +11,8 @@ from alterarconfig.persistence.windows_registry import SettingsStore
 
 # Apenas os marcadores estão comprovados como tokens de substituição.
 # Não é um default: o template deve vir da configuração existente.
+DEFAULT_DATABASE = "dbBINGO"
+
 CONNECTION_TEMPLATE = (
     "driver={SQL SERVER};server=[Nm_Server];UID=[User];"
     "PWD=[Password];database=[Nm_Database];"
@@ -69,7 +71,7 @@ class AlterarConfigController:
         app = self._profile()
         self._profile_load_error = False
         self.server.setText(self.store.read(app, "Conexao", "Nm_Server"))
-        self.database.setText(self.store.read(app, "Conexao", "Nm_Database"))
+        self.database.setText(self.store.read(app, "Conexao", "Nm_Database", DEFAULT_DATABASE))
 
         for widget, key in ((self.username, "User"), (self.password, "Password")):
             encrypted = self.store.read(app, "Conexao", key)
