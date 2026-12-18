@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QMessageBox, QMainWindow, QLineEdit
+from PySide6.QtWidgets import QMessageBox, QMainWindow, QWidget
 
 from alterarconfig.compat.cripto import cripto_legacy
 from alterarconfig.persistence.windows_registry import SettingsStore
-
-
-CONNECTION_KEYS = ("Nm_Server", "Nm_Database", "User", "Password")
-EMAIL_KEYS = ("FromName", "FromAddress", "RemoteHost", "HTM", "TXT")
 
 
 class AlterarConfigController:
@@ -18,8 +14,8 @@ class AlterarConfigController:
         self.store = store
         self._bind()
 
-    def _widget(self, name: str):
-        widget = self.window.findChild(object, name)
+    def _widget(self, name: str) -> QWidget:
+        widget = self.window.findChild(QWidget, name)
         if widget is None:
             raise RuntimeError(f"Controle Qt ausente: {name}")
         return widget
