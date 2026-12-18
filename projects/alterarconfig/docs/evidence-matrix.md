@@ -6,7 +6,7 @@
 | Servidor | `txtNm_Server` | `txtNm_Server` | Implementado |
 | Banco | `txtNm_Database` | `txtNm_Database` | Implementado |
 | Usuário/senha | `txtUsuario`, `txtSenha` | Campos mascarados e CRIPTO candidato | Pendente de equivalência dinâmica |
-| StrConexao | cmdOk_Click 0x004071F0; template com quatro tokens | Preserva template existente ou usa template documentado; expande e grava | Implementado estaticamente |
+| StrConexao | cmdOk_Click 0x004071F0; template com quatro tokens | Exige template preexistente com quatro marcadores; sem template, bloqueia gravação | Implementado estaticamente |
 | E-mail | `txtEMailFromName`, `txtEMailFromAddress`, `txtEMailRemoteHost` | Campos equivalentes | Implementado |
 | Modelos HTM/TXT | `txtHTM`, `txt` | `txtHTM`, `txtTXT` | Implementado |
 | Metadados | `META.INI/LOTO`, quatro chaves | Não alterados por falta dos valores/runtime correspondentes | Não implementado deliberadamente |
