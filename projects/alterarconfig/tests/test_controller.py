@@ -130,6 +130,30 @@ def test_save_writes_connection_template_and_email(monkeypatch):
     app.processEvents()
 
 
+
+def test_save_requires_nonempty_connection_fields(monkeypatch):
+    app, window = make_window()
+    store = MemorySettingsStore()
+    controller = AlterarConfigController(window, store)
+    controller.server.setText("NEA-TEST-SERVER")
+    controller.username.setText("synthetic-user")
+    controller.password.clear()
+
+    monkeypatch.setattr(
+        QMessageBox,
+        "question",
+        lambda *args, **kwargs: QMessageBox.StandardButton.Yes,
+    )
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args, **kwargs: None)
+
+    controller.save_profile()
+
+    assert store.read("LOTO", "Conexao", "Nm_Server") == ""
+    assert store.read("LOTO", "Conexao", "StrConexao") == ""
+    window.close()
+    app.processEvents()
+
+
 def test_save_cancel_does_not_write(monkeypatch):
     app, window = make_window()
     store = MemorySettingsStore()
