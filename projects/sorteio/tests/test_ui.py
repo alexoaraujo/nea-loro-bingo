@@ -29,7 +29,7 @@ def test_sorteio_form_loads_and_contains_recovered_controls():
     assert isinstance(window, QMainWindow)
     names = (
         "lblTipoRodada", "lblRodada", "txtDt_Atual", "lblProxSorteio",
-        "lblOrdemBola", "lblBolaAtual", "lblBolasRecentes_1",
+        "lblOrdemBola", "imgBolaSorteada", "lblBolasRecentes_1",
         "lblStatus", "lblVl_Cartela", "lblVl_Linha", "lblVl_Bingo",
         "lblVl_Acumulado", "lblVl_SuperBingo", "lblQt_BolaMaxima",
         "lblQtCartelas", "lblCartelaIni", "lblCartelaFim", "lblQtJogador",
