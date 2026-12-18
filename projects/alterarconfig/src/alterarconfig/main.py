@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QFile
 from PySide6.QtUiTools import QUiLoader
-from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
+from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QPushButton
 
 from alterarconfig.controller import AlterarConfigController
 from alterarconfig.persistence.windows_registry import (
@@ -44,9 +44,11 @@ def main() -> int:
     except OSError:
         store = MemorySettingsStore()
         AlterarConfigController(window, store)
-        window.statusBar().showMessage(
-            "Modo de demonstração: fora do Windows, alterações não são persistidas."
-        )
+        status = window.findChild(QLabel, "lblStatus")
+        if status is not None:
+            status.setText(
+                "Demonstração: alterações não são persistidas fora do Windows."
+            )
         button = window.findChild(QPushButton, "cmdOk")
         if button is not None:
             button.setEnabled(False)
