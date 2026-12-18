@@ -39,7 +39,7 @@ class AlterarConfigController:
         self.from_address = self._widget("txtEMailFromAddress", QLineEdit)
         self.remote_host = self._widget("txtEMailRemoteHost", QLineEdit)
         self.htm = self._widget("txtHTM", QLineEdit)
-        self.txt = self._widget("txtTXT", QLineEdit)
+        self.txt = self._widget("txt", QLineEdit)
         self.ok_button = self._widget("cmdOk", QPushButton)
 
         self.ok_button.clicked.connect(self.save_profile)
