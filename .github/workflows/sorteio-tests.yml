@@ -1,0 +1,38 @@
+name: Sorteio desktop tests
+
+on:
+  push:
+    branches:
+      - desktop/alterarconfig-pyside6
+    paths:
+      - "projects/sorteio/**"
+      - ".github/workflows/sorteio-tests.yml"
+  pull_request:
+    paths:
+      - "projects/sorteio/**"
+      - ".github/workflows/sorteio-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/sorteio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: projects/sorteio/pyproject.toml
+      - name: Install Qt runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - name: Install package and test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Run unit tests
+        run: python -m pytest -q
