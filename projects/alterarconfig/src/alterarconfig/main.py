@@ -15,7 +15,6 @@ from alterarconfig.persistence.windows_registry import (
     WindowsRegistryStore,
 )
 
-
 UI_PATH = Path(__file__).parent / "ui" / "main_window.ui"
 
 
@@ -37,28 +36,25 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("AlterarConfig")
     app.setOrganizationName("NEA Loro Bingo")
-
     window = load_window()
 
     try:
         store = WindowsRegistryStore()
         AlterarConfigController(window, store)
     except OSError:
-        # A interface pode ser inspecionada fora do Windows, mas não deve
-        # simular persistência como se tivesse gravado no Registro real.
         store = MemorySettingsStore()
         AlterarConfigController(window, store)
         window.statusBar().showMessage(
             "Modo de demonstração: fora do Windows, alterações não são persistidas."
         )
-        save_button = window.findChild(QPushButton, "btnSave")
-        if save_button is not None:
-            save_button.setEnabled(False)
+        button = window.findChild(QPushButton, "cmdOk")
+        if button is not None:
+            button.setEnabled(False)
         QMessageBox.information(
             window,
             "Modo de demonstração",
-            "A persistência compatível com VB6 está disponível somente no Windows. "
-            "O botão Salvar foi desativado.",
+            "A persistência compatível com VB6 exige Windows. "
+            "O botão OK foi desativado para evitar gravação simulada.",
         )
 
     window.show()
