@@ -1,26 +1,29 @@
 from alterarconfig.controller import (
     AlterarConfigController,
+    CONNECTION_TEMPLATE,
     CONNECTION_TOKENS,
 )
 
 
-def test_connection_template_requires_exact_four_legacy_markers():
+def test_connection_template_is_the_default_recovered_from_vb6():
+    assert CONNECTION_TEMPLATE == (
+        "driver={SQL SERVER};server=[Nm_Server];UID=[User];"
+        "PWD=[Password];database=[Nm_Database];"
+    )
+
+
+def test_connection_template_has_the_four_documented_tokens():
     assert CONNECTION_TOKENS == (
         "[Nm_Server]", "[Nm_Database]", "[User]", "[Password]"
     )
 
 
-def test_connection_template_expansion_uses_existing_template():
-    # Synthetic template fixture only; not a claimed default from the legacy EXE.
-    template = (
-        "SERVER=[Nm_Server];DATABASE=[Nm_Database];"
-        "UID=[User];PWD=[Password]"
-    )
+def test_connection_template_expansion():
     value = AlterarConfigController._expand_connection(
-        template, "localhost\\SQLEXPRESS", "dbBingo", "appuser", "secret"
+        CONNECTION_TEMPLATE, "localhost\\SQLEXPRESS", "dbBingo", "appuser", "secret"
     )
     assert value == (
-        "SERVER=localhost\\SQLEXPRESS;DATABASE=dbBingo;"
-        "UID=appuser;PWD=secret"
+        "driver={SQL SERVER};server=localhost\\SQLEXPRESS;UID=appuser;"
+        "PWD=secret;database=dbBingo;"
     )
     assert "[" not in value
