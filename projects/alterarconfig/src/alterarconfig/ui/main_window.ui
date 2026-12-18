@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>AlterarConfigWindow</class>
+ <widget class="QMainWindow" name="AlterarConfigWindow">
+  <property name="windowTitle"><string>Altera Configurações</string></property>
+  <property name="minimumSize"><size><width>760</width><height>560</height></size></property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QVBoxLayout" name="verticalLayout">
+    <item>
+     <layout class="QHBoxLayout" name="profileLayout">
+      <item><widget class="QLabel" name="lblProfile"><property name="text"><string>Perfil do sistema:</string></property></widget></item>
+      <item>
+       <widget class="QComboBox" name="cmbProfile">
+        <item><property name="text"><string>LOTO</string></property></item>
+        <item><property name="text"><string>LOTOMANIA</string></property></item>
+       </widget>
+      </item>
+      <item><spacer name="profileSpacer"><property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+     </layout>
+    </item>
+    <item>
+     <widget class="QTabWidget" name="tabs">
+      <property name="currentIndex"><number>0</number></property>
+      <widget class="QWidget" name="tabConnection">
+       <attribute name="title"><string>Conexão</string></attribute>
+       <layout class="QVBoxLayout" name="connectionLayout">
+        <item>
+         <widget class="QGroupBox" name="groupConnection">
+          <property name="title"><string>Parâmetros de conexão</string></property>
+          <layout class="QFormLayout" name="connectionForm">
+           <item row="0" column="0"><widget class="QLabel" name="lblServer"><property name="text"><string>Nome do Servidor</string></property></widget></item>
+           <item row="0" column="1"><widget class="QLineEdit" name="txtNmServer"><property name="placeholderText"><string>Servidor ou instância</string></property></widget></item>
+           <item row="1" column="0"><widget class="QLabel" name="lblDatabase"><property name="text"><string>Nome do Banco de Dados</string></property></widget></item>
+           <item row="1" column="1"><widget class="QLineEdit" name="txtNmDatabase"><property name="placeholderText"><string>Banco de dados</string></property></widget></item>
+           <item row="2" column="0"><widget class="QLabel" name="lblUser"><property name="text"><string>Usuário</string></property></widget></item>
+           <item row="2" column="1"><widget class="QLineEdit" name="txtUsuario"><property name="echoMode"><enum>QLineEdit::EchoMode::Password</enum></property></widget></item>
+           <item row="3" column="0"><widget class="QLabel" name="lblPassword"><property name="text"><string>Senha</string></property></widget></item>
+           <item row="3" column="1"><widget class="QLineEdit" name="txtSenha"><property name="echoMode"><enum>QLineEdit::EchoMode::Password</enum></property></widget></item>
+          </layout>
+         </widget>
+        </item>
+        <item><widget class="QLabel" name="lblConnectionNote"><property name="wordWrap"><bool>true</bool></property><property name="text"><string>Esta versão edita os parâmetros de configuração. Não testa nem abre conexão com SQL Server. A string StrConexao existente é preservada.</string></property></widget></item>
+        <item><spacer name="connectionSpacer"><property name="orientation"><enum>Qt::Orientation::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>40</height></size></property></spacer></item>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="tabEmail">
+       <attribute name="title"><string>E-mail</string></attribute>
+       <layout class="QVBoxLayout" name="emailLayout">
+        <item>
+         <widget class="QGroupBox" name="groupEmail">
+          <property name="title"><string>Configuração de e-mail</string></property>
+          <layout class="QFormLayout" name="emailForm">
+           <item row="0" column="0"><widget class="QLabel" name="lblFromName"><property name="text"><string>Nome da Conta</string></property></widget></item>
+           <item row="0" column="1"><widget class="QLineEdit" name="txtFromName"/></item>
+           <item row="1" column="0"><widget class="QLabel" name="lblFromAddress"><property name="text"><string>Endereço de E-mail</string></property></widget></item>
+           <item row="1" column="1"><widget class="QLineEdit" name="txtFromAddress"/></item>
+           <item row="2" column="0"><widget class="QLabel" name="lblRemoteHost"><property name="text"><string>Nome do Servidor</string></property></widget></item>
+           <item row="2" column="1"><widget class="QLineEdit" name="txtRemoteHost"/></item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="groupEmailModels">
+          <property name="title"><string>Modelo EMAIL</string></property>
+          <layout class="QFormLayout" name="emailModelsForm">
+           <item row="0" column="0"><widget class="QLabel" name="lblHTM"><property name="text"><string>HTM</string></property></widget></item>
+           <item row="0" column="1"><widget class="QLineEdit" name="txtHTM"/></item>
+           <item row="1" column="0"><widget class="QLabel" name="lblTXT"><property name="text"><string>TXT</string></property></widget></item>
+           <item row="1" column="1"><widget class="QLineEdit" name="txtTXT"/></item>
+          </layout>
+         </widget>
+        </item>
+        <item><spacer name="emailSpacer"><property name="orientation"><enum>Qt::Orientation::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>40</height></size></property></spacer></item>
+       </layout>
+      </widget>
+     </widget>
+    </item>
+    <item>
+     <layout class="QHBoxLayout" name="buttonsLayout">
+      <item><spacer name="buttonsSpacer"><property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+      <item><widget class="QPushButton" name="btnLoad"><property name="text"><string>Carregar</string></property></widget></item>
+      <item><widget class="QPushButton" name="btnSave"><property name="text"><string>Salvar</string></property></widget></item>
+      <item><widget class="QPushButton" name="btnClose"><property name="text"><string>Fechar</string></property></widget></item>
+     </layout>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QMenuBar" name="menubar">
+   <widget class="QMenu" name="menuArquivo"><property name="title"><string>Arquivo</string></property><addaction name="actionFechar"/></widget>
+   <widget class="QMenu" name="menuAjuda"><property name="title"><string>Ajuda</string></property></widget>
+   <addaction name="menuArquivo"/>
+   <addaction name="menuAjuda"/>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionFechar"><property name="text"><string>Fechar</string></property></action>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
