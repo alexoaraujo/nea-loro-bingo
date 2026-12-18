@@ -1,7 +1,7 @@
-"""Shell inicial do Gerencial.
+"""Shell inicial do Gerencial com navegação MDI recuperada.
 
-Não existem layouts VB6 .frm do Gerencial no conjunto de referências
-decompiler examinado. O shell não simula menus, consultas ou operações.
+Os grupos/itens do menu são exibidos como inventário visual. Nenhum módulo
+de cadastro, consulta, financeiro ou relatório é aberto nesta versão.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QFile
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QPushButton, QTreeWidget
 from PySide6.QtUiTools import QUiLoader
 
 UI_PATH = Path(__file__).parent / "ui" / "main_window.ui"
@@ -27,6 +27,15 @@ def load_window():
         ui_file.close()
     if window is None:
         raise RuntimeError("Qt Designer não conseguiu carregar main_window.ui")
+
+    navigation = window.findChild(QTreeWidget, "lstbar")
+    if navigation is not None:
+        navigation.setEnabled(False)
+
+    exit_button = window.findChild(QPushButton, "cmdSair")
+    if exit_button is not None:
+        exit_button.clicked.connect(window.close)
+
     return window
 
 
