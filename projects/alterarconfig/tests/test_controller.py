@@ -105,9 +105,10 @@ def test_save_writes_connection_template_and_email(monkeypatch):
     assert store.read("LOTO", "EMail", "TXT") == "mail.txt"
 
     # The test deliberately uses synthetic credentials and never opens SQL.
-    assert CONNECTION_TEMPLATE in controller.store.read(
-        "LOTO", "Conexao", "StrConexao", CONNECTION_TEMPLATE
-    ) or "[Nm_Server]" not in store.read("LOTO", "Conexao", "StrConexao")
+    assert "[Nm_Server]" not in store.read("LOTO", "Conexao", "StrConexao")
+    assert "[Nm_Database]" not in store.read("LOTO", "Conexao", "StrConexao")
+    assert "[User]" not in store.read("LOTO", "Conexao", "StrConexao")
+    assert "[Password]" not in store.read("LOTO", "Conexao", "StrConexao")
 
     window.close()
     app.processEvents()
