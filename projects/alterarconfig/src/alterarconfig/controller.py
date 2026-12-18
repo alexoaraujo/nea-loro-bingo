@@ -3,15 +3,13 @@
 from __future__ import annotations
 
 from PySide6.QtWidgets import (
-    QDialog, QLineEdit, QMessageBox, QPushButton, QRadioButton, QWidget
+    QDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QRadioButton,
+    QWidget,
 )
 
 from alterarconfig.compat.cripto import cripto_legacy
 from alterarconfig.persistence.windows_registry import SettingsStore
 
-
-# Template literal documentado no readback estático REV32-BP.
-# A string concreta depende do perfil e dos valores informados.
 CONNECTION_TEMPLATE = (
     "driver={SQL SERVER};server=[Nm_Server];UID=[User];"
     "PWD=[Password];database=[Nm_Database];"
@@ -22,6 +20,7 @@ class AlterarConfigController:
     def __init__(self, window: QDialog, store: SettingsStore) -> None:
         self.window = window
         self.store = store
+        self.status_label = self._widget("lblStatus", QLabel)
         self._bind()
 
     def _widget(self, name: str, expected_type):
@@ -33,19 +32,17 @@ class AlterarConfigController:
     def _bind(self) -> None:
         self.opt_loto = self._widget("optLoto", QRadioButton)
         self.opt_lotomania = self._widget("optLotoMania", QRadioButton)
-
         self.server = self._widget("txtNm_Server", QLineEdit)
         self.database = self._widget("txtNm_Database", QLineEdit)
         self.username = self._widget("txtUsuario", QLineEdit)
         self.password = self._widget("txtSenha", QLineEdit)
-
         self.from_name = self._widget("txtEMailFromName", QLineEdit)
         self.from_address = self._widget("txtEMailFromAddress", QLineEdit)
         self.remote_host = self._widget("txtEMailRemoteHost", QLineEdit)
         self.htm = self._widget("txtHTM", QLineEdit)
         self.txt = self._widget("txtTXT", QLineEdit)
-
         self.ok_button = self._widget("cmdOk", QPushButton)
+
         self.ok_button.clicked.connect(self.save_profile)
         self.opt_loto.clicked.connect(self.load_profile)
         self.opt_lotomania.clicked.connect(self.load_profile)
@@ -68,7 +65,6 @@ class AlterarConfigController:
         app = self._profile()
         self.server.setText(self.store.read(app, "Conexao", "Nm_Server"))
         self.database.setText(self.store.read(app, "Conexao", "Nm_Database"))
-
         for widget, key in ((self.username, "User"), (self.password, "Password")):
             encrypted = self.store.read(app, "Conexao", key)
             try:
@@ -86,7 +82,7 @@ class AlterarConfigController:
             widget.setText(self.store.read(app, "EMail", key))
 
         self.window.setWindowTitle(f"Altera Configurações ({app})")
-        self.window.statusBar().showMessage(f"Perfil {app} carregado")
+        self.status_label.setText(f"Perfil {app} carregado")
 
     def save_profile(self) -> None:
         app = self._profile()
@@ -106,13 +102,8 @@ class AlterarConfigController:
             app, "Conexao", "StrConexao", CONNECTION_TEMPLATE
         )
         connection_string = self._expand_connection(
-            template,
-            self.server.text(),
-            self.database.text(),
-            username,
-            password,
+            template, self.server.text(), self.database.text(), username, password
         )
-
         connection_values = {
             "Nm_Server": self.server.text(),
             "Nm_Database": self.database.text(),
@@ -137,9 +128,7 @@ class AlterarConfigController:
             QMessageBox.critical(self.window, "Falha ao salvar", str(exc))
             return
 
-        self.window.statusBar().showMessage(
-            f"Configurações do perfil {app} gravadas."
-        )
+        self.status_label.setText(f"Configurações do perfil {app} gravadas.")
         QMessageBox.information(
             self.window,
             "Configuração salva",
