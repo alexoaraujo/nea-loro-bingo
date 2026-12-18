@@ -1,27 +1,32 @@
 # NEA Loro Bingo — aplicações desktop
 
-Repositório de três aplicações independentes em Python + PySide6, com interfaces editáveis no Qt Designer.
+Três aplicações independentes em Python + PySide6, com interfaces editáveis no Qt Designer.
 
-## Ordem de desenvolvimento
+## Ordem de desenvolvimento e estado
 
-1. **AlterarConfig** — primeira aplicação. Interface reconstruída a partir do formulário VB6 e dos relatórios estáticos da branch `decompiler` de `alexoaraujo/sorteio`.
-2. **Sorteio** — projeto separado; a reconstrução da interface começa após inventário dos formulários e dos eventos confirmados.
-3. **Gerencial** — projeto separado; a reconstrução começa após inventário específico de seus formulários e fluxos.
+1. **AlterarConfig** — interface reconstruída a partir de `frmConfigura.frm`, camada de persistência VB6 Registry, transformação XOR candidata, expansão de `StrConexao` e testes automatizados. CI aprovada. Equivalência dinâmica em Windows ainda pendente.
+2. **Sorteio** — primeira reconstrução visual de `frmSorteioRandomico.frm`; painéis, indicadores e controles foram mapeados para Qt. Áreas ActiveX são placeholders. Operações ainda desabilitadas; CI própria adicionada.
+3. **Gerencial** — estrutura independente criada. Interface e operações aguardam inventário dos formulários, eventos e contratos específicos do legado.
 
 ## Estrutura
 
-- `projects/alterarconfig/`: aplicação inicial implementada.
-- `projects/sorteio/`: estrutura independente, aguardando especificação de interface baseada nas evidências do legado.
-- `projects/gerencial/`: estrutura independente, aguardando inventário de formulários e fluxos.
-- Cada pasta possui seu próprio `pyproject.toml`, dependências, código, UI e testes.
+- `projects/alterarconfig/`: aplicação e dependências próprias.
+- `projects/sorteio/`: aplicação e dependências próprias.
+- `projects/gerencial/`: aplicação e dependências próprias.
+- Cada projeto tem `pyproject.toml`, pacote Python, UI Qt Designer e testes/documentação próprios.
 
 ## Fontes de referência
 
 - Legado: https://github.com/alexoaraujo/sorteio/tree/decompiler
 - Este repositório: https://github.com/alexoaraujo/nea-loro-bingo
 
-Os executáveis e fontes originais não são copiados nem modificados por estes projetos.
+Os executáveis, OCX, DLLs e fontes originais não são alterados por estas reconstruções.
 
-## Estado inicial
+## Regras de fidelidade e segurança
 
-AlterarConfig possui uma primeira interface PySide6/Qt Designer e camada de persistência Windows Registry compatível com a raiz VB6 documentada. O salvamento de `StrConexao` e a equivalência completa do algoritmo ANSI permanecem explicitamente pendentes de validação dinâmica. Nenhuma conexão SQL é aberta nesta versão.
+- Não executar operações reais do legado sem validação independente.
+- Não conectar aos bancos de produção.
+- Não versionar credenciais ou strings de conexão com senhas.
+- Não declarar equivalência funcional com base apenas em testes unitários ou pseudocódigo.
+- Os controles ActiveX serão substituídos por widgets Qt somente após recuperar seus contratos e comportamento.
+- `main` permanece intacta; o desenvolvimento ocorre em `desktop/alterarconfig-pyside6`.
