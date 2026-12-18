@@ -157,3 +157,25 @@ def test_save_without_verified_template_is_blocked(monkeypatch):
     assert store.read("LOTO", "Conexao", "StrConexao") == ""
     window.close()
     app.processEvents()
+
+
+def test_invalid_stored_credential_blocks_save_without_overwrite(monkeypatch):
+    app, window = make_window()
+    store = MemorySettingsStore()
+    store.write("LOTO", "Conexao", "User", "漢")  # not representable in CP-1252
+    store.write("LOTO", "Conexao", "Password", cripto_legacy("synthetic-password"))
+    store.write("LOTO", "Conexao", "Nm_Server", "ORIGINAL-SERVER")
+    store.write("LOTO", "Conexao", "StrConexao", CONNECTION_TEMPLATE)
+    controller = AlterarConfigController(window, store)
+
+    assert not controller.ok_button.isEnabled()
+    assert "salvamento bloqueado" in controller.status_label.text().lower()
+
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args, **kwargs: None)
+    controller.server.setText("SHOULD-NOT-OVERWRITE")
+    controller.save_profile()
+
+    assert store.read("LOTO", "Conexao", "Nm_Server") == "ORIGINAL-SERVER"
+    assert store.read("LOTO", "Conexao", "User") == "漢"
+    window.close()
+    app.processEvents()
