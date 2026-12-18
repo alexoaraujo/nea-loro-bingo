@@ -14,7 +14,7 @@ Três aplicações independentes em Python + PySide6, com interfaces editáveis 
 - `projects/sorteio/`: pacote, UI, testes, inventário de formulários e documentação próprios.
 - `projects/gerencial/`: pacote, shell UI, inventário e documentação próprios.
 - Cada projeto possui seu próprio `pyproject.toml`, dependências e testes.
-- Workflows separados: `alteraconfig-tests.yml`, `sorteio-tests.yml`, `gerencial-tests.yml`.
+- Workflows separados: `alteraconfig-tests.yml`, `sorteio-tests.yml`, `gerencial-tests.yml` e `desktop-windows-smoke.yml` (matriz Windows para os três projetos).
 
 ## Instalação (Windows)
 
