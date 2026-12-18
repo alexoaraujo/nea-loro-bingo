@@ -9,7 +9,13 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QRadioButton
 from PySide6.QtUiTools import QUiLoader
 
 from alterarconfig.compat.cripto import cripto_legacy
-from alterarconfig.controller import AlterarConfigController, CONNECTION_TEMPLATE
+from alterarconfig.controller import AlterarConfigController, CONNECTION_TOKENS
+
+
+SYNTHETIC_TEMPLATE = (
+    "SERVER=[Nm_Server];DATABASE=[Nm_Database];"
+    "UID=[User];PWD=[Password]"
+)
 from alterarconfig.persistence.windows_registry import MemorySettingsStore
 
 
@@ -69,7 +75,7 @@ def test_controller_switches_between_loto_profiles():
 def test_save_writes_connection_template_and_email(monkeypatch):
     app, window = make_window()
     store = MemorySettingsStore()
-    store.write("LOTO", "Conexao", "StrConexao", CONNECTION_TEMPLATE)
+    store.write("LOTO", "Conexao", "StrConexao", SYNTHETIC_TEMPLATE)
     controller = AlterarConfigController(window, store)
 
     controller.server.setText("LAB-SQL")
