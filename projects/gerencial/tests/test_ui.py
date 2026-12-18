@@ -5,7 +5,7 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QFile
-from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 from PySide6.QtUiTools import QUiLoader
 
 UI_PATH = Path(__file__).parents[1] / "src" / "gerencial_desktop" / "ui" / "main_window.ui"
@@ -24,7 +24,7 @@ def test_qt_designer_shell_loads():
         ui_file.close()
 
     assert isinstance(window, QMainWindow)
-    assert window.findChild(object, "lblTitle") is not None
+    assert window.findChild(QWidget, "lblTitle") is not None
     assert window.findChild(object, "lblReconstructionStatus") is not None
     window.close()
     app.processEvents()
