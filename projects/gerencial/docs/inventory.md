@@ -21,7 +21,7 @@ O arquivo `Gerencial.bas` do VB Decompiler contém 96 blocos `Object:`, entre fo
 
 ## Limite importante
 
-A árvore atual não fornece arquivos individuais `.frm/.frx` do Gerencial. O `Gerencial.bas` contém pseudocódigo de eventos e referências a controles, mas não recupera por completo a geometria, propriedades visuais, imagens e recursos de cada formulário. Por isso, a primeira UI é apenas um shell Qt Designer identificado como `mdiLOTOGer`, sem inventar menus ou operações.
+A árvore atual não fornece arquivos individuais `.frm/.frx` do Gerencial. O `Gerencial.bas` contém pseudocódigo de eventos e strings do ListBar. A UI `mdiLOTOGer` já exibe os grupos/itens identificados nas rotinas `lstbar_GroupClick` e `lstbar_ListItemClick` (CADASTROS, FINAN, PROGRAMACAO, RELATORIOS, TOPBOLA, CONSULTAS, EMAIL e UTILIDADES), além dos comandos de toolbar identificados (`cmdRefresh`, `cmdSenha`, `cmdSOBRESIS`, `cmdImprimir`, `cmdSair`). A geometria original e a aparência dos controles ainda não foram recuperadas; a navegação e os comandos não implementados permanecem desabilitados.
 
 ## Próxima engenharia reversa
 
