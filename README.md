@@ -2,31 +2,49 @@
 
 Três aplicações independentes em Python + PySide6, com interfaces editáveis no Qt Designer.
 
-## Ordem de desenvolvimento e estado
+## Ordem e estado de desenvolvimento
 
-1. **AlterarConfig** — interface reconstruída a partir de `frmConfigura.frm`, camada de persistência VB6 Registry, transformação XOR candidata, expansão de `StrConexao` e testes automatizados. CI aprovada. Equivalência dinâmica em Windows ainda pendente.
-2. **Sorteio** — primeira reconstrução visual de `frmSorteioRandomico.frm`; painéis, indicadores e controles foram mapeados para Qt. Áreas ActiveX são placeholders. Operações ainda desabilitadas; CI própria adicionada.
-3. **Gerencial** — estrutura independente criada. Interface e operações aguardam inventário dos formulários, eventos e contratos específicos do legado.
+1. **AlterarConfig** — primeira reconstrução visual e funcional do formulário VB6 `frmConfigura`. Implementa perfis LOTO/LOTOMANIA, parâmetros de conexão/e-mail, persistência VB6 no Registro, transformação XOR candidata e expansão da string de conexão. Testes CI aprovados. Equivalência dinâmica em Windows ainda pendente.
+2. **Sorteio** — primeira reconstrução visual de `frmSorteioRandomico` e do diálogo `frmDtIniSorteio`. Controles e indicadores recuperados mapeados para Qt; áreas ActiveX são placeholders. Operações permanecem desabilitadas. CI da UI aprovada após correção do XML Qt Designer.
+3. **Gerencial** — projeto independente e shell Qt Designer `mdiLOTOGer`. Inventário inicial identificou 96 objetos no `Gerencial.bas`; layouts `.frm/.frx` não estão disponíveis na árvore examinada, portanto menus e formulários operacionais ainda aguardam recuperação.
 
 ## Estrutura
 
-- `projects/alterarconfig/`: aplicação e dependências próprias.
-- `projects/sorteio/`: aplicação e dependências próprias.
-- `projects/gerencial/`: aplicação e dependências próprias.
-- Cada projeto tem `pyproject.toml`, pacote Python, UI Qt Designer e testes/documentação próprios.
+- `projects/alterarconfig/`: pacote, UI, persistência, testes e documentação próprios.
+- `projects/sorteio/`: pacote, UI, testes, inventário de formulários e documentação próprios.
+- `projects/gerencial/`: pacote, shell UI, inventário e documentação próprios.
+- Cada projeto possui seu próprio `pyproject.toml`, dependências e testes.
+- Workflows separados: `alteraconfig-tests.yml`, `sorteio-tests.yml`, `gerencial-tests.yml`.
 
-## Fontes de referência
+## Instalação (Windows)
+
+Entre na pasta do aplicativo desejado e execute:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -e ".[dev]"
+pytest -q
+```
+
+Inicializadores:
+- AlterarConfig: `python -m alterarconfig`
+- Sorteio: `python -m sorteio_desktop`
+- Gerencial: `python -m gerencial_desktop`
+
+Os arquivos `.ui` em `src/*/ui/` podem ser abertos e editados no Qt Designer.
+
+## Referências
 
 - Legado: https://github.com/alexoaraujo/sorteio/tree/decompiler
-- Este repositório: https://github.com/alexoaraujo/nea-loro-bingo
+- Repositório de origem adicional do Gerencial: https://github.com/alexoaraujo/loto/tree/loto/Gerencial
+- Este repositório: https://github.com/alexoaraujo/nea-loro-bingo/tree/desktop/alterarconfig-pyside6
 
-Os executáveis, OCX, DLLs e fontes originais não são alterados por estas reconstruções.
+## Fidelidade e segurança
 
-## Regras de fidelidade e segurança
-
-- Não executar operações reais do legado sem validação independente.
-- Não conectar aos bancos de produção.
-- Não versionar credenciais ou strings de conexão com senhas.
-- Não declarar equivalência funcional com base apenas em testes unitários ou pseudocódigo.
-- Os controles ActiveX serão substituídos por widgets Qt somente após recuperar seus contratos e comportamento.
-- `main` permanece intacta; o desenvolvimento ocorre em `desktop/alterarconfig-pyside6`.
+- Executáveis, DLLs e OCXs originais são preservados.
+- Nenhuma operação de sorteio, movimentação financeira ou conexão de produção é executada pelas interfaces ainda não certificadas.
+- Não versionar credenciais ou strings de conexão com senha.
+- Nomes de objetos e pseudocódigo não substituem layout original nem provam equivalência.
+- `main` permanece intacta; desenvolvimento em `desktop/alterarconfig-pyside6`.
