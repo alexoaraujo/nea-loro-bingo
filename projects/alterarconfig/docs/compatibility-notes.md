@@ -4,17 +4,19 @@
 
 O VB6 `GetSetting` / `SaveSetting` usa `HKCU\\Software\\VB and VBA Program Settings`. A camada Python utiliza `winreg` e grava valores REG_SZ no mesmo caminho. O AppName das seções Conexao/EMail é o perfil selecionado: `LOTO` ou `LOTOMANIA`. `META.INI` é um AppName separado para metadados na seção `LOTO`, não um arquivo INI nesses callsites.
 
-## StrConexao — não presumir um template default
+## Defaults comprovados em RecuperaRegistro
 
-A evidência estática comprova:
-- a chave `Conexao/StrConexao`;
-- os marcadores `[Nm_Server]`, `[Nm_Database]`, `[User]` e `[Password]`;
-- substituições desses marcadores antes de persistir a string;
-- um caminho de consumo ODBC/Jet/SQL Server em checkpoints correlatos.
+A análise do código de `RecuperaRegistro` confirma defaults passados ao `GetSetting`:
+- `Nm_Server`: existe um endereço de servidor hardcoded no binário; o valor foi deliberadamente omitido da implementação/documentação até validação e autorização do proprietário do ambiente.
+- `Nm_Database`: `dbBINGO`; adotado como default de interface.
+- `User` e `Password`: o executável contém defaults hardcoded, incluindo uma conta SQL privilegiada e uma senha. Não são copiados para a versão nova nem reproduzidos neste repositório. A ausência desses valores exige entrada explícita do operador.
+- `StrConexao`: o literal default está comprovado no argumento de `GetSetting` e foi restaurado no controlador:
 
-O valor literal inicial de `StrConexao` não foi recuperado do executável AlteraConfig. A forma `driver={SQL SERVER};...` não deve ser tratada como template certificado desse aplicativo. Há uma forma ODBC candidata no relatório de persistência, mas também não é valor literal de instalação.
+```text
+driver={SQL SERVER};server=[Nm_Server];UID=[User];PWD=[Password];database=[Nm_Database];
+```
 
-A implementação só expande um template que já exista no Registro do perfil e contenha os quatro marcadores. Se não houver template compatível, o salvamento é bloqueado. Não há tentativa de abrir conexão.
+A string contém os quatro marcadores e é expandida antes da persistência. Se existir um valor customizado no Registro, ele prevalece sobre o default. Se o valor customizado não contiver todos os marcadores, o salvamento é bloqueado.
 
 ## Transformação de credenciais
 
