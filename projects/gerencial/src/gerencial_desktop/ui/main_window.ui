@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>mdiLOTOGer</class>
+ <widget class="QMainWindow" name="mdiLOTOGer">
+  <property name="windowTitle"><string>Gerencial — NEA Loro Bingo</string></property>
+  <property name="minimumSize"><size><width>1000</width><height>680</height></size></property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QVBoxLayout" name="rootLayout">
+    <item>
+     <widget class="QLabel" name="lblTitle">
+      <property name="text"><string>GERENCIAL</string></property>
+      <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
+      <property name="styleSheet"><string notr="true">font-size: 22pt; font-weight: 700; padding: 18px;</string></property>
+     </widget>
+    </item>
+    <item stretch="1">
+     <widget class="QFrame" name="workspace">
+      <property name="frameShape"><enum>QFrame::Shape::StyledPanel</enum></property>
+      <layout class="QVBoxLayout" name="workspaceLayout">
+       <item>
+        <widget class="QLabel" name="lblReconstructionStatus">
+         <property name="text"><string>Estrutura inicial criada. A reconstrução das telas depende da recuperação dos formulários, menus e propriedades do Gerencial.exe.</string></property>
+         <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
+         <property name="wordWrap"><bool>true</bool></property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="lblEvidence">
+         <property name="text"><string>Referência disponível: Gerencial.bas (VB Decompiler), 96 objetos identificados. Os nomes dos objetos não substituem os arquivos .frm/.frx nem comprovam o layout visual.</string></property>
+         <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
+         <property name="wordWrap"><bool>true</bool></property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
