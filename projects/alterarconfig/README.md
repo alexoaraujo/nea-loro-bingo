@@ -6,92 +6,69 @@ Reconstrução desktop independente do utilitário VB6 `AlteraConfig.exe`.
 
 Repositório `alexoaraujo/sorteio`, branch `decompiler`:
 
-- Formulário: `decompiler/vb decompiler/REFERENCIAS/Projeto_AlteraConfig/frmConfigura.frm`.
-- Readback estático: `decompiler/33_ALTERACONFIG/REA_READBACK_2026-12-18.md`.
-- Adendo de formulário/persistência: `decompiler/33_ALTERACONFIG/FRMCONFIGURA_VBGUARD_READBACK_2026-12-18.md`.
-- Reconstruções: `decompiler/33_ALTERACONFIG/reconstruido/modCRIPTO.bas` e `modPersistencia.bas`.
+- `decompiler/vb decompiler/REFERENCIAS/Projeto_AlteraConfig/frmConfigura.frm`
+- `decompiler/33_ALTERACONFIG/REA_READBACK_2026-12-18.md`
+- `decompiler/33_ALTERACONFIG/FRMCONFIGURA_VBGUARD_READBACK_2026-12-18.md`
+- `decompiler/17_BASE_CONHECIMENTO/ALTERACONFIG_PERSISTENCIA_REGISTRO_2026-12-18.md`
+- Reconstruções derivadas: `decompiler/33_ALTERACONFIG/reconstruido/modCRIPTO.bas` e `modPersistencia.bas`.
 
 ## Interface
 
-O arquivo `src/alterarconfig/ui/main_window.ui` reproduz a estrutura do formulário original:
+O arquivo `src/alterarconfig/ui/main_window.ui` mantém os grupos do formulário legado:
 
-- seleção por opção LOTO / LOTOMANIA (LOTO inicial);
-- grupo Conexão: servidor, banco, usuário e senha;
-- grupo EMAIL: nome da conta, endereço e servidor remoto;
-- grupo Modelo EMAIL: HTM e TXT;
-- botão OK, com confirmação antes de salvar.
+- seleção LOTO / LOTOMANIA (LOTO inicial);
+- Conexão: servidor, banco, usuário e senha;
+- EMAIL: nome da conta, endereço e servidor remoto;
+- Modelo EMAIL: HTM e TXT;
+- botão OK com confirmação antes de salvar.
 
-Abra o `.ui` no Qt Designer para editar posições, dimensões, fontes e propriedades. Os nomes dos controles foram mantidos próximos aos identificadores VB6 para facilitar rastreabilidade. O campo de texto do modelo TXT preserva o identificador original `txt`. A tela Qt é ampliada para legibilidade moderna e não é uma reprodução pixel a pixel do formulário VB6.
+Abra o arquivo `.ui` no Qt Designer. Os identificadores dos controles são rastreáveis ao VB6; o campo de texto TXT preserva o nome original `txt`. A janela Qt é ampliada para legibilidade moderna e não é uma cópia pixel a pixel.
 
-## Contrato de persistência reconstruído
+## Persistência
 
-O readback identifica chamadas do runtime VB6 `rtcGetSetting`/`rtcSaveSetting`, com raiz:
+O VB6 usa `GetSetting` / `SaveSetting` no caminho:
 
-`HKCU\\Software\\VB and VBA Program Settings\\<AppName>\\<Section>`
+```text
+HKCU\Software\VB and VBA Program Settings\<AppName>\<Section>
+```
 
-Para o perfil selecionado:
+Para o perfil selecionado (`LOTO` ou `LOTOMANIA`):
 
 - `Conexao`: `Nm_Server`, `Nm_Database`, `User`, `Password`, `StrConexao`.
 - `EMail`: `FromName`, `FromAddress`, `RemoteHost`, `HTM`, `TXT`.
 
-A aplicação carrega e grava as cinco chaves de Conexao, incluindo `StrConexao`, e as cinco chaves de EMail. A implementação exige um `StrConexao` já presente no Registro e com os quatro marcadores `[Nm_Server]`, `[Nm_Database]`, `[User]` e `[Password]`. Se estiver ausente ou não corresponder, o salvamento é bloqueado. O formato candidato do PE não é tratado como default certificado.
+O AppName `META.INI`, seção `LOTO`, é uma entrada separada do Registro para metadados. Não é um arquivo INI nesses callsites. A nova interface ainda não altera os metadados `Cd_Cliente`, `Cliente`, `CopyRight` e `Sistema`.
 
-O perfil `META.INI/LOTO` (metadados `Cd_Cliente`, `Cliente`, `CopyRight`, `Sistema`) é escrito pelo fluxo original com dados de objeto/runtime ainda não reconstruídos como campos editáveis desta tela. Esta versão não altera esses metadados.
+### Defaults e limites de segurança
 
-## CRIPTO e segurança
+A desmontagem de `RecuperaRegistro` confirmou:
+- banco default `dbBINGO`, reproduzido na interface;
+- template default de `StrConexao`, reproduzido exatamente;
+- servidor default hardcoded no executável, omitido desta implementação até validação e autorização;
+- defaults hardcoded de usuário/senha, incluindo uma conta SQL privilegiada e uma senha, deliberadamente não copiados.
 
-A reconstrução VB6 descreve XOR cíclico caractere a caractere via `Asc/Mid$/Chr# AlterarConfig — Python + PySide6 + Qt Designer
+Template literal confirmado:
 
-Reconstrução desktop independente do utilitário VB6 `AlteraConfig.exe`.
+```text
+driver={SQL SERVER};server=[Nm_Server];UID=[User];PWD=[Password];database=[Nm_Database];
+```
 
-## Referências examinadas
+Se `StrConexao` não existir no Registro, a aplicação usa esse default. Se existir um template customizado, ele é preservado e expandido. Um template customizado sem os quatro marcadores causa bloqueio de gravação. A string é persistida, mas nenhum driver é chamado e nenhuma conexão SQL é aberta.
 
-Repositório `alexoaraujo/sorteio`, branch `decompiler`:
+## CRIPTO
 
-- Formulário: `decompiler/vb decompiler/REFERENCIAS/Projeto_AlteraConfig/frmConfigura.frm`.
-- Readback estático: `decompiler/33_ALTERACONFIG/REA_READBACK_2026-12-18.md`.
-- Adendo de formulário/persistência: `decompiler/33_ALTERACONFIG/FRMCONFIGURA_VBGUARD_READBACK_2026-12-18.md`.
-- Reconstruções: `decompiler/33_ALTERACONFIG/reconstruido/modCRIPTO.bas` e `modPersistencia.bas`.
+A rotina reconstruída usa `Asc/Mid$/Chr$`, XOR cíclico e chave default `CCLSW`. A implementação Python usa CP-1252 como hipótese de Windows brasileiro e preserva bytes que o codec estrito do Python não mapeia graficamente. A adaptação evita perda silenciosa, mas ainda não é equivalência certificada com o runtime VB6 x86/Windows. XOR é reversível e não é criptografia segura.
 
-## Interface
-
-O arquivo `src/alterarconfig/ui/main_window.ui` reproduz a estrutura do formulário original:
-
-- seleção por opção LOTO / LOTOMANIA (LOTO inicial);
-- grupo Conexão: servidor, banco, usuário e senha;
-- grupo EMAIL: nome da conta, endereço e servidor remoto;
-- grupo Modelo EMAIL: HTM e TXT;
-- botão OK, com confirmação antes de salvar.
-
-Abra o `.ui` no Qt Designer para editar posições, dimensões, fontes e propriedades. Os nomes dos controles foram mantidos próximos aos identificadores VB6 para facilitar rastreabilidade. O campo de texto do modelo TXT preserva o identificador original `txt`. A tela Qt é ampliada para legibilidade moderna e não é uma reprodução pixel a pixel do formulário VB6.
-
-## Contrato de persistência reconstruído
-
-O readback identifica chamadas do runtime VB6 `rtcGetSetting`/`rtcSaveSetting`, com raiz:
-
-`HKCU\\Software\\VB and VBA Program Settings\\<AppName>\\<Section>`
-
-Para o perfil selecionado:
-
-- `Conexao`: `Nm_Server`, `Nm_Database`, `User`, `Password`, `StrConexao`.
-- `EMail`: `FromName`, `FromAddress`, `RemoteHost`, `HTM`, `TXT`.
-
-A aplicação carrega e grava as cinco chaves de Conexao, incluindo `StrConexao`, e as cinco chaves de EMail. A implementação exige um `StrConexao` já presente no Registro e com os quatro marcadores `[Nm_Server]`, `[Nm_Database]`, `[User]` e `[Password]`. Se estiver ausente ou não corresponder, o salvamento é bloqueado. O formato candidato do PE não é tratado como default certificado.
-
-O perfil `META.INI/LOTO` (metadados `Cd_Cliente`, `Cliente`, `CopyRight`, `Sistema`) é escrito pelo fluxo original com dados de objeto/runtime ainda não reconstruídos como campos editáveis desta tela. Esta versão não altera esses metadados.
-
-## CRIPTO e segurança
-
-, chave default `CCLSW`, usando o ANSI code page ativo do Windows. A implementação Python usa CP-1252 como hipótese de ambiente Windows brasileiro e preserva os bytes sem mapeamento gráfico para evitar perda pelo codec estrito. É compatibilidade candidata, ainda não certificada byte a byte em VB6 x86/Windows. XOR é reversível e não é criptografia segura. Não registrar usuário/senha em logs.
+Se uma credencial existente não puder ser interpretada, o perfil fica bloqueado para gravação; o aplicativo não deve substituir silenciosamente os valores originais.
 
 ## Limites funcionais
 
 - Nenhuma conexão SQL Server é aberta ou testada.
 - Nenhum procedimento armazenado é executado.
-- A string `StrConexao` é expandida somente a partir de template preexistente com os quatro marcadores; sem esse template, o salvamento é bloqueado. Não é consumida por driver nesta etapa.
+- Defaults sensíveis do executável original não são incorporados.
 - Metadados `META.INI/LOTO` não são alterados.
 - Fora do Windows, a interface abre em modo demonstração e o botão OK fica desativado.
-- A equivalência integral exige comparação dinâmica com o executável VB6 original em ambiente Windows isolado.
+- A equivalência integral depende de vetores capturados do executável original em Windows isolado.
 
 ## Instalação no Windows
 
@@ -111,4 +88,4 @@ Editar visualmente: abrir `src/alterarconfig/ui/main_window.ui` no Qt Designer.
 pytest -q
 ```
 
-A CI executa os testes de XOR, template, persistência em memória e carregamento do formulário Qt Designer.
+A CI executa testes de XOR, template literal, expansão, persistência em memória, bloqueio de sobrescrita, carregamento do Qt Designer e leitura/gravação isolada no Registro do Windows.
