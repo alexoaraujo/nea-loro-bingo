@@ -42,3 +42,20 @@ def test_sorteio_form_loads_and_contains_recovered_controls():
 
     window.close()
     app.processEvents()
+
+
+def test_unverified_operations_are_disabled():
+    from sorteio_desktop.main import load_window
+
+    app = QApplication.instance() or QApplication([])
+    window = load_window()
+    for name in (
+        "cmdPlay", "cmdPause", "cmdVerVenda", "cmdConfRodada",
+        "cmdCancelar", "cmdProgramaDia", "cmdProgramacao",
+        "chkEnviarEmail", "cboProgramacao", "cmdDt",
+    ):
+        widget = window.findChild(QWidget, name)
+        assert widget is not None
+        assert not widget.isEnabled(), name
+    window.close()
+    app.processEvents()
