@@ -154,6 +154,32 @@ def test_save_requires_nonempty_connection_fields(monkeypatch):
     app.processEvents()
 
 
+
+def test_save_rejects_credentials_outside_legacy_codepage(monkeypatch):
+    app, window = make_window()
+    store = MemorySettingsStore()
+    controller = AlterarConfigController(window, store)
+    controller.server.setText("NEA-TEST-SERVER")
+    controller.database.setText("dbBINGO")
+    controller.username.setText("漢")
+    controller.password.setText("synthetic-password")
+
+    monkeypatch.setattr(
+        QMessageBox,
+        "question",
+        lambda *args, **kwargs: QMessageBox.StandardButton.Yes,
+    )
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args, **kwargs: None)
+
+    controller.save_profile()
+
+    assert store.read("LOTO", "Conexao", "Nm_Server") == ""
+    assert store.read("LOTO", "Conexao", "User") == ""
+    assert store.read("LOTO", "Conexao", "StrConexao") == ""
+    window.close()
+    app.processEvents()
+
+
 def test_save_cancel_does_not_write(monkeypatch):
     app, window = make_window()
     store = MemorySettingsStore()
