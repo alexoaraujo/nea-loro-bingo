@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QFile
 from PySide6.QtUiTools import QUiLoader
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 
 from alterarconfig.controller import AlterarConfigController
 from alterarconfig.persistence.windows_registry import (
@@ -51,7 +51,9 @@ def main() -> int:
         window.statusBar().showMessage(
             "Modo de demonstração: fora do Windows, alterações não são persistidas."
         )
-        window.findChild(object, "btnSave").setEnabled(False)
+        save_button = window.findChild(QPushButton, "btnSave")
+        if save_button is not None:
+            save_button.setEnabled(False)
         QMessageBox.information(
             window,
             "Modo de demonstração",
