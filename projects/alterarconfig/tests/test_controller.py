@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QRadioButton
 from PySide6.QtUiTools import QUiLoader
 
 from alterarconfig.compat.cripto import cripto_legacy
-from alterarconfig.controller import AlterarConfigController
+from alterarconfig.controller import AlterarConfigController, CONNECTION_TEMPLATE
 
 
 SYNTHETIC_TEMPLATE = (
@@ -75,7 +75,6 @@ def test_controller_switches_between_loto_profiles():
 def test_save_writes_connection_template_and_email(monkeypatch):
     app, window = make_window()
     store = MemorySettingsStore()
-    store.write("LOTO", "Conexao", "StrConexao", SYNTHETIC_TEMPLATE)
     controller = AlterarConfigController(window, store)
 
     controller.server.setText("LAB-SQL")
@@ -102,7 +101,8 @@ def test_save_writes_connection_template_and_email(monkeypatch):
     assert store.read("LOTO", "Conexao", "User") == cripto_legacy("synthetic-user")
     assert store.read("LOTO", "Conexao", "Password") == cripto_legacy("synthetic-password")
     assert store.read("LOTO", "Conexao", "StrConexao") == (
-        "SERVER=LAB-SQL;DATABASE=dbBingo;UID=synthetic-user;PWD=synthetic-password"
+        "driver={SQL SERVER};server=LAB-SQL;UID=synthetic-user;"
+        "PWD=synthetic-password;database=dbBingo;"
     )
     assert store.read("LOTO", "EMail", "FromName") == "QA"
     assert store.read("LOTO", "EMail", "FromAddress") == "qa@example.invalid"
@@ -170,7 +170,7 @@ def test_invalid_stored_credential_blocks_save_without_overwrite(monkeypatch):
     store.write("LOTO", "Conexao", "User", "漢")  # not representable in CP-1252
     store.write("LOTO", "Conexao", "Password", cripto_legacy("synthetic-password"))
     store.write("LOTO", "Conexao", "Nm_Server", "ORIGINAL-SERVER")
-    store.write("LOTO", "Conexao", "StrConexao", SYNTHETIC_TEMPLATE)
+    store.write("LOTO", "Conexao", "StrConexao", "invalid-template")
     controller = AlterarConfigController(window, store)
 
     assert not controller.ok_button.isEnabled()
