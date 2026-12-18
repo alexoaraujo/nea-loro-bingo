@@ -4,7 +4,7 @@
  <widget class="QMainWindow" name="frmSorteioRandomico">
   <property name="windowTitle"><string>Sorteio Virtual Randômico</string></property>
   <property name="minimumSize"><size><width>1050</width><height>700</height></size></property>
-  <property name="styleSheet"><string notr="true">QMainWindow { background: #e5e5e5; } QGroupBox { font-weight: 600; border: 1px solid #a0a0a0; border-radius: 4px; margin-top: 9px; padding-top: 10px; background: #f3f3f3; } QGroupBox::title { subcontrol-origin: margin; left: 9px; padding: 0 4px; } QLabel#lblBolaAtual { background: #fff; border: 2px solid #8a8a8a; border-radius: 48px; color: #202020; font-size: 42pt; font-weight: 700; min-width: 130px; min-height: 130px; } QLabel.recentBall { background: white; border: 1px solid #888; border-radius: 20px; font-size: 15pt; font-weight: 700; min-width: 38px; min-height: 38px; } QLabel.value { font-size: 13pt; font-weight: 700; } QPushButton { min-height: 34px; padding: 3px 10px; }</string></property>
+  <property name="styleSheet"><string notr="true">QMainWindow { background: #e5e5e5; } QGroupBox { font-weight: 600; border: 1px solid #a0a0a0; border-radius: 4px; margin-top: 9px; padding-top: 10px; background: #f3f3f3; } QGroupBox::title { subcontrol-origin: margin; left: 9px; padding: 0 4px; } QLabel#imgBolaSorteada { background: #fff; border: 2px solid #8a8a8a; border-radius: 48px; color: #202020; font-size: 42pt; font-weight: 700; min-width: 130px; min-height: 130px; } QLabel.recentBall { background: white; border: 1px solid #888; border-radius: 20px; font-size: 15pt; font-weight: 700; min-width: 38px; min-height: 38px; } QLabel.value { font-size: 13pt; font-weight: 700; } QPushButton { min-height: 34px; padding: 3px 10px; }</string></property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="rootLayout">
     <property name="spacing"><number>8</number></property>
@@ -62,7 +62,7 @@
          <widget class="QGroupBox" name="pnlBolaSorteada">
           <property name="title"><string>Bola sorteada</string></property>
           <layout class="QVBoxLayout" name="drawnBallLayout">
-           <item><widget class="QLabel" name="lblBolaAtual"><property name="text"><string>00</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+           <item><widget class="QLabel" name="imgBolaSorteada"><property name="text"><string>00</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
           </layout>
          </widget>
         </item>
