@@ -45,7 +45,7 @@
    <item>
     <layout class="QHBoxLayout" name="buttonsLayout">
      <item><spacer name="buttonSpacer"><property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
-     <item><widget class="QPushButton" name="cmdAtualizar"><property name="text"><string>Atualizar</string><property name="enabled"><bool>false</bool></property></widget></item>
+     <item><widget class="QPushButton" name="cmdAtualizar"><property name="text"><string>Atualizar</string></property><property name="enabled"><bool>false</bool></property></widget></item>
      <item><widget class="QPushButton" name="cmdFechar"><property name="text"><string>Fechar</string></property><property name="enabled"><bool>false</bool></property></widget></item>
     </layout>
    </item>
