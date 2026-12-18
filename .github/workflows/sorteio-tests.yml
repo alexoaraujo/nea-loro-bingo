@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - desktop/alterarconfig-pyside6
+      - desktop/sorteio-pyside6
     paths:
       - "projects/sorteio/**"
       - ".github/workflows/sorteio-tests.yml"
