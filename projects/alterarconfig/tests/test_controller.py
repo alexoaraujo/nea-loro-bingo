@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QRadioButton
 from PySide6.QtUiTools import QUiLoader
 
 from alterarconfig.compat.cripto import cripto_legacy
-from alterarconfig.controller import AlterarConfigController, CONNECTION_TOKENS
+from alterarconfig.controller import AlterarConfigController
 
 
 SYNTHETIC_TEMPLATE = (
@@ -102,8 +102,7 @@ def test_save_writes_connection_template_and_email(monkeypatch):
     assert store.read("LOTO", "Conexao", "User") == cripto_legacy("synthetic-user")
     assert store.read("LOTO", "Conexao", "Password") == cripto_legacy("synthetic-password")
     assert store.read("LOTO", "Conexao", "StrConexao") == (
-        "driver={SQL SERVER};server=LAB-SQL;UID=synthetic-user;"
-        "PWD=synthetic-password;database=dbBingo;"
+        "SERVER=LAB-SQL;DATABASE=dbBingo;UID=synthetic-user;PWD=synthetic-password"
     )
     assert store.read("LOTO", "EMail", "FromName") == "QA"
     assert store.read("LOTO", "EMail", "FromAddress") == "qa@example.invalid"
