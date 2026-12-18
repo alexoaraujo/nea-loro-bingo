@@ -83,32 +83,12 @@
        </widget>
       </item>
       <item>
-       <widget class="QFrame" name="mdiWorkspace">
-        <property name="frameShape"><enum>QFrame::Shape::StyledPanel</enum></property>
-        <layout class="QVBoxLayout" name="mdiWorkspaceLayout">
-         <item>
-          <widget class="QLabel" name="lblTitle">
-           <property name="text"><string>GERENCIAL</string></property>
-           <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
-           <property name="styleSheet"><string notr="true">font-size: 22pt; font-weight: 700; padding: 18px;</string></property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblReconstructionStatus">
-           <property name="text"><string>Navegação reconstruída a partir dos grupos e itens identificados no MDIForm. Os módulos ainda não estão conectados.</string></property>
-           <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
-           <property name="wordWrap"><bool>true</bool></property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblEvidence">
-           <property name="text"><string>Gerencial.bas contém 96 objetos. A recuperação das geometrias .frm/.frx e dos contratos de cada evento continua em andamento.</string></property>
-           <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
-           <property name="wordWrap"><bool>true</bool></property>
-          </widget>
-         </item>
-        </layout>
-       </widget>
+       <layout class="QVBoxLayout" name="mdiColumnLayout">
+        <item><widget class="QLabel" name="lblTitle"><property name="text"><string>GERENCIAL</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property><property name="styleSheet"><string notr="true">font-size: 22pt; font-weight: 700; padding: 12px;</string></property></widget></item>
+        <item><widget class="QLabel" name="lblReconstructionStatus"><property name="text"><string>Navegação reconstruída a partir dos grupos e itens identificados no MDIForm. Os módulos ainda não estão conectados.</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+        <item><widget class="QMdiArea" name="mdiWorkspace"><property name="minimumSize"><size><width>600</width><height>400</height></size></property></widget></item>
+        <item><widget class="QLabel" name="lblEvidence"><property name="text"><string>Gerencial.bas contém 96 objetos. A recuperação das geometrias .frm/.frx e dos contratos de cada evento continua em andamento.</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+       </layout>
       </item>
      </layout>
     </item>
