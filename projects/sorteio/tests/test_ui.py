@@ -5,7 +5,7 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QFile
-from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 from PySide6.QtUiTools import QUiLoader
 
 UI_PATH = Path(__file__).parents[1] / "src" / "sorteio_desktop" / "ui" / "main_window.ui"
@@ -38,7 +38,7 @@ def test_sorteio_form_loads_and_contains_recovered_controls():
         "chkEnviarEmail", "cboProgramacao", "cmdDt",
     )
     for name in names:
-        assert window.findChild(object, name) is not None, name
+        assert window.findChild(QWidget, name) is not None, name
 
     window.close()
     app.processEvents()
