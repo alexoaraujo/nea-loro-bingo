@@ -53,7 +53,7 @@ Template literal confirmado:
 driver={SQL SERVER};server=[Nm_Server];UID=[User];PWD=[Password];database=[Nm_Database];
 ```
 
-Se `StrConexao` não existir no Registro, a aplicação usa esse default. Se existir um template customizado, ele é preservado e expandido. Um template customizado sem os quatro marcadores causa bloqueio de gravação. A string é persistida, mas nenhum driver é chamado e nenhuma conexão SQL é aberta.
+Se `StrConexao` não existir no Registro, a aplicação usa esse default. Se existir um template customizado, ele é preservado e expandido. Um template customizado sem os quatro marcadores causa bloqueio de gravação. Servidor, banco, usuário e senha também são obrigatórios antes de salvar. A string é persistida, mas nenhum driver é chamado e nenhuma conexão SQL é aberta.
 
 ## CRIPTO
 
