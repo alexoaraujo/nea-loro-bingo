@@ -16,27 +16,29 @@ Não usar contas, senhas, servidores ou bancos reais.
 
 ## 2. Preparar dados sintéticos
 
-O executável usa `GetSetting/SaveSetting` na raiz VB6 do Registro. Para testar o caminho de substituição sem presumir o template default de uma instalação, pode-se preparar um template explicitamente sintético:
+O executável usa `GetSetting/SaveSetting` na raiz VB6 do Registro. A análise estática recuperou o literal default de `StrConexao` no argumento de `GetSetting`; a versão PySide6 usa o mesmo literal quando a chave não existe. Portanto, o primeiro cenário deve ser executado sem criar previamente a chave `StrConexao`.
+
+Template default confirmado:
+
+```text
+driver={SQL SERVER};server=[Nm_Server];UID=[User];PWD=[Password];database=[Nm_Database];
+```
+
+Para testar também a preservação de templates customizados, pode-se criar um segundo cenário com fixture sintético:
 
 ```text
 SERVER=[Nm_Server];DATABASE=[Nm_Database];UID=[User];PWD=[Password]
 ```
 
-Gravar esse valor apenas em:
+O fixture alternativo é apenas dado de teste. Não substitui nem altera o default literal recuperado.
 
-```text
-HKCU\Software\VB and VBA Program Settings\LOTO\Conexao\StrConexao
-```
-
-Esse template é um fixture de teste, não um valor literal certificado do executável.
-
-Usar somente entradas descartáveis, por exemplo:
+Usar somente entradas descartáveis:
 - servidor: `NEA-TEST-SERVER`;
 - banco: `NEA_TEST_DB`;
 - usuário: `NEA_TEST_USER`;
-- senha: uma sequência sintética sem reutilização em qualquer serviço.
+- senha: sequência sintética sem reutilização em qualquer serviço.
 
-Repetir com uma entrada acentuada CP-1252, por exemplo `Â`, para exercitar o byte ANSI 0xC2. Nunca usar senha real.
+Repetir com uma entrada acentuada CP-1252, por exemplo `Â`, para exercitar o byte ANSI 0xC2. Nunca usar senha real. Não testar nem tentar acessar o servidor default hardcoded no executável; substituí-lo por `NEA-TEST-SERVER` na sessão isolada.
 
 ## 3. Capturar a saída original sem expor credenciais
 
@@ -79,13 +81,13 @@ Não alterar a tabela CP-1252 para forçar um PASS. Registrar a diferença e inv
 ## 5. Testes de persistência
 
 Executar no usuário descartável:
-1. LOTO: carregar, alterar os campos sintéticos e salvar.
+1. LOTO: carregar, substituir qualquer valor de servidor default pelo host sintético, alterar os demais campos e salvar.
 2. Fechar e reabrir o executável original; verificar os mesmos valores de tela.
 3. Repetir para LOTOMANIA.
 4. Alternar entre os perfis e confirmar isolamento das chaves.
 5. Cancelar a confirmação de salvamento e verificar que o Registro não mudou.
-6. Remover o template sintético e verificar o comportamento original quando `StrConexao` está ausente.
-7. Comparar a string expandida com o template fixture e os valores de entrada.
+6. Executar sem a chave `StrConexao` e confirmar o default literal.
+7. Repetir com template customizado sintético e confirmar que ele é preservado e expandido.
 8. Confirmar que nenhum processo tentou conectar a SQL Server.
 
 ## 6. Testar a versão PySide6
