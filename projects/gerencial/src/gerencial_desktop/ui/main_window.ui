@@ -13,7 +13,7 @@
       <property name="styleSheet"><string notr="true">font-size: 22pt; font-weight: 700; padding: 18px;</string></property>
      </widget>
     </item>
-    <item stretch="1">
+    <item>
      <widget class="QFrame" name="workspace">
       <property name="frameShape"><enum>QFrame::Shape::StyledPanel</enum></property>
       <layout class="QVBoxLayout" name="workspaceLayout">
