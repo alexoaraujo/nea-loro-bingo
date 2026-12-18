@@ -1,34 +1,57 @@
-# AlterarConfig — PySide6
+# AlterarConfig — Python + PySide6 + Qt Designer
 
-Primeira reconstrução desktop do utilitário VB6 `AlteraConfig.exe`.
+Reconstrução desktop independente do utilitário VB6 `AlteraConfig.exe`.
 
-## Evidências usadas
+## Referências examinadas
 
-Referência principal: `alexoaraujo/sorteio`, branch `decompiler`.
+Repositório `alexoaraujo/sorteio`, branch `decompiler`:
 
-- Formulário original: `decompiler/vb decompiler/REFERENCIAS/Projeto_AlteraConfig/frmConfigura.frm`.
-- Readback estático: `decompiler/33_ALTERACONFIG/FRMCONFIGURA_VBGUARD_READBACK_2026-12-18.md`.
-- Contratos de persistência: `decompiler/33_ALTERACONFIG/REA_READBACK_2026-12-18.md`.
-- Implementação VB6 reconstruída de referência: `decompiler/33_ALTERACONFIG/reconstruido/modPersistencia.bas` e `modCRIPTO.bas`.
+- Formulário: `decompiler/vb decompiler/REFERENCIAS/Projeto_AlteraConfig/frmConfigura.frm`.
+- Readback estático: `decompiler/33_ALTERACONFIG/REA_READBACK_2026-12-18.md`.
+- Adendo de formulário/persistência: `decompiler/33_ALTERACONFIG/FRMCONFIGURA_VBGUARD_READBACK_2026-12-18.md`.
+- Reconstruções: `decompiler/33_ALTERACONFIG/reconstruido/modCRIPTO.bas` e `modPersistencia.bas`.
 
-## Controles identificados
+## Interface
 
-- Perfil: LOTO / LOTOMANIA.
-- Conexão: `Nm_Server`, `Nm_Database`, `User`, `Password`.
-- E-mail: `FromName`, `FromAddress`, `RemoteHost`, `HTM`, `TXT`.
-- Ação original: `cmdOk`.
+O arquivo `src/alterarconfig/ui/main_window.ui` reproduz a estrutura do formulário original:
 
-## Persistência
+- seleção por opção LOTO / LOTOMANIA (LOTO inicial);
+- grupo Conexão: servidor, banco, usuário e senha;
+- grupo EMAIL: nome da conta, endereço e servidor remoto;
+- grupo Modelo EMAIL: HTM e TXT;
+- botão OK, com confirmação antes de salvar.
 
-A evidência estática aponta GetSetting/SaveSetting do VB6, sob:
+Abra o `.ui` no Qt Designer para editar posições, dimensões, fontes e propriedades. Os nomes dos controles foram mantidos próximos aos identificadores VB6 para facilitar rastreabilidade.
 
-`HKEY_CURRENT_USER\\Software\\VB and VBA Program Settings\\<AppName>\\<Section>`
+## Contrato de persistência reconstruído
 
-Para conexão e e-mail, AppName é LOTO ou LOTOMANIA. A aplicação grava as chaves conhecidas em `Conexao` e `EMail`.
+O readback identifica chamadas do runtime VB6 `rtcGetSetting`/`rtcSaveSetting`, com raiz:
 
-**Importante:** a implementação atual não grava `StrConexao`, não executa teste de conexão e não altera configurações de SQL Server. Isso evita assumir detalhes ainda não certificados. O XOR legado é reversível e não é criptografia moderna.
+`HKCU\\Software\\VB and VBA Program Settings\\<AppName>\\<Section>`
 
-## Instalação (Windows)
+Para o perfil selecionado:
+
+- `Conexao`: `Nm_Server`, `Nm_Database`, `User`, `Password`, `StrConexao`.
+- `EMail`: `FromName`, `FromAddress`, `RemoteHost`, `HTM`, `TXT`.
+
+A aplicação carrega e grava as cinco chaves de Conexao, incluindo `StrConexao`, e as cinco chaves de EMail. O template conhecido contém os marcadores `[Nm_Server]`, `[Nm_Database]`, `[User]` e `[Password]`. Se já existir um template no Registro, ele é preservado e expandido; caso contrário, é usado o template documentado no readback.
+
+O perfil `META.INI/LOTO` (metadados `Cd_Cliente`, `Cliente`, `CopyRight`, `Sistema`) é escrito pelo fluxo original com dados de objeto/runtime ainda não reconstruídos como campos editáveis desta tela. Esta versão não altera esses metadados.
+
+## CRIPTO e segurança
+
+A reconstrução VB6 descreve XOR cíclico caractere a caractere, chave default `CCLSW`, usando o ANSI code page ativo do Windows. A implementação Python usa CP-1252 como hipótese de ambiente Windows brasileiro. É compatibilidade candidata, ainda não certificada byte a byte em VB6 x86/Windows. XOR é reversível e não é criptografia segura. Não registrar usuário/senha em logs.
+
+## Limites funcionais
+
+- Nenhuma conexão SQL Server é aberta ou testada.
+- Nenhum procedimento armazenado é executado.
+- A string `StrConexao` é montada e persistida, mas não consumida por driver nesta etapa.
+- Metadados `META.INI/LOTO` não são alterados.
+- Fora do Windows, a interface abre em modo demonstração e o botão OK fica desativado.
+- A equivalência integral exige comparação dinâmica com o executável VB6 original em ambiente Windows isolado.
+
+## Instalação no Windows
 
 ```powershell
 py -3.11 -m venv .venv
@@ -38,17 +61,12 @@ pip install -e ".[dev]"
 python -m alterarconfig
 ```
 
-Abrir o arquivo `src/alterarconfig/ui/main_window.ui` no Qt Designer para editar a interface.
+Editar visualmente: abrir `src/alterarconfig/ui/main_window.ui` no Qt Designer.
 
 ## Testes
 
 ```powershell
-pytest
+pytest -q
 ```
 
-## Limitações atuais
-
-- Interface inicial; ainda precisa de comparação visual com o formulário original em execução.
-- A rotina CRIPTO implementa XOR ANSI com página Windows-1252 como hipótese explícita; requer comparação byte a byte em Windows x86/VB6.
-- Os metadados `META.INI/LOTO` e as opções de impressão/fotos/layout ainda não estão expostos na UI.
-- Nenhuma senha é escrita em logs.
+A CI executa os testes de XOR, template, persistência em memória e carregamento do formulário Qt Designer.
