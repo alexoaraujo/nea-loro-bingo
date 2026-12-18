@@ -11,11 +11,6 @@ from PySide6.QtUiTools import QUiLoader
 from alterarconfig.compat.cripto import cripto_legacy
 from alterarconfig.controller import AlterarConfigController, CONNECTION_TEMPLATE
 
-
-SYNTHETIC_TEMPLATE = (
-    "SERVER=[Nm_Server];DATABASE=[Nm_Database];"
-    "UID=[User];PWD=[Password]"
-)
 from alterarconfig.persistence.windows_registry import MemorySettingsStore
 
 
@@ -140,9 +135,10 @@ def test_save_cancel_does_not_write(monkeypatch):
 
 
 
-def test_save_without_verified_template_is_blocked(monkeypatch):
+def test_save_with_malformed_template_is_blocked(monkeypatch):
     app, window = make_window()
     store = MemorySettingsStore()
+    store.write("LOTO", "Conexao", "StrConexao", "invalid-template")
     controller = AlterarConfigController(window, store)
     controller.server.setText("LAB-SQL")
     controller.database.setText("dbBingo")
@@ -159,7 +155,7 @@ def test_save_without_verified_template_is_blocked(monkeypatch):
     controller.save_profile()
 
     assert store.read("LOTO", "Conexao", "Nm_Server") == ""
-    assert store.read("LOTO", "Conexao", "StrConexao") == ""
+    assert store.read("LOTO", "Conexao", "StrConexao") == "invalid-template"
     window.close()
     app.processEvents()
 
