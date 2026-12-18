@@ -4,18 +4,13 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import (
     QDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QRadioButton,
-    QWidget,
 )
 
 from alterarconfig.compat.cripto import cripto_legacy
 from alterarconfig.persistence.windows_registry import SettingsStore
 
-# Modelo candidato extraído de strings do PE. Não é um default certificado.
-# A aplicação só expande um template já presente no Registro do perfil.
-CONNECTION_TEMPLATE = (
-    "driver={SQL SERVER};server=[Nm_Server];UID=[User];"
-    "PWD=[Password];database=[Nm_Database];"
-)
+# Apenas os marcadores estão comprovados como tokens de substituição.
+# Não é um default: o template deve vir da configuração existente.
 CONNECTION_TOKENS = ("[Nm_Server]", "[Nm_Database]", "[User]", "[Password]")
 
 
@@ -24,6 +19,7 @@ class AlterarConfigController:
         self.window = window
         self.store = store
         self.status_label = self._widget("lblStatus", QLabel)
+        self._profile_load_error = False
         self._bind()
 
     def _widget(self, name: str, expected_type):
@@ -55,8 +51,9 @@ class AlterarConfigController:
         return "LOTOMANIA" if self.opt_lotomania.isChecked() else "LOTO"
 
     @staticmethod
-    def _expand_connection(template: str, server: str, database: str,
-                           username: str, password: str) -> str:
+    def _expand_connection(
+        template: str, server: str, database: str, username: str, password: str
+    ) -> str:
         return (
             template.replace("[Nm_Server]", server)
             .replace("[Nm_Database]", database)
@@ -66,14 +63,19 @@ class AlterarConfigController:
 
     def load_profile(self) -> None:
         app = self._profile()
+        self._profile_load_error = False
         self.server.setText(self.store.read(app, "Conexao", "Nm_Server"))
         self.database.setText(self.store.read(app, "Conexao", "Nm_Database"))
+
         for widget, key in ((self.username, "User"), (self.password, "Password")):
             encrypted = self.store.read(app, "Conexao", key)
             try:
                 widget.setText(cripto_legacy(encrypted) if encrypted else "")
             except (UnicodeError, ValueError):
+                # Não sobrescrever silenciosamente credencial que não pôde
+                # ser interpretada. O perfil fica somente para leitura.
                 widget.clear()
+                self._profile_load_error = True
 
         for widget, key in (
             (self.from_name, "FromName"),
@@ -85,9 +87,26 @@ class AlterarConfigController:
             widget.setText(self.store.read(app, "EMail", key))
 
         self.window.setWindowTitle(f"Altera Configurações ({app})")
-        self.status_label.setText(f"Perfil {app} carregado")
+        if self._profile_load_error:
+            self.status_label.setText(
+                "Leitura incompleta: credencial incompatível; salvamento bloqueado."
+            )
+            self.ok_button.setEnabled(False)
+        else:
+            self.status_label.setText(f"Perfil {app} carregado")
+            self.ok_button.setEnabled(True)
 
     def save_profile(self) -> None:
+        if self._profile_load_error:
+            QMessageBox.warning(
+                self.window,
+                "Salvamento bloqueado",
+                "Uma credencial existente não pôde ser interpretada. "
+                "Nenhum valor será sobrescrito. Corrija a compatibilidade "
+                "com o registro original antes de salvar.",
+            )
+            return
+
         app = self._profile()
         answer = QMessageBox.question(
             self.window,
@@ -104,13 +123,13 @@ class AlterarConfigController:
         template = self.store.read(app, "Conexao", "StrConexao")
         if not template or not all(token in template for token in CONNECTION_TOKENS):
             self.status_label.setText(
-                "Salvamento bloqueado: StrConexao não contém o template legado validado."
+                "Salvamento bloqueado: StrConexao não contém os quatro marcadores."
             )
             QMessageBox.warning(
                 self.window,
                 "Template de conexão não validado",
                 "Não foi encontrado no Registro um template StrConexao com os quatro "
-                "marcadores legados. Nenhuma configuração foi gravada. "
+                "marcadores. Nenhuma configuração foi gravada. "
                 "Não será aplicado um template presumido.",
             )
             return
@@ -138,8 +157,15 @@ class AlterarConfigController:
                 self.store.write(app, "Conexao", key, value)
             for key, value in email_values.items():
                 self.store.write(app, "EMail", key, value)
-        except Exception as exc:
-            QMessageBox.critical(self.window, "Falha ao salvar", str(exc))
+        except Exception:
+            # Não incluir texto da exceção: drivers/implementações podem
+            # incorporar dados sensíveis em mensagens de erro.
+            QMessageBox.critical(
+                self.window,
+                "Falha ao salvar",
+                "Não foi possível concluir a gravação. Verifique o Registro "
+                "e compare os valores antes de tentar novamente.",
+            )
             return
 
         self.status_label.setText(f"Configurações do perfil {app} gravadas.")
