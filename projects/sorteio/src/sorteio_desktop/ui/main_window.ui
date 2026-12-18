@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>frmSorteioRandomico</class>
+ <widget class="QMainWindow" name="frmSorteioRandomico">
+  <property name="windowTitle"><string>Sorteio Virtual Randômico</string></property>
+  <property name="minimumSize"><size><width>1050</width><height>700</height></size></property>
+  <property name="styleSheet"><string notr="true">QMainWindow { background: #e5e5e5; } QGroupBox { font-weight: 600; border: 1px solid #a0a0a0; border-radius: 4px; margin-top: 9px; padding-top: 10px; background: #f3f3f3; } QGroupBox::title { subcontrol-origin: margin; left: 9px; padding: 0 4px; } QLabel#imgBolaSorteada { background: #fff; border: 2px solid #8a8a8a; border-radius: 48px; color: #202020; font-size: 42pt; font-weight: 700; min-width: 130px; min-height: 130px; } QLabel.recentBall { background: white; border: 1px solid #888; border-radius: 20px; font-size: 15pt; font-weight: 700; min-width: 38px; min-height: 38px; } QLabel.value { font-size: 13pt; font-weight: 700; } QPushButton { min-height: 34px; padding: 3px 10px; }</string></property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QVBoxLayout" name="rootLayout">
+    <property name="spacing"><number>8</number></property>
+    <property name="leftMargin"><number>10</number></property>
+    <property name="rightMargin"><number>10</number></property>
+    <property name="topMargin"><number>10</number></property>
+    <property name="bottomMargin"><number>8</number></property>
+    <item>
+     <layout class="QHBoxLayout" name="headerLayout">
+      <item>
+       <widget class="QGroupBox" name="SSPanel1">
+        <property name="title"><string>Modalidade</string></property>
+        <layout class="QVBoxLayout" name="typeLayout">
+         <item><widget class="QLabel" name="lblTipoRodada"><property name="text"><string>Modalidade não carregada</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QGroupBox" name="SSPanel4">
+        <property name="title"><string>Rodada</string></property>
+        <layout class="QVBoxLayout" name="roundLayout">
+         <item><widget class="QLabel" name="lblRodada"><property name="text"><string>Rodada não carregada</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QGroupBox" name="pnlHrAtual">
+        <property name="title"><string>Horário</string></property>
+        <layout class="QVBoxLayout" name="clockLayout">
+         <item>
+          <layout class="QHBoxLayout" name="currentTimeLayout">
+           <item><widget class="QLabel" name="lblCurrentTimeTitle"><property name="text"><string>Hora atual</string></property></widget></item>
+           <item><widget class="QLineEdit" name="txtDt_Atual"><property name="text"><string>00:00:00</string></property><property name="readOnly"><bool>true</bool></property><property name="maximumWidth"><number>110</number></property></widget></item>
+          </layout>
+         </item>
+         <item><widget class="QLabel" name="lblProxSorteio"><property name="text"><string>Próx. 00/00 - 00:00:00</string></property></widget></item>
+        </layout>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <layout class="QHBoxLayout" name="contentLayout">
+      <item>
+       <layout class="QVBoxLayout" name="leftColumn">
+        <item>
+         <widget class="QGroupBox" name="pnlNBola">
+          <property name="title"><string>Ordem da bola</string></property>
+          <layout class="QVBoxLayout" name="ballOrderLayout">
+           <item><widget class="QLabel" name="lblOrdemBola"><property name="text"><string>--</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="pnlBolaSorteada">
+          <property name="title"><string>Bola sorteada</string></property>
+          <layout class="QVBoxLayout" name="drawnBallLayout">
+           <item><widget class="QLabel" name="imgBolaSorteada"><property name="text"><string>00</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="pnlBolasRecentes">
+          <property name="title"><string>Bolas recentes</string></property>
+          <layout class="QHBoxLayout" name="recentBallsLayout">
+           <item><widget class="QLabel" name="lblBolasRecentes_1"><property name="text"><string>00</string></property><property name="property"><string>recentBall</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+           <item><widget class="QLabel" name="lblBolasRecentes_2"><property name="text"><string>00</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+           <item><widget class="QLabel" name="lblBolasRecentes_3"><property name="text"><string>00</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+           <item><widget class="QLabel" name="lblBolasRecentes_4"><property name="text"><string>00</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="pnlJogandoPara">
+          <property name="title"><string>Jogando para</string></property>
+          <layout class="QVBoxLayout" name="playingForLayout">
+           <item><widget class="QLabel" name="lblStatus"><property name="text"><string>Aguardando rodada</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+          </layout>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <widget class="QGroupBox" name="pnlCartela">
+        <property name="title"><string>Cartela / painel de sorteio</string></property>
+        <layout class="QVBoxLayout" name="legacyControlsLayout">
+         <item>
+          <widget class="QFrame" name="Bilhete">
+           <property name="frameShape"><enum>QFrame::Shape::StyledPanel</enum></property>
+           <layout class="QVBoxLayout" name="ticketPlaceholderLayout">
+            <item><widget class="QLabel" name="lblBilhetePlaceholder"><property name="text"><string>Área do controle ActiveX ctrlCartela15 — reconstrução pendente</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+           </layout>
+          </widget>
+         </item>
+         <item>
+          <widget class="QFrame" name="Painel">
+           <property name="frameShape"><enum>QFrame::Shape::StyledPanel</enum></property>
+           <layout class="QVBoxLayout" name="panelPlaceholderLayout">
+            <item><widget class="QLabel" name="lblPainelPlaceholder"><property name="text"><string>Área do controle ActiveX ctrlPainel — reconstrução pendente</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+           </layout>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <layout class="QVBoxLayout" name="rightColumn">
+        <item>
+         <widget class="QGroupBox" name="pnlVlCartela">
+          <property name="title"><string>Preço da cartela</string></property>
+          <layout class="QVBoxLayout" name="cartelaValueLayout">
+           <item><widget class="QLabel" name="lblVl_Cartela"><property name="text"><string>0,00</string></property><property name="property"><string>value</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="pnlVlLinha">
+          <property name="title"><string>Prêmio da quina</string></property>
+          <layout class="QVBoxLayout" name="lineValueLayout">
+           <item><widget class="QLabel" name="lblVl_Linha"><property name="text"><string>0,00</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="pnlVlBingo">
+          <property name="title"><string>Prêmio do loto</string></property>
+          <layout class="QVBoxLayout" name="bingoValueLayout">
+           <item><widget class="QLabel" name="lblVl_Bingo"><property name="text"><string>0,00</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="pnlVlAcumulado">
+          <property name="title"><string>Acumulado</string></property>
+          <layout class="QVBoxLayout" name="accumulatedValueLayout">
+           <item><widget class="QLabel" name="lblVl_Acumulado"><property name="text"><string>0,00</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="pnlVlSuperBingo">
+          <property name="title"><string>Prêmio super loto</string></property>
+          <layout class="QVBoxLayout" name="superValueLayout">
+           <item><widget class="QLabel" name="lblVl_SuperBingo"><property name="text"><string>0,00</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="pnlBolaMaxima">
+          <property name="title"><string>Bola máxima</string></property>
+          <layout class="QVBoxLayout" name="maxBallLayout">
+           <item><widget class="QLabel" name="lblQt_BolaMaxima"><property name="text"><string>--</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property></widget></item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="SSPanel3">
+          <property name="title"><string>Quantidade na rodada</string></property>
+          <layout class="QGridLayout" name="roundTotalsLayout">
+           <item row="0" column="0"><widget class="QLabel" name="lblTicketsTitle"><property name="text"><string>Bilhetes</string></property></widget></item>
+           <item row="0" column="1"><widget class="QLabel" name="lblQtCartelas"><property name="text"><string>--</string></property></widget></item>
+           <item row="1" column="0"><widget class="QLabel" name="lblStartTitle"><property name="text"><string>De</string></property></widget></item>
+           <item row="1" column="1"><widget class="QLabel" name="lblCartelaIni"><property name="text"><string>--</string></property></widget></item>
+           <item row="1" column="2"><widget class="QLabel" name="lblEndTitle"><property name="text"><string>Até</string></property></widget></item>
+           <item row="1" column="3"><widget class="QLabel" name="lblCartelaFim"><property name="text"><string>--</string></property></widget></item>
+           <item row="2" column="0"><widget class="QLabel" name="lblPlayersTitle"><property name="text"><string>Jogadores</string></property></widget></item>
+           <item row="2" column="1"><widget class="QLabel" name="lblQtJogador"><property name="text"><string>--</string></property></widget></item>
+          </layout>
+         </widget>
+        </item>
+       </layout>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <widget class="QGroupBox" name="pnlBotoes">
+      <property name="title"><string>Operações da rodada</string></property>
+      <layout class="QHBoxLayout" name="actionsLayout">
+       <item><widget class="QPushButton" name="cmdProgramacao"><property name="text"><string>Programação</string></property></widget></item>
+       <item><widget class="QPushButton" name="cmdPlay"><property name="text"><string>Iniciar</string></property></widget></item>
+       <item><widget class="QPushButton" name="cmdPause"><property name="text"><string>Pausar</string></property></widget></item>
+       <item><widget class="QPushButton" name="cmdCancelar"><property name="text"><string>Cancelar</string></property></widget></item>
+       <item><widget class="QPushButton" name="cmdVerVenda"><property name="text"><string>Vendas</string></property></widget></item>
+       <item><widget class="QPushButton" name="cmdProgramaDia"><property name="text"><string>Programação do dia</string></property></widget></item>
+       <item><widget class="QPushButton" name="cmdConfRodada"><property name="text"><string>Configurar rodada</string></property></widget></item>
+       <item><widget class="QCheckBox" name="chkEnviarEmail"><property name="text"><string>Enviar e-mail</string></property></widget></item>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <layout class="QHBoxLayout" name="footerLayout">
+      <item><widget class="QComboBox" name="cboProgramacao"><property name="minimumWidth"><number>220</number></property><property name="placeholderText"><string>Programação</string></property></widget></item>
+      <item><widget class="QPushButton" name="cmdDt"><property name="text"><string>...</string></property><property name="maximumWidth"><number>42</number></property></widget></item>
+      <item><widget class="QLabel" name="lblAviso"><property name="text"><string>Selecione uma programação após a reconstrução do módulo.</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+     </layout>
+    </item>
+    <item><widget class="QLabel" name="lblStatusReconstrucao"><property name="text"><string>Interface reconstruída; operações ainda não ligadas.</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+   </layout>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

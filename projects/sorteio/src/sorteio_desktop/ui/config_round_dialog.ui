@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>frmConfigGeralRodada</class>
+ <widget class="QDialog" name="frmConfigGeralRodada">
+  <property name="windowTitle"><string>Configuração Padrão da Rodada</string></property>
+  <property name="minimumSize"><size><width>760</width><height>440</height></size></property>
+  <layout class="QVBoxLayout" name="rootLayout">
+   <item>
+    <layout class="QGridLayout" name="configGrid">
+     <item row="0" column="0"><widget class="QLabel" name="lblVl_Cartela"><property name="text"><string>Valor da Cartela:</string></property></widget></item>
+     <item row="0" column="1"><widget class="QDoubleSpinBox" name="txtVl_Cartela"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
+     <item row="0" column="2"><widget class="QLabel" name="lblVl_Acumulado"><property name="text"><string>Valor do Acumulado:</string></property></widget></item>
+     <item row="0" column="3"><widget class="QDoubleSpinBox" name="txtVl_Acumulado"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
+     <item row="1" column="0"><widget class="QLabel" name="lblVl_Serie"><property name="text"><string>Valor da Série:</string></property></widget></item>
+     <item row="1" column="1"><widget class="QDoubleSpinBox" name="txtVl_Serie"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
+     <item row="1" column="2"><widget class="QLabel" name="lblVl_SuperBingo"><property name="text"><string>Valor do Super Bingo:</string></property></widget></item>
+     <item row="1" column="3"><widget class="QDoubleSpinBox" name="txtVl_SuperBingo"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
+     <item row="2" column="0"><widget class="QLabel" name="lblVl_Linha"><property name="text"><string>Valor da Linha:</string></property></widget></item>
+     <item row="2" column="1"><widget class="QDoubleSpinBox" name="txtVl_Linha"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
+     <item row="2" column="2"><widget class="QLabel" name="lblQt_BolaMaxima"><property name="text"><string>Qtde p/ Bola Máxima:</string></property></widget></item>
+     <item row="2" column="3"><widget class="QSpinBox" name="txtQt_BolaMaxima"><property name="maximum"><number>90</number></property></widget></item>
+     <item row="3" column="0"><widget class="QLabel" name="lblVl_Bingo"><property name="text"><string>Valor do Bingo:</string></property></widget></item>
+     <item row="3" column="1"><widget class="QDoubleSpinBox" name="txtVl_Bingo"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
+     <item row="3" column="2"><widget class="QLabel" name="lblQt_CartJogador"><property name="text"><string>Qtde Cartelas Jogador:</string></property></widget></item>
+     <item row="3" column="3"><widget class="QSpinBox" name="txtQt_CartJogador"><property name="maximum"><number>9999</number></property></widget></item>
+     <item row="4" column="0"><widget class="QLabel" name="Label1"><property name="text"><string>Tipo da Rodada</string></property></widget></item>
+     <item row="4" column="1"><widget class="QComboBox" name="cboTipoRodada"><property name="enabled"><bool>false</bool></property></widget></item>
+     <item row="4" column="2"><widget class="QLabel" name="lblTipoSerie"><property name="text"><string>Tipo da Série p/ Rodada:</string></property></widget></item>
+     <item row="4" column="3"><widget class="QComboBox" name="cboTipoSerie"><property name="enabled"><bool>false</bool></property></widget></item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="groupNextTurn">
+     <property name="title"><string>Próximo turno</string></property>
+     <layout class="QFormLayout" name="nextTurnLayout">
+      <item row="0" column="0"><widget class="QLabel" name="lblEnablePreSale"><property name="text"><string>Habilitar pré-venda</string></property></widget></item>
+      <item row="0" column="1"><widget class="QCheckBox" name="chkHabilitarPreVenda"/></item>
+      <item row="1" column="0"><widget class="QLabel" name="lblNextDate"><property name="text"><string>Data</string></property></widget></item>
+      <item row="1" column="1"><widget class="QDateEdit" name="txtDt_ProxTurno"><property name="calendarPopup"><bool>true</bool></property><property name="displayFormat"><string>dd/MM/yyyy</string></property></widget></item>
+      <item row="2" column="0"><widget class="QLabel" name="lblNextTime"><property name="text"><string>Horário</string></property></widget></item>
+      <item row="2" column="1"><widget class="QTimeEdit" name="txtHr_ProxTurno"><property name="displayFormat"><string>HH:mm:ss</string></property></widget></item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="buttonsLayout">
+     <item><spacer name="buttonSpacer"><property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+     <item><widget class="QPushButton" name="cmdAtualizar"><property name="text"><string>Atualizar</string></property><property name="enabled"><bool>false</bool></property></widget></item>
+     <item><widget class="QPushButton" name="cmdFechar"><property name="text"><string>Fechar</string></property><property name="enabled"><bool>false</bool></property></widget></item>
+    </layout>
+   </item>
+   <item><widget class="QLabel" name="lblStatus"><property name="text"><string>Formulário reconstruído; atualização aguardando contrato de dados.</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

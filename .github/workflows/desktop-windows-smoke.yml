@@ -1,0 +1,39 @@
+name: Desktop Windows smoke tests
+
+on:
+  push:
+    branches:
+      - desktop/alterarconfig-pyside6
+    paths:
+      - "projects/**"
+      - ".github/workflows/desktop-windows-smoke.yml"
+  pull_request:
+    paths:
+      - "projects/**"
+      - ".github/workflows/desktop-windows-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-tests:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - projects/alterarconfig
+          - projects/sorteio
+          - projects/gerencial
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package and test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Run desktop UI and unit tests
+        run: python -m pytest -q

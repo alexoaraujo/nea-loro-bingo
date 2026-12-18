@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>frmProgramacao</class>
+ <widget class="QDialog" name="frmProgramacao">
+  <property name="windowTitle"><string>Programação Diária das Rodadas</string></property>
+  <property name="minimumSize"><size><width>920</width><height>760</height></size></property>
+  <layout class="QVBoxLayout" name="rootLayout">
+   <item>
+    <layout class="QHBoxLayout" name="periodLayout">
+     <item><widget class="QLabel" name="lblStartDate"><property name="text"><string>Data inicial</string></property></widget></item>
+     <item><widget class="QDateEdit" name="txtDataInicio"><property name="calendarPopup"><bool>true</bool></property><property name="displayFormat"><string>dd/MM/yyyy</string></property></widget></item>
+     <item><widget class="QLabel" name="lblEndDate"><property name="text"><string>Data final</string></property></widget></item>
+     <item><widget class="QDateEdit" name="txtDataFim"><property name="calendarPopup"><bool>true</bool></property><property name="displayFormat"><string>dd/MM/yyyy</string></property></widget></item>
+     <item><widget class="QPushButton" name="cmdVisualizar"><property name="text"><string>Visualizar</string></property><property name="enabled"><bool>false</bool></property></widget></item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="groupRoundParameters">
+     <property name="title"><string>Parâmetros da rodada</string></property>
+     <layout class="QGridLayout" name="parametersGrid">
+      <item row="0" column="0"><widget class="QLabel" name="Label5"><property name="text"><string>Valor da Cartela</string></property></widget></item>
+      <item row="0" column="1"><widget class="QDoubleSpinBox" name="txtVl_Cartela"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
+      <item row="0" column="2"><widget class="QLabel" name="Label11"><property name="text"><string>Qt. Bola Máxima</string></property></widget></item>
+      <item row="0" column="3"><widget class="QSpinBox" name="txtQt_BolaMaxima"><property name="maximum"><number>90</number></property></widget></item>
+      <item row="1" column="0"><widget class="QLabel" name="Label6"><property name="text"><string>Valor da Série</string></property></widget></item>
+      <item row="1" column="1"><widget class="QDoubleSpinBox" name="txtVl_Serie"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
+      <item row="1" column="2"><widget class="QLabel" name="Label4"><property name="text"><string>Tipo da Rodada</string></property></widget></item>
+      <item row="1" column="3"><widget class="QComboBox" name="cboTipoRodada"><property name="enabled"><bool>false</bool></property></widget></item>
+      <item row="2" column="0"><widget class="QLabel" name="Label7"><property name="text"><string>Valor da Linha</string></property></widget></item>
+      <item row="2" column="1"><widget class="QDoubleSpinBox" name="txtVl_Linha"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
+      <item row="2" column="2"><widget class="QLabel" name="Label12"><property name="text"><string>Tipo da Série</string></property></widget></item>
+      <item row="2" column="3"><widget class="QComboBox" name="cboTipoSerie"><property name="enabled"><bool>false</bool></property></widget></item>
+      <item row="3" column="0"><widget class="QLabel" name="Label8"><property name="text"><string>Valor do Bingo</string></property></widget></item>
+      <item row="3" column="1"><widget class="QDoubleSpinBox" name="txtVl_Bingo"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
+      <item row="3" column="2"><widget class="QLabel" name="Label13"><property name="text"><string>Qt. Cart. Jogador</string></property></widget></item>
+      <item row="3" column="3"><widget class="QSpinBox" name="txtQt_CartJogador"><property name="maximum"><number>9999</number></property></widget></item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="groupSchedule">
+     <property name="title"><string>Horários e intervalo</string></property>
+     <layout class="QGridLayout" name="scheduleGrid">
+      <item row="0" column="0"><widget class="QLabel" name="Label2"><property name="text"><string>Hora Inicial</string></property></widget></item>
+      <item row="0" column="1"><widget class="QDateEdit" name="txtDt_Inicio"><property name="calendarPopup"><bool>true</bool></property><property name="displayFormat"><string>dd/MM/yyyy</string></property></widget></item>
+      <item row="0" column="2"><widget class="QTimeEdit" name="txtHr_Inicio"><property name="displayFormat"><string>HH:mm:ss</string></property></widget></item>
+      <item row="0" column="3"><widget class="QLabel" name="Label3"><property name="text"><string>Intervalo a cada (minutos)</string></property></widget></item>
+      <item row="0" column="4"><widget class="QSpinBox" name="txtIntervalo"><property name="maximum"><number>1440</number></property></widget></item>
+      <item row="1" column="0"><widget class="QLabel" name="Label9"><property name="text"><string>Hora Final</string></property></widget></item>
+      <item row="1" column="1"><widget class="QDateEdit" name="txtDt_Fim"><property name="calendarPopup"><bool>true</bool></property><property name="displayFormat"><string>dd/MM/yyyy</string></property></widget></item>
+      <item row="1" column="2"><widget class="QTimeEdit" name="txtHr_Fim"><property name="displayFormat"><string>HH:mm:ss</string></property></widget></item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QTableWidget" name="grd">
+     <property name="columnCount"><number>0</number></property>
+     <property name="rowCount"><number>0</number></property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="footerLayout">
+     <item><widget class="QPushButton" name="cmdApagar"><property name="text"><string>Apagar</string></property><property name="enabled"><bool>false</bool></property></widget></item>
+     <item><widget class="QLabel" name="lblQtInconsistencias"><property name="text"><string>Há XXX Inconsistências</string></property></widget></item>
+     <item><widget class="QPushButton" name="cmdChecaInconsistencia"><property name="text"><string>Checar inconsistências</string></property><property name="enabled"><bool>false</bool></property></widget></item>
+     <item><widget class="QLabel" name="lblQt_Rodada"><property name="text"><string>X Rodadas</string></property></widget></item>
+     <item><spacer name="footerSpacer"><property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+     <item><widget class="QPushButton" name="cmdProcessar"><property name="text"><string>Processar</string></property><property name="enabled"><bool>false</bool></property></widget></item>
+     <item><widget class="QPushButton" name="cmdAtualizar"><property name="text"><string>Atualizar</string></property><property name="enabled"><bool>false</bool></property></widget></item>
+     <item><widget class="QPushButton" name="cmdFechar"><property name="text"><string>Fechar</string></property><property name="enabled"><bool>false</bool></property></widget></item>
+    </layout>
+   </item>
+   <item><widget class="QLabel" name="lblStatus"><property name="text"><string>Interface reconstruída; operações aguardam validação dos contratos.</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
