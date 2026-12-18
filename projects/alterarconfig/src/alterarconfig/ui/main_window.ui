@@ -64,8 +64,8 @@
      <item><widget class="QPushButton" name="cmdOk"><property name="text"><string>&amp;OK</string></property><property name="default"><bool>true</bool></property></widget></item>
     </layout>
    </item>
+   <item><widget class="QLabel" name="lblStatus"><property name="text"><string>Pronto.</string></property><property name="minimumSize"><size><width>0</width><height>22</height></size></property></widget></item>
   </layout>
-  <widget class="QStatusBar" name="statusbar"/>
  </widget>
  <resources/>
  <connections/>
