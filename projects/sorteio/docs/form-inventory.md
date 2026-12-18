@@ -62,3 +62,36 @@ A existência do procedimento não certifica, por si só, sua semântica integra
 - Nenhum timer inicia automaticamente.
 - Nenhum botão de operação foi ligado a SQL ou a uma rotina de sorteio.
 - O fluxo estático Fisher–Yates 1..90 e a chamada ADO `sp_SORTEIO` são evidências do executável, mas não são executados por esta interface.
+
+
+## Formulários adicionais convertidos para Qt Designer
+
+### frmConfigGeralRodada
+
+Arquivo Qt: `src/sorteio_desktop/ui/config_round_dialog.ui`.
+
+Campos identificados no formulário original:
+- valores de cartela, série, linha, bingo, acumulado e super bingo;
+- quantidade para bola máxima;
+- tipo da série e tipo da rodada;
+- quantidade de cartelas por jogador;
+- habilitação de pré-venda;
+- data e horário do próximo turno;
+- comandos Atualizar e Fechar.
+
+Os controles TDBNumber foram substituídos por QDoubleSpinBox/QSpinBox; os combos por QComboBox; data/hora por QDateEdit/QTimeEdit. Combos e comandos permanecem bloqueados até que as fontes de dados e eventos sejam confirmados.
+
+### frmProgramacao
+
+Arquivo Qt: `src/sorteio_desktop/ui/programming_dialog.ui`.
+
+Campos identificados:
+- período de consulta: `txtDataInicio`, `txtDataFim`;
+- parâmetros financeiros e modalidade;
+- data/hora inicial e final;
+- intervalo em minutos;
+- grid TrueOleDBGrid;
+- comandos Visualizar, Processar, Atualizar, Fechar, Apagar e Checar inconsistências;
+- indicadores de rodadas e inconsistências.
+
+O controle TDBGrid foi substituído por QTableWidget sem presumir colunas. Todos os comandos que podem consultar, gravar ou apagar programação permanecem desabilitados até recuperar o contrato SQL e os eventos completos.
