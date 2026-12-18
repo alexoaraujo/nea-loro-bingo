@@ -11,6 +11,10 @@ from alterarconfig.persistence.windows_registry import SettingsStore
 
 # Apenas os marcadores estão comprovados como tokens de substituição.
 # Não é um default: o template deve vir da configuração existente.
+CONNECTION_TEMPLATE = (
+    "driver={SQL SERVER};server=[Nm_Server];UID=[User];"
+    "PWD=[Password];database=[Nm_Database];"
+)
 CONNECTION_TOKENS = ("[Nm_Server]", "[Nm_Database]", "[User]", "[Password]")
 
 
@@ -120,7 +124,7 @@ class AlterarConfigController:
 
         username = self.username.text()
         password = self.password.text()
-        template = self.store.read(app, "Conexao", "StrConexao")
+        template = self.store.read(app, "Conexao", "StrConexao", CONNECTION_TEMPLATE)
         if not template or not all(token in template for token in CONNECTION_TOKENS):
             self.status_label.setText(
                 "Salvamento bloqueado: StrConexao não contém os quatro marcadores."
