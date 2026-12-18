@@ -49,6 +49,21 @@ def test_controller_loads_selected_loto_profile():
     app.processEvents()
 
 
+
+def test_controller_uses_safe_database_default_without_importing_legacy_credentials():
+    app, window = make_window()
+    store = MemorySettingsStore()
+    controller = AlterarConfigController(window, store)
+
+    assert controller.database.text() == "dbBINGO"
+    assert controller.server.text() == ""
+    assert controller.username.text() == ""
+    assert controller.password.text() == ""
+
+    window.close()
+    app.processEvents()
+
+
 def test_controller_switches_between_loto_profiles():
     app, window = make_window()
     store = MemorySettingsStore()
