@@ -1,6 +1,6 @@
 # Sorteio — Python + PySide6 + Qt Designer
 
-Primeira reconstrução visual do formulário VB6 `frmSorteioRandomico` e do diálogo `frmDtIniSorteio`.
+Primeira reconstrução visual do formulário VB6 `frmSorteioRandomico` e dos diálogos `frmDtIniSorteio`, `frmConfigGeralRodada` e `frmProgramacao`.
 
 ## Fontes consultadas
 
@@ -23,7 +23,7 @@ A estrutura visual foi mapeada a partir do formulário recuperado:
 - áreas reservadas para cartela e painel de bolas;
 - controles de programação, iniciar, pausar, cancelar, vendas e configuração.
 
-O diálogo de início do próximo sorteio também foi convertido para QDateEdit/QTimeEdit.
+Os diálogos de início do próximo sorteio, configuração padrão da rodada e programação diária também foram convertidos para Qt Designer. Os grids TrueDBGrid foram representados por QTableWidget sem inventar colunas.
 
 ## ActiveX e operações
 
