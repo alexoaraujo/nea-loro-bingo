@@ -1,57 +1,78 @@
-"""Controlador da interface AlterarConfig."""
+"""Controlador da interface fiel ao fluxo conhecido de frmConfigura."""
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QMessageBox, QMainWindow, QWidget
+from PySide6.QtWidgets import (
+    QDialog, QLineEdit, QMessageBox, QPushButton, QRadioButton, QWidget
+)
 
 from alterarconfig.compat.cripto import cripto_legacy
 from alterarconfig.persistence.windows_registry import SettingsStore
 
 
+# Template literal documentado no readback estático REV32-BP.
+# A string concreta depende do perfil e dos valores informados.
+CONNECTION_TEMPLATE = (
+    "driver={SQL SERVER};server=[Nm_Server];UID=[User];"
+    "PWD=[Password];database=[Nm_Database];"
+)
+
+
 class AlterarConfigController:
-    def __init__(self, window: QMainWindow, store: SettingsStore) -> None:
+    def __init__(self, window: QDialog, store: SettingsStore) -> None:
         self.window = window
         self.store = store
         self._bind()
 
-    def _widget(self, name: str) -> QWidget:
-        widget = self.window.findChild(QWidget, name)
+    def _widget(self, name: str, expected_type):
+        widget = self.window.findChild(expected_type, name)
         if widget is None:
-            raise RuntimeError(f"Controle Qt ausente: {name}")
+            raise RuntimeError(f"Controle Qt ausente ou incompatível: {name}")
         return widget
 
     def _bind(self) -> None:
-        self.profile = self._widget("cmbProfile")
-        self.server = self._widget("txtNmServer")
-        self.database = self._widget("txtNmDatabase")
-        self.username = self._widget("txtUsuario")
-        self.password = self._widget("txtSenha")
-        self.from_name = self._widget("txtFromName")
-        self.from_address = self._widget("txtFromAddress")
-        self.remote_host = self._widget("txtRemoteHost")
-        self.htm = self._widget("txtHTM")
-        self.txt = self._widget("txtTXT")
+        self.opt_loto = self._widget("optLoto", QRadioButton)
+        self.opt_lotomania = self._widget("optLotoMania", QRadioButton)
 
-        self._widget("btnLoad").clicked.connect(self.load_profile)
-        self._widget("btnSave").clicked.connect(self.save_profile)
-        self._widget("btnClose").clicked.connect(self.window.close)
-        self.profile.currentTextChanged.connect(self.load_profile)
+        self.server = self._widget("txtNm_Server", QLineEdit)
+        self.database = self._widget("txtNm_Database", QLineEdit)
+        self.username = self._widget("txtUsuario", QLineEdit)
+        self.password = self._widget("txtSenha", QLineEdit)
+
+        self.from_name = self._widget("txtEMailFromName", QLineEdit)
+        self.from_address = self._widget("txtEMailFromAddress", QLineEdit)
+        self.remote_host = self._widget("txtEMailRemoteHost", QLineEdit)
+        self.htm = self._widget("txtHTM", QLineEdit)
+        self.txt = self._widget("txtTXT", QLineEdit)
+
+        self.ok_button = self._widget("cmdOk", QPushButton)
+        self.ok_button.clicked.connect(self.save_profile)
+        self.opt_loto.clicked.connect(self.load_profile)
+        self.opt_lotomania.clicked.connect(self.load_profile)
         self.load_profile()
 
     def _profile(self) -> str:
-        return self.profile.currentText().upper()
+        return "LOTOMANIA" if self.opt_lotomania.isChecked() else "LOTO"
+
+    @staticmethod
+    def _expand_connection(template: str, server: str, database: str,
+                           username: str, password: str) -> str:
+        return (
+            template.replace("[Nm_Server]", server)
+            .replace("[Nm_Database]", database)
+            .replace("[User]", username)
+            .replace("[Password]", password)
+        )
 
     def load_profile(self) -> None:
         app = self._profile()
         self.server.setText(self.store.read(app, "Conexao", "Nm_Server"))
         self.database.setText(self.store.read(app, "Conexao", "Nm_Database"))
 
-        # O Registro contém valores XOR do legado; decodificação é compatibilidade
-        # candidata, não uma prova de igualdade byte a byte com VB6.
         for widget, key in ((self.username, "User"), (self.password, "Password")):
-            encoded = self.store.read(app, "Conexao", key)
+            encrypted = self.store.read(app, "Conexao", key)
             try:
-                widget.setText(cripto_legacy(encoded) if encoded else "")
+                widget.setText(cripto_legacy(encrypted) if encrypted else "")
             except (UnicodeError, ValueError):
                 widget.clear()
 
@@ -64,25 +85,51 @@ class AlterarConfigController:
         ):
             widget.setText(self.store.read(app, "EMail", key))
 
+        self.window.setWindowTitle(f"Altera Configurações ({app})")
         self.window.statusBar().showMessage(f"Perfil {app} carregado")
 
     def save_profile(self) -> None:
         app = self._profile()
+        answer = QMessageBox.question(
+            self.window,
+            "Confirmar configuração",
+            f"Atualiza configurações do {app}?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+
+        username = self.username.text()
+        password = self.password.text()
+        template = self.store.read(
+            app, "Conexao", "StrConexao", CONNECTION_TEMPLATE
+        )
+        connection_string = self._expand_connection(
+            template,
+            self.server.text(),
+            self.database.text(),
+            username,
+            password,
+        )
+
+        connection_values = {
+            "Nm_Server": self.server.text(),
+            "Nm_Database": self.database.text(),
+            "User": cripto_legacy(username),
+            "Password": cripto_legacy(password),
+            "StrConexao": connection_string,
+        }
+        email_values = {
+            "FromName": self.from_name.text(),
+            "FromAddress": self.from_address.text(),
+            "RemoteHost": self.remote_host.text(),
+            "HTM": self.htm.text(),
+            "TXT": self.txt.text(),
+        }
+
         try:
-            values = {
-                "Nm_Server": self.server.text().strip(),
-                "Nm_Database": self.database.text().strip(),
-                "User": cripto_legacy(self.username.text()),
-                "Password": cripto_legacy(self.password.text()),
-            }
-            email_values = {
-                "FromName": self.from_name.text(),
-                "FromAddress": self.from_address.text(),
-                "RemoteHost": self.remote_host.text(),
-                "HTM": self.htm.text(),
-                "TXT": self.txt.text(),
-            }
-            for key, value in values.items():
+            for key, value in connection_values.items():
                 self.store.write(app, "Conexao", key, value)
             for key, value in email_values.items():
                 self.store.write(app, "EMail", key, value)
@@ -91,11 +138,11 @@ class AlterarConfigController:
             return
 
         self.window.statusBar().showMessage(
-            f"Configurações do perfil {app} gravadas. Nenhuma conexão SQL foi aberta."
+            f"Configurações do perfil {app} gravadas."
         )
         QMessageBox.information(
             self.window,
             "Configuração salva",
-            "Os campos de Conexao e EMail foram gravados no Registro do usuário. "
-            "StrConexao foi preservada sem alteração nesta versão.",
+            f"As configurações de conexão e e-mail do perfil {app} foram gravadas. "
+            "Nenhuma conexão com SQL Server foi aberta.",
         )
