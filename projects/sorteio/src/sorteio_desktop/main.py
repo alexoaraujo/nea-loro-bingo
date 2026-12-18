@@ -11,22 +11,15 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QFile
-from PySide6.QtWidgets import QApplication, QMainWindow, QLabel
+from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from PySide6.QtUiTools import QUiLoader
 
 UI_PATH = Path(__file__).parent / "ui" / "main_window.ui"
 
 PENDING_CONTROLS = (
-    "cmdPlay",
-    "cmdPause",
-    "cmdVerVenda",
-    "cmdConfRodada",
-    "cmdCancelar",
-    "cmdProgramaDia",
-    "cmdProgramacao",
-    "chkEnviarEmail",
-    "cboProgramacao",
-    "cmdDt",
+    "cmdPlay", "cmdPause", "cmdVerVenda", "cmdConfRodada",
+    "cmdCancelar", "cmdProgramaDia", "cmdProgramacao",
+    "chkEnviarEmail", "cboProgramacao", "cmdDt",
 )
 
 
@@ -43,7 +36,7 @@ def load_window():
         raise RuntimeError("Qt Designer não conseguiu carregar main_window.ui")
 
     for name in PENDING_CONTROLS:
-        widget = window.findChild(object, name)
+        widget = window.findChild(QWidget, name)
         if widget is not None:
             widget.setEnabled(False)
 
