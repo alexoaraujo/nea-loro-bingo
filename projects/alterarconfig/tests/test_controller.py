@@ -69,6 +69,7 @@ def test_controller_switches_between_loto_profiles():
 def test_save_writes_connection_template_and_email(monkeypatch):
     app, window = make_window()
     store = MemorySettingsStore()
+    store.write("LOTO", "Conexao", "StrConexao", CONNECTION_TEMPLATE)
     controller = AlterarConfigController(window, store)
 
     controller.server.setText("LAB-SQL")
@@ -129,5 +130,30 @@ def test_save_cancel_does_not_write(monkeypatch):
     controller.save_profile()
 
     assert store.read("LOTO", "Conexao", "Nm_Server") == ""
+    window.close()
+    app.processEvents()
+
+
+
+def test_save_without_verified_template_is_blocked(monkeypatch):
+    app, window = make_window()
+    store = MemorySettingsStore()
+    controller = AlterarConfigController(window, store)
+    controller.server.setText("LAB-SQL")
+    controller.database.setText("dbBingo")
+    controller.username.setText("synthetic-user")
+    controller.password.setText("synthetic-password")
+
+    monkeypatch.setattr(
+        QMessageBox,
+        "question",
+        lambda *args, **kwargs: QMessageBox.StandardButton.Yes,
+    )
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args, **kwargs: None)
+
+    controller.save_profile()
+
+    assert store.read("LOTO", "Conexao", "Nm_Server") == ""
+    assert store.read("LOTO", "Conexao", "StrConexao") == ""
     window.close()
     app.processEvents()
