@@ -154,14 +154,26 @@ class AlterarConfigController:
             )
             return
 
+        try:
+            encrypted_username = cripto_legacy(username)
+            encrypted_password = cripto_legacy(password)
+        except (UnicodeError, ValueError):
+            QMessageBox.warning(
+                self.window,
+                "Credencial incompatível",
+                "Usuário ou senha contém caracteres não representáveis na página "
+                "ANSI de compatibilidade selecionada. Nenhuma configuração foi gravada.",
+            )
+            return
+
         connection_string = self._expand_connection(
             template, self.server.text(), self.database.text(), username, password
         )
         connection_values = {
             "Nm_Server": self.server.text(),
             "Nm_Database": self.database.text(),
-            "User": cripto_legacy(username),
-            "Password": cripto_legacy(password),
+            "User": encrypted_username,
+            "Password": encrypted_password,
             "StrConexao": connection_string,
         }
         email_values = {
