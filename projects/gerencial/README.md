@@ -1,15 +1,34 @@
-# Gerencial — projeto desktop independente
+# Gerencial — Python + PySide6 + Qt Designer
 
-Projeto reservado para reconstrução da interface do `Gerencial.exe` com Python + PySide6 + Qt Designer.
+Projeto desktop independente. A primeira entrega é o shell `mdiLOTOGer` em `src/gerencial_desktop/ui/main_window.ui`.
 
-## Evidências iniciais
+## Fontes examinadas
 
-- O repositório de referência contém a leitura estática `decompiler/17_BASE_CONHECIMENTO/GERENCIAL_CONNECTION_READBACK_2026-12-18.md`.
-- A rotina de configuração documenta GetSetting/SaveSetting, perfil com fallback LOTO, seção Conexao e defaults sqlBINGO/dbBINGO.
-- A análise de conexão não identifica ainda o objeto COM/provider efetivamente consumidor da string.
+- `alexoaraujo/loto`, branch `loto`: `Gerencial/Gerencial.exe` e `Gerencial/Gerencial.bas`.
+- `alexoaraujo/sorteio`, branch `decompiler`: `decompiler/17_BASE_CONHECIMENTO/GERENCIAL_CONNECTION_READBACK_2026-12-18.md`.
 
-A interface funcional ainda não foi gerada: é necessário obter o inventário dos formulários, menus, controles, eventos, relatórios e consultas de Gerencial. Nenhuma tela ou operação será presumida a partir dos nomes de tabelas.
+O VB Decompiler listou 96 objetos no `Gerencial.bas`, incluindo `mdiLOTOGer`, formulários de cadastros, financeiro, programação e relatórios. O inventário está em `docs/inventory.md`.
 
-## Independência
+## Por que a interface ainda é um shell
 
-Este projeto terá ambiente, dependências, pacote Python, arquivos `.ui` e testes próprios. Não depende de AlterarConfig nem de Sorteio.
+A árvore examinada não contém arquivos individuais `.frm/.frx` do Gerencial. O pseudocódigo de eventos fornece nomes de objetos e referências a controles, mas não basta para reconstruir fielmente a geometria, menus, propriedades e recursos visuais. O shell atual não inventa essas telas.
+
+## Instalação (Windows)
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -e ".[dev]"
+python -m gerencial_desktop
+```
+
+Editar o shell no Qt Designer: `src/gerencial_desktop/ui/main_window.ui`.
+
+## Testes
+
+```powershell
+pytest -q
+```
+
+Ações administrativas, financeiras e de banco não estão implementadas nem habilitadas nesta entrega.
