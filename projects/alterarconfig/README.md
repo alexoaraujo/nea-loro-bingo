@@ -34,7 +34,7 @@ Para o perfil selecionado:
 - `Conexao`: `Nm_Server`, `Nm_Database`, `User`, `Password`, `StrConexao`.
 - `EMail`: `FromName`, `FromAddress`, `RemoteHost`, `HTM`, `TXT`.
 
-A aplicação carrega e grava as cinco chaves de Conexao, incluindo `StrConexao`, e as cinco chaves de EMail. O template conhecido contém os marcadores `[Nm_Server]`, `[Nm_Database]`, `[User]` e `[Password]`. Se já existir um template no Registro, ele é preservado e expandido; caso contrário, é usado o template documentado no readback.
+A aplicação carrega e grava as cinco chaves de Conexao, incluindo `StrConexao`, e as cinco chaves de EMail. A implementação exige um `StrConexao` já presente no Registro e com os quatro marcadores `[Nm_Server]`, `[Nm_Database]`, `[User]` e `[Password]`. Se estiver ausente ou não corresponder, o salvamento é bloqueado. O formato candidato do PE não é tratado como default certificado.
 
 O perfil `META.INI/LOTO` (metadados `Cd_Cliente`, `Cliente`, `CopyRight`, `Sistema`) é escrito pelo fluxo original com dados de objeto/runtime ainda não reconstruídos como campos editáveis desta tela. Esta versão não altera esses metadados.
 
@@ -46,7 +46,7 @@ A reconstrução VB6 descreve XOR cíclico caractere a caractere, chave default 
 
 - Nenhuma conexão SQL Server é aberta ou testada.
 - Nenhum procedimento armazenado é executado.
-- A string `StrConexao` é montada e persistida, mas não consumida por driver nesta etapa.
+- A string `StrConexao` é expandida somente a partir de template preexistente com os quatro marcadores; sem esse template, o salvamento é bloqueado. Não é consumida por driver nesta etapa.
 - Metadados `META.INI/LOTO` não são alterados.
 - Fora do Windows, a interface abre em modo demonstração e o botão OK fica desativado.
 - A equivalência integral exige comparação dinâmica com o executável VB6 original em ambiente Windows isolado.
