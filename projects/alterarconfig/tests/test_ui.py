@@ -32,7 +32,7 @@ def test_original_form_controls_load_with_expected_types():
     for name in (
         "txtNm_Server", "txtNm_Database", "txtUsuario", "txtSenha",
         "txtEMailFromName", "txtEMailFromAddress", "txtEMailRemoteHost",
-        "txtHTM", "txtTXT",
+        "txtHTM", "txt",
     ):
         assert isinstance(window.findChild(QLineEdit, name), QLineEdit)
     assert isinstance(window.findChild(QPushButton, "cmdOk"), QPushButton)
