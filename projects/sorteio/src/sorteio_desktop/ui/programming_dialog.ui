@@ -19,19 +19,19 @@
      <property name="title"><string>Parâmetros da rodada</string></property>
      <layout class="QGridLayout" name="parametersGrid">
       <item row="0" column="0"><widget class="QLabel" name="Label5"><property name="text"><string>Valor da Cartela</string></property></widget></item>
-      <item row="0" column="1"><widget class="QDoubleSpinBox" name="txtVl_Cartela"><property name="maximum"><double>999999.990000000000000</double><property name="decimals"><number>2</number></property></widget></item>
+      <item row="0" column="1"><widget class="QDoubleSpinBox" name="txtVl_Cartela"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
       <item row="0" column="2"><widget class="QLabel" name="Label11"><property name="text"><string>Qt. Bola Máxima</string></property></widget></item>
       <item row="0" column="3"><widget class="QSpinBox" name="txtQt_BolaMaxima"><property name="maximum"><number>90</number></property></widget></item>
       <item row="1" column="0"><widget class="QLabel" name="Label6"><property name="text"><string>Valor da Série</string></property></widget></item>
-      <item row="1" column="1"><widget class="QDoubleSpinBox" name="txtVl_Serie"><property name="maximum"><double>999999.990000000000000</double><property name="decimals"><number>2</number></property></widget></item>
+      <item row="1" column="1"><widget class="QDoubleSpinBox" name="txtVl_Serie"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
       <item row="1" column="2"><widget class="QLabel" name="Label4"><property name="text"><string>Tipo da Rodada</string></property></widget></item>
       <item row="1" column="3"><widget class="QComboBox" name="cboTipoRodada"><property name="enabled"><bool>false</bool></property></widget></item>
       <item row="2" column="0"><widget class="QLabel" name="Label7"><property name="text"><string>Valor da Linha</string></property></widget></item>
-      <item row="2" column="1"><widget class="QDoubleSpinBox" name="txtVl_Linha"><property name="maximum"><double>999999.990000000000000</double><property name="decimals"><number>2</number></property></widget></item>
+      <item row="2" column="1"><widget class="QDoubleSpinBox" name="txtVl_Linha"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
       <item row="2" column="2"><widget class="QLabel" name="Label12"><property name="text"><string>Tipo da Série</string></property></widget></item>
       <item row="2" column="3"><widget class="QComboBox" name="cboTipoSerie"><property name="enabled"><bool>false</bool></property></widget></item>
       <item row="3" column="0"><widget class="QLabel" name="Label8"><property name="text"><string>Valor do Bingo</string></property></widget></item>
-      <item row="3" column="1"><widget class="QDoubleSpinBox" name="txtVl_Bingo"><property name="maximum"><double>999999.990000000000000</double><property name="decimals"><number>2</number></property></widget></item>
+      <item row="3" column="1"><widget class="QDoubleSpinBox" name="txtVl_Bingo"><property name="maximum"><double>999999.990000000000000</double></property><property name="decimals"><number>2</number></property></widget></item>
       <item row="3" column="2"><widget class="QLabel" name="Label13"><property name="text"><string>Qt. Cart. Jogador</string></property></widget></item>
       <item row="3" column="3"><widget class="QSpinBox" name="txtQt_CartJogador"><property name="maximum"><number>9999</number></property></widget></item>
      </layout>
@@ -52,7 +52,7 @@
      </layout>
     </widget>
    </item>
-   <item stretch="1">
+   <item>
     <widget class="QTableWidget" name="grd">
      <property name="columnCount"><number>0</number></property>
      <property name="rowCount"><number>0</number></property>
