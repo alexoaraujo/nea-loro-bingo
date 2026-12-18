@@ -9,8 +9,8 @@ from PySide6.QtWidgets import (
 from alterarconfig.compat.cripto import cripto_legacy
 from alterarconfig.persistence.windows_registry import SettingsStore
 
-# Apenas os marcadores estão comprovados como tokens de substituição.
-# Não é um default: o template deve vir da configuração existente.
+# Literal recuperado do argumento default de GetSetting em RecuperaRegistro.
+# Valores de servidor/usuário/senha hardcoded do legado não são copiados.
 DEFAULT_DATABASE = "dbBINGO"
 
 CONNECTION_TEMPLATE = (
@@ -126,6 +126,21 @@ class AlterarConfigController:
 
         username = self.username.text()
         password = self.password.text()
+        required = {
+            "servidor": self.server.text().strip(),
+            "banco de dados": self.database.text().strip(),
+            "usuário": username.strip(),
+            "senha": password,
+        }
+        missing = [name for name, value in required.items() if not value]
+        if missing:
+            QMessageBox.warning(
+                self.window,
+                "Campos obrigatórios",
+                "Preencha os campos obrigatórios: " + ", ".join(missing) + ".",
+            )
+            return
+
         template = self.store.read(app, "Conexao", "StrConexao", CONNECTION_TEMPLATE)
         if not template or not all(token in template for token in CONNECTION_TOKENS):
             self.status_label.setText(
@@ -134,9 +149,8 @@ class AlterarConfigController:
             QMessageBox.warning(
                 self.window,
                 "Template de conexão não validado",
-                "Não foi encontrado no Registro um template StrConexao com os quatro "
-                "marcadores. Nenhuma configuração foi gravada. "
-                "Não será aplicado um template presumido.",
+                "O template StrConexao customizado não contém os quatro "
+                "marcadores obrigatórios. Nenhuma configuração foi gravada.",
             )
             return
 
