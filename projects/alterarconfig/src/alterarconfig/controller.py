@@ -10,10 +10,13 @@ from PySide6.QtWidgets import (
 from alterarconfig.compat.cripto import cripto_legacy
 from alterarconfig.persistence.windows_registry import SettingsStore
 
+# Modelo candidato extraído de strings do PE. Não é um default certificado.
+# A aplicação só expande um template já presente no Registro do perfil.
 CONNECTION_TEMPLATE = (
     "driver={SQL SERVER};server=[Nm_Server];UID=[User];"
     "PWD=[Password];database=[Nm_Database];"
 )
+CONNECTION_TOKENS = ("[Nm_Server]", "[Nm_Database]", "[User]", "[Password]")
 
 
 class AlterarConfigController:
@@ -98,9 +101,20 @@ class AlterarConfigController:
 
         username = self.username.text()
         password = self.password.text()
-        template = self.store.read(
-            app, "Conexao", "StrConexao", CONNECTION_TEMPLATE
-        )
+        template = self.store.read(app, "Conexao", "StrConexao")
+        if not template or not all(token in template for token in CONNECTION_TOKENS):
+            self.status_label.setText(
+                "Salvamento bloqueado: StrConexao não contém o template legado validado."
+            )
+            QMessageBox.warning(
+                self.window,
+                "Template de conexão não validado",
+                "Não foi encontrado no Registro um template StrConexao com os quatro "
+                "marcadores legados. Nenhuma configuração foi gravada. "
+                "Não será aplicado um template presumido.",
+            )
+            return
+
         connection_string = self._expand_connection(
             template, self.server.text(), self.database.text(), username, password
         )
