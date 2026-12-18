@@ -6,13 +6,13 @@ O VB6 `GetSetting` / `SaveSetting` usa HKCU\\Software\\VB and VBA Program Settin
 
 ## String de conexão
 
-O template documentado é:
+A forma candidata extraída das strings do PE é:
 
 ```text
 driver={SQL SERVER};server=[Nm_Server];UID=[User];PWD=[Password];database=[Nm_Database];
 ```
 
-O valor final é expandido com os dados do formulário e persistido como `Conexao/StrConexao`. Não há tentativa de abrir a conexão.
+A implementação só expande um template já presente no Registro do perfil e que contenha os quatro marcadores. O valor é persistido como `Conexao/StrConexao`. Se não houver template compatível, o salvamento é bloqueado. A forma acima é candidata; o valor default efetivo ainda precisa de readback dinâmico. Não há tentativa de abrir a conexão.
 
 ## Transformação de credenciais
 
