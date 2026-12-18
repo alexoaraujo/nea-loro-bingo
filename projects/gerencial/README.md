@@ -1,6 +1,6 @@
 # Gerencial — Python + PySide6 + Qt Designer
 
-Projeto desktop independente. A primeira entrega é a janela MDI `mdiLOTOGer` em `src/gerencial_desktop/ui/main_window.ui`, com grupos/itens do ListBar e comandos da barra superior recuperados das strings e handlers do VB Decompiler. A navegação e os comandos ainda não implementados permanecem desabilitados.
+Projeto desktop independente. A primeira entrega é a janela MDI `mdiLOTOGer` em `src/gerencial_desktop/ui/main_window.ui`, com grupos/itens do ListBar, comandos identificados e área `QMdiArea`. O posicionamento visual é uma proposta Qt; não é uma cópia certificada da geometria VB6. A navegação e os comandos ainda não implementados permanecem desabilitados.
 
 ## Fontes examinadas
 
