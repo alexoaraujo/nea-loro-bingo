@@ -170,7 +170,7 @@ def test_invalid_stored_credential_blocks_save_without_overwrite(monkeypatch):
     store.write("LOTO", "Conexao", "User", "漢")  # not representable in CP-1252
     store.write("LOTO", "Conexao", "Password", cripto_legacy("synthetic-password"))
     store.write("LOTO", "Conexao", "Nm_Server", "ORIGINAL-SERVER")
-    store.write("LOTO", "Conexao", "StrConexao", CONNECTION_TEMPLATE)
+    store.write("LOTO", "Conexao", "StrConexao", SYNTHETIC_TEMPLATE)
     controller = AlterarConfigController(window, store)
 
     assert not controller.ok_button.isEnabled()
