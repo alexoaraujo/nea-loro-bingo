@@ -1079,3 +1079,29 @@ A migration 011 será exercitada no PostgreSQL efêmero do CI. Ela **não foi ap
 3. Ampliar testes de distribuição e casos-limite sem impor frequências artificiais.
 4. Homologar o layout com exemplos legados e em dispositivos reais.
 5. Manter Neon sem migrations aplicadas e Production em HOLD.
+
+
+### 12.1 Resultado final dos testes adicionais de cartelas
+
+- Run **241** — ID **50554620927**, commit `5f219a182f31479c1b9efca10de65aad45d17500`: **SUCCESS**.
+  - PostgreSQL: 33/33.
+  - Domínio: 34/34.
+  - API HTTP: 7/7.
+  - Total: **74/74**.
+- Run **242** — ID **50554714788**, commit `b9cc60574c156404d6d82f5ae67da3f8d3c30188`: **SUCCESS**.
+  - PostgreSQL: 33/33.
+  - Domínio: 36/36.
+  - API HTTP: 7/7.
+  - Total: **76/76**.
+
+A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da faixa da primeira coluna, mas dentro do universo 1–90) e testes específicos para valores fora do universo (0 e 91). As duas execuções utilizaram PostgreSQL 18 efêmero no GitHub Actions. Nenhuma migration foi aplicada ao Neon.
+
+**Interpretação:** a suíte automatizada aprova os invariantes implementados e os cenários testados. Isso não comprova equivalência do gerador com o legado, uniformidade estatística, validação visual em dispositivos reais, homologação funcional ou produção.
+
+### 12.2 Atualização de interfaces — AUD-02
+
+- Criado `docs/online/AUDITORIA-INTERFACES-RESPONSIVIDADE-ACESSIBILIDADE.md`.
+- Atualizado `docs/online/CATALOGO-INTERFACES-E-COMPONENTES-MVP.md` para refletir que as telas já existem, mas a homologação permanece pendente.
+- O índice oficial pt-BR foi atualizado para incluir AUD-01 e AUD-02.
+- A aplicação possui painéis de jogador, operador, auditor e público; o painel público usa consulta periódica de três segundos, sem Hub público.
+- Os testes web existentes cobrem somente três casos da projeção compacta 3x5. Testes de componente, E2E, leitores de tela e dispositivos reais continuam pendentes.
