@@ -19,6 +19,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     private RepositorioSorteioPostgreSQL _repositorio = null!;
     private RepositorioOutboxPostgreSQL _outbox = null!;
     private RepositorioRodadaPostgreSQL _rodadas = null!;
+    private RepositorioParticipacaoRodadaPostgreSQL _participacoes = null!;
 
     public async Task InitializeAsync()
     {
@@ -26,6 +27,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _repositorio = new RepositorioSorteioPostgreSQL(_fonteDados);
         _outbox = new RepositorioOutboxPostgreSQL(_fonteDados);
         _rodadas = new RepositorioRodadaPostgreSQL(_fonteDados);
+        _participacoes = new RepositorioParticipacaoRodadaPostgreSQL(_fonteDados);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
@@ -188,6 +190,52 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var repetida = Assert.Single(segundaReserva);
         Assert.Equal(mensagem.Id, repetida.Id);
         Assert.Equal(2, repetida.Tentativas);
+    }
+
+    [Fact]
+    public async Task ParticipanteAssociadoPodeEntrarNaRodada()
+    {
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        const string jogadorSub = "oidc|jogador-teste";
+        const string operadorSub = "oidc|operador-teste";
+
+        Assert.False(await _participacoes.UsuarioParticipaAsync(
+            rodadaId, jogadorSub, CancellationToken.None));
+
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorSub, operadorSub, DateTimeOffset.UtcNow, CancellationToken.None);
+
+        Assert.True(await _participacoes.UsuarioParticipaAsync(
+            rodadaId, jogadorSub, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ParticipacaoRevogadaNaoAutorizaMaisAEntrada()
+    {
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        const string jogadorSub = "oidc|jogador-revogado";
+        const string operadorSub = "oidc|operador-teste";
+        var agora = DateTimeOffset.UtcNow;
+
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorSub, operadorSub, agora, CancellationToken.None);
+
+        Assert.True(await _participacoes.RevogarAsync(
+            rodadaId, jogadorSub, operadorSub, agora.AddMinutes(1), CancellationToken.None));
+
+        Assert.False(await _participacoes.UsuarioParticipaAsync(
+            rodadaId, jogadorSub, CancellationToken.None));
+        Assert.False(await _participacoes.RevogarAsync(
+            rodadaId, jogadorSub, operadorSub, agora.AddMinutes(2), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AssociacaoRejeitaRodadaInexistente()
+    {
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _participacoes.AssociarAsync(
+                Guid.NewGuid(), "oidc|jogador", "oidc|operador",
+                DateTimeOffset.UtcNow, CancellationToken.None));
     }
 
     private async Task<Guid> CriarRodadaAsync(string estado)
