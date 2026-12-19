@@ -442,4 +442,4 @@ O lote foi reduzido para cinco mensagens e a reserva ampliada para dez minutos. 
 - Compilações: 0 erros. Essa execução ainda apresentou avisos xUnit2031 em duas asserções, corrigidos no commit `9b43e9b33201228886db54d76c4b9f018b5f6d74`.
 - A falha das runs 64–67 foi causada pela asserção global do teste Outbox e foi corrigida; não se deve ocultar as execuções FAILURE do histórico.
 
-Runs **50537466433** (run 69), **50537475073** (run 70), **50537485394** (run 71), **50537501810** (run 72) e **50537524077** (run 73) estão validando os ajustes seguintes, incluindo retry isolado, endpoint de revogação e remoção dos avisos xUnit. Registrar o resultado final após conclusão.
+Runs **50537466433** (run 69) e **50537475073** (run 70): **SUCCESS**, incluindo o isolamento do teste de retry da Outbox e a compilação do contrato de revogação. Runs **50537485394** (run 71), **50537501810** (run 72) e **50537524077** (run 73) ainda estão em andamento, validando o endpoint de revogação e a remoção dos avisos xUnit. Registrar o resultado final após conclusão.
