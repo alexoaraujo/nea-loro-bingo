@@ -107,29 +107,34 @@ export function PainelPublico({ rodadaId }: { rodadaId: string }) {
               <h2>Ganhadores</h2>
             </div>
           </div>
-          {(painel?.etapas ?? []).map((etapa) => (
-            <article className="etapa-publica" key={etapa.codigo}>
-              <div className="etapa-cabecalho">
-                <div>
-                  <span className="rotulo">ETAPA {etapa.ordem}</span>
-                  <h3>{nomesEtapas[etapa.codigo] ?? etapa.codigo}</h3>
+          {(painel?.etapas ?? []).map((etapa) => {
+            const encerrada = etapa.estado === "ENCERRADA";
+            const semGanhador = painel.estadoRodada === "CONCLUIDA" && !encerrada && etapa.ganhadores.length === 0;
+            const cancelada = painel.estadoRodada === "CANCELADA";
+            return (
+              <article className="etapa-publica" key={etapa.codigo}>
+                <div className="etapa-cabecalho">
+                  <div>
+                    <span className="rotulo">ETAPA {etapa.ordem}</span>
+                    <h3>{nomesEtapas[etapa.codigo] ?? etapa.codigo}</h3>
+                  </div>
+                  <span className={encerrada ? "estado encerrada" : semGanhador || cancelada ? "estado sem-ganhador" : "estado aberta"}>
+                    {encerrada ? "Concluída" : semGanhador ? "Sem ganhador" : cancelada ? "Cancelada" : "Em andamento"}
+                  </span>
                 </div>
-                <span className={etapa.estado === "ENCERRADA" ? "estado encerrada" : "estado aberta"}>
-                  {etapa.estado === "ENCERRADA" ? "Concluída" : "Em andamento"}
-                </span>
-              </div>
-              {etapa.ganhadores.length > 0 ? (
-                <ul className="ganhadores">
-                  {etapa.ganhadores.map((ganhador, indice) => (
-                    <li key={`${ganhador.nomeExibicao}-${ganhador.sequenciaBola}-${indice}`}>
-                      <span>{ganhador.nomeExibicao}</span>
-                      <small>Validação na bola {ganhador.sequenciaBola}</small>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="texto-suave">Aguardando ganhador.</p>}
-            </article>
-          ))}
+                {etapa.ganhadores.length > 0 ? (
+                  <ul className="ganhadores">
+                    {etapa.ganhadores.map((ganhador, indice) => (
+                      <li key={`${ganhador.nomeExibicao}-${ganhador.sequenciaBola}-${indice}`}>
+                        <span>{ganhador.nomeExibicao}</span>
+                        <small>Validação na bola {ganhador.sequenciaBola}</small>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="texto-suave">{semGanhador ? "Não houve ganhador nesta etapa." : cancelada ? "Rodada cancelada." : "Aguardando ganhador."}</p>}
+              </article>
+            );
+          })}
         </section>
       </div>
       <footer>NEA Loto Bingo Online · Painel público somente leitura</footer>
