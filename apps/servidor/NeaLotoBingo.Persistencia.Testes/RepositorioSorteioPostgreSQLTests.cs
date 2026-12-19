@@ -433,6 +433,59 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
 
     [Fact]
+    public async Task MarcacaoManualRejeitaReferenciaDeBolaDeOutraRodada()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaCartela = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
+        var rodadaBola = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
+        const string jogadorSub = "oidc|jogador-integridade-bola";
+
+        await _participacoes.AssociarAsync(
+            rodadaCartela, jogadorSub, "oidc|operador", agora, CancellationToken.None);
+        var cartela = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaCartela, jogadorSub, 1,
+            GeradorCartela15.GerarCartela90(), agora);
+        await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
+
+        await _rodadas.TransicionarAsync(
+            rodadaBola, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador", false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaBola, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador", false, agora.AddSeconds(2), CancellationToken.None);
+
+        var numero = cartela.Cartela.Numeros[0];
+        var bolaOutraRodada = await _repositorio.PersistirProximaBolaAsync(
+            rodadaBola, numero, "bola-de-outra-rodada",
+            agora.AddSeconds(3), CancellationToken.None);
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            """
+            INSERT INTO solicitacoes_marcacao_manual
+                (id, rodada_id, cartela_id, usuario_sub, numero, resultado,
+                 motivo, bola_id, sequencia_bola, chave_idempotencia, criada_em_utc)
+            VALUES
+                (@id, @rodada, @cartela, @usuario, @numero, 'ACEITA',
+                 'NUMERO_JA_SORTEADO', @bola, @sequencia, @chave, @criada)
+            """, conexao);
+        comando.Parameters.AddWithValue("id", Guid.NewGuid());
+        comando.Parameters.AddWithValue("rodada", rodadaCartela);
+        comando.Parameters.AddWithValue("cartela", cartela.Id);
+        comando.Parameters.AddWithValue("usuario", jogadorSub);
+        comando.Parameters.AddWithValue("numero", checked((short)numero));
+        comando.Parameters.AddWithValue("bola", bolaOutraRodada.EventoId);
+        comando.Parameters.AddWithValue("sequencia", checked((short)bolaOutraRodada.Sequencia));
+        comando.Parameters.AddWithValue("chave", "bola-de-outra-rodada-chave");
+        comando.Parameters.AddWithValue("criada", agora.AddSeconds(4));
+
+        var erro = await Assert.ThrowsAsync<PostgresException>(
+            () => comando.ExecuteNonQueryAsync());
+        Assert.Equal("23503", erro.SqlState);
+    }
+
+
+    [Fact]
     public async Task ApuracaoPersisteTodosOsGanhadoresSimultaneosNaMesmaBola()
     {
         var agora = DateTimeOffset.UtcNow;
