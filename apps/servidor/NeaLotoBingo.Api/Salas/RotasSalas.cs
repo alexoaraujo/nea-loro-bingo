@@ -56,9 +56,14 @@ public static class RotasSalas
         rotas.MapPut("/api/v1/salas/{salaId:guid}/estado", async (
             Guid salaId,
             AlterarEstadoSalaRequest requisicao,
+            ClaimsPrincipal usuario,
             IServiceProvider servicos,
             CancellationToken cancelamento) =>
         {
+            var ator = usuario.FindFirst("sub")?.Value;
+            if (string.IsNullOrWhiteSpace(ator))
+                return Results.Unauthorized();
+
             var repositorio = servicos.GetService<RepositorioSalasPostgreSQL>();
             if (repositorio is null)
                 return Results.Json(new { mensagem = "Persistência não configurada." },
@@ -71,7 +76,7 @@ public static class RotasSalas
             {
                 var sala = await repositorio.AlterarEstadoAsync(
                     salaId, requisicao.Estado.Trim().ToUpperInvariant(),
-                    DateTimeOffset.UtcNow, cancelamento);
+                    ator, DateTimeOffset.UtcNow, cancelamento);
                 return Results.Ok(sala);
             }
             catch (KeyNotFoundException)
