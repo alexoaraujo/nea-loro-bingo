@@ -694,3 +694,31 @@ Documentação: apps/web/README.md. Modelo de ambiente público: apps/web/.env.e
 - Acessibilidade automatizada, testes E2E de navegador, responsividade real em dispositivos e instalação PWA ainda pendentes.
 
 **Estado:** painel web inicial compilado e testado em CI; integração real e demais perfis ainda pendentes. **PRODUCTION: HOLD.**
+
+
+## 23. Salas e associação de rodadas
+
+Migration 008 adiciona salas públicas/privadas, estado ATIVA/INATIVA, código de acesso, capacidade configurada e vínculo opcional de rodada. A nulabilidade de sala em rodadas preserva compatibilidade com testes e registros internos já existentes; novas rodadas da API são criadas vinculadas a uma sala ativa.
+
+Componentes:
+- `RepositorioSalasPostgreSQL`: criação com código aleatório, validação de nome/descrição/tipo/capacidade e listagem conforme visibilidade.
+- `RepositorioRodadaPostgreSQL.CriarNaSalaAsync`: bloqueia a sala e só cria rodada quando ela está ativa.
+- Rotas `POST /api/v1/salas`, `GET /api/v1/salas`, `GET /api/v1/salas/{salaId}/rodadas` e `POST /api/v1/salas/{salaId}/rodadas`.
+- Jogadores listam somente salas públicas ativas; administrador/operador também visualizam salas privadas e inativas.
+- O endpoint de transição de rodada e o endpoint de sorteio protegido por Operador também foram adicionados em seguida, com CI em validação.
+
+### Resultado CI das salas — run 155
+
+- Run **50540409714** (run 155), commit testado `8def8bb71d507b5a701a535ac5ed95001d9edec7`: **SUCCESS**.
+- Integração PostgreSQL: **23/23 aprovados**.
+- Domínio: **25/25 aprovados**.
+- Total: **48/48 aprovados**.
+
+O teste confirmou visibilidade pública/privada, listagem de rodadas por sala e criação de rodada vinculada a sala ativa.
+
+### Pendências de salas
+
+- Capacidade configurada ainda não é aplicada atomicamente na associação de participantes.
+- Entrada voluntária do jogador em sala pública ainda não foi implementada; a associação continua sendo feita por operador.
+- Atualização/inativação de sala e bloqueio de novas rodadas após inativação ainda pendentes.
+- Painel web ainda recebe o identificador da rodada manualmente e não consome catálogo de salas.
