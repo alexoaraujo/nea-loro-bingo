@@ -1,3 +1,6 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using NeaLotoBingo.Api;
 using Npgsql;
 
@@ -11,9 +14,55 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
     construtor.Services.AddSingleton(NpgsqlDataSource.Create(conexaoBanco));
 }
 
+var autoridadeOidc = construtor.Configuration["NEA_OIDC_AUTHORITY"];
+var audienciaOidc = construtor.Configuration["NEA_OIDC_AUDIENCE"];
+var tipoReivindicacaoPapel = construtor.Configuration["NEA_OIDC_ROLE_CLAIM_TYPE"] ?? "role";
+
+construtor.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(opcoes =>
+    {
+        if (!string.IsNullOrWhiteSpace(autoridadeOidc))
+            opcoes.Authority = autoridadeOidc;
+
+        if (!string.IsNullOrWhiteSpace(audienciaOidc))
+            opcoes.Audience = audienciaOidc;
+
+        opcoes.RequireHttpsMetadata = true;
+        opcoes.MapInboundClaims = false;
+        opcoes.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            NameClaimType = "name",
+            RoleClaimType = tipoReivindicacaoPapel,
+            ClockSkew = TimeSpan.FromSeconds(60)
+        };
+    });
+
+construtor.Services.AddAuthorization(opcoes =>
+{
+    opcoes.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+
+    opcoes.AddPolicy("Administrador", politica =>
+        politica.RequireAuthenticatedUser().RequireRole("administrador"));
+    opcoes.AddPolicy("Operador", politica =>
+        politica.RequireAuthenticatedUser().RequireRole("administrador", "operador"));
+    opcoes.AddPolicy("Jogador", politica =>
+        politica.RequireAuthenticatedUser().RequireRole("administrador", "operador", "jogador"));
+    opcoes.AddPolicy("Auditor", politica =>
+        politica.RequireAuthenticatedUser().RequireRole("administrador", "auditor"));
+});
+
 var aplicacao = construtor.Build();
 
 aplicacao.UseHttpsRedirection();
+aplicacao.UseAuthentication();
+aplicacao.UseAuthorization();
 
 if (aplicacao.Environment.IsDevelopment())
 {
@@ -22,6 +71,7 @@ if (aplicacao.Environment.IsDevelopment())
 
 aplicacao.MapGet("/api/v1/saude", () =>
     Results.Ok(new RespostaSaude("operacional", "NEA Loto Bingo Online", "1.0.0")))
+    .AllowAnonymous()
     .WithName("ConsultarSaude")
     .WithTags("Operação")
     .WithSummary("Verifica se o processo HTTP está ativo.");
@@ -58,9 +108,28 @@ aplicacao.MapGet("/api/v1/prontidao", async (
             statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 })
+    .AllowAnonymous()
     .WithName("ConsultarProntidao")
     .WithTags("Operação")
     .WithSummary("Verifica a conectividade com o banco configurado.");
+
+aplicacao.MapGet("/api/v1/identidade", (ClaimsPrincipal usuario) =>
+{
+    var identificador = usuario.FindFirst("sub")?.Value;
+    if (string.IsNullOrWhiteSpace(identificador))
+        return Results.Unauthorized();
+
+    return Results.Ok(new
+    {
+        identificador,
+        nome = usuario.FindFirst("name")?.Value,
+        papeis = usuario.FindAll(tipoReivindicacaoPapel).Select(reivindicacao => reivindicacao.Value).Distinct()
+    });
+})
+    .RequireAuthorization()
+    .WithName("ConsultarIdentidade")
+    .WithTags("Identidade")
+    .WithSummary("Retorna a identidade autenticada e os papéis emitidos pelo provedor OIDC.");
 
 aplicacao.Run();
 
