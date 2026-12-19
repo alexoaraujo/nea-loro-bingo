@@ -31,6 +31,7 @@ A aplicação nova deve conectar exclusivamente ao projeto NEA Loto Bingo. São 
 6. 006_jogadores_cartelas.sql
 7. 007_apuracao_tradicional.sql
 8. 008_salas.sql
+9. 009_marcacao_manual_auditavel.sql
 
 As migrations devem ser executadas na ordem acima, com registro do checksum SHA-256, versão PostgreSQL, resultado de cada script e consulta de verificação pós-aplicação. Não copiar o schema do legado.
 
