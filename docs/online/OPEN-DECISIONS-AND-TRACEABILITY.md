@@ -46,6 +46,9 @@ Production: **HOLD**
 | ADR-006 | Monólito modular inicialmente | Proposta |
 | ADR-007 | Outbox transacional para broadcast confiável | Proposta |
 | ADR-008 | Eventos append-only com hash chain | Proposta; gestão de chave/ancoragem pendente |
+| ADR-009 | Banco dedicado Neon `nea-loto-bingo-online`, PostgreSQL 18, sem conexão ao legado | Provisionado em 2026-12-19; isolamento aprovado como restrição de arquitetura |
+| ADR-010 | Modelo relacional novo e normalizado; legado usado somente por evidência documental | Proposta documentada; migrations pendentes |
+| ADR-011 | Catálogo de componentes responsivos e códigos de domínio próprios | Proposta UX/domínio; implementação pendente |
 
 ## 4. Rastreabilidade inicial
 
@@ -77,3 +80,12 @@ As demais decisões de identidade, hospedagem e SLO podem ser aprovadas no mesmo
 | 2026-12-19 | Responsável pelo produto | DEC-CARD-001 | Aprovado: 15 posições numéricas em três grupos de cinco | Confirma estrutura; não define distribuição numérica, geometria visual exata ou padrões vencedores |
 
 As respostas devem ser registradas por ID, com data, responsável e justificativa. Alterações posteriores criam nova versão de decisão e não sobrescrevem evidência histórica.
+
+
+## 7. Nova regra de isolamento e registro técnico — 2026-12-19
+
+O responsável pelo produto determinou que o banco legado não será utilizado e que a comparação será feita com o banco novo no Neon. Foi provisionado `nea-loto-bingo-online` (`red-violet-87288642`), PostgreSQL 18, database `nea_loto_bingo`, branch `main` (`br-fragrant-bird-b6uvmxao`). Inspeção read-only: versão 18.7, zero tabelas/views de aplicação.
+
+A aplicação não pode conectar ao SQL Server legado, projeto Neon `sorteio` ou clone `dbbingo`. A auditoria legada permanece restrita a documentação e artefatos exportados. ADR-009 registra o banco dedicado; ADR-010 registra o modelo novo; ADR-011 registra o catálogo UX/componentes.
+
+A Fase 03 deverá criar papéis separados (owner, migrator, runtime e audit reader), aplicar migrations somente no projeto dedicado e provar que runtime não tem DDL. O plano Neon atual não permite proteger branch; essa limitação foi registrada.
