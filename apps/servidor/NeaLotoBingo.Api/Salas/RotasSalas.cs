@@ -134,6 +134,42 @@ public static class RotasSalas
         .WithTags("Salas")
         .WithSummary("Lista rodadas da sala respeitando sua visibilidade.");
 
+
+        rotas.MapPost("/api/v1/rodadas/{rodadaId:guid}/participantes/entrada", async (
+            Guid rodadaId,
+            ClaimsPrincipal usuario,
+            RepositorioParticipacaoRodadaPostgreSQL participacoes,
+            CancellationToken cancelamento) =>
+        {
+            var sub = usuario.FindFirst("sub")?.Value;
+            if (string.IsNullOrWhiteSpace(sub))
+                return Results.Unauthorized();
+
+            try
+            {
+                await participacoes.AssociarAsync(
+                    rodadaId, sub, sub, DateTimeOffset.UtcNow,
+                    cancelamento, exigirSalaPublica: true);
+                return Results.NoContent();
+            }
+            catch (KeyNotFoundException)
+            {
+                return Results.NotFound();
+            }
+            catch (ArgumentException erro)
+            {
+                return Results.BadRequest(new { mensagem = erro.Message });
+            }
+            catch (InvalidOperationException erro)
+            {
+                return Results.Conflict(new { mensagem = erro.Message });
+            }
+        })
+        .RequireAuthorization("Jogador")
+        .WithName("EntrarEmRodadaPublica")
+        .WithTags("Participantes")
+        .WithSummary("Permite ao próprio jogador entrar em rodada de sala pública antes da abertura, respeitando capacidade.");
+
         rotas.MapPost("/api/v1/salas/{salaId:guid}/rodadas", async (
             Guid salaId,
             ClaimsPrincipal usuario,
