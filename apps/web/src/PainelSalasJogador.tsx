@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { obterRodadasSala, obterSalas } from "./api/cliente";
+import { entrarRodadaPublica, obterRodadasSala, obterSalas } from "./api/cliente";
 import type { RodadaSalaApi, SalaApi } from "./modelos";
 
 export function PainelSalasJogador({
@@ -42,6 +42,16 @@ export function PainelSalasJogador({
     return () => { ativo = false; };
   }, [token, salaId]);
 
+  async function participar(rodadaId: string) {
+    try {
+      await entrarRodadaPublica(token, rodadaId);
+      aoAbrirRodada(rodadaId);
+      setErro(null);
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : "Não foi possível entrar na rodada.");
+    }
+  }
+
   if (salas.length === 0 && !erro) return null;
 
   return (
@@ -69,12 +79,16 @@ export function PainelSalasJogador({
                   <strong>Rodada {rodada.id.slice(0, 8)}</strong>
                   <small>{rodada.estado} · {new Date(rodada.criadaEmUtc).toLocaleString("pt-BR")}</small>
                 </div>
-                <button className="botao pequeno secundario" onClick={() => aoAbrirRodada(rodada.id)}>Acessar</button>
+                {["RASCUNHO", "PRONTA"].includes(rodada.estado) ? (
+                  <button className="botao pequeno principal" onClick={() => void participar(rodada.id)}>Participar</button>
+                ) : (
+                  <button className="botao pequeno secundario" onClick={() => aoAbrirRodada(rodada.id)}>Acessar</button>
+                )}
               </article>
             ))}
             {rodadas.length === 0 && <p className="texto-suave">Esta sala ainda não possui rodadas.</p>}
           </div>
-          <p className="texto-suave">O acesso à cartela depende de sua associação à rodada pelo operador.</p>
+          <p className="texto-suave">Em salas públicas, o jogador pode entrar antes da abertura. Salas privadas exigem associação pelo operador.</p>
         </>
       )}
     </section>
