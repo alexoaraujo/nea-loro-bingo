@@ -49,6 +49,7 @@ A trilha `eventos_rodada` registra em sequência única transições e bolas sor
 - `006_jogadores_cartelas.sql`: perfis básicos de jogadores e cartelas 3x9 com coordenadas, projetadas em 3x5.
 - `007_apuracao_tradicional.sql`: etapas de premiação e ganhadores simultâneos.
 - `008_salas.sql`: salas públicas/privadas e vínculo com rodadas.
+- `009_marcacao_manual_auditavel.sql`: auditoria idempotente de solicitações de marcação manual.
 
 As migrations ainda não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
 
