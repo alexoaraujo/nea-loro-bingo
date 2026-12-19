@@ -13,7 +13,6 @@ public static class RotasCartelas
         rotas.MapPost("/api/v1/rodadas/{rodadaId:guid}/cartelas", async (
             Guid rodadaId,
             DistribuirCartelaRequest requisicao,
-            ClaimsPrincipal usuario,
             RepositorioCartelasPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
@@ -44,7 +43,7 @@ public static class RotasCartelas
             {
                 return Results.NotFound(new { mensagem = erro.Message });
             }
-            catch (UnauthorizedAccessException erro)
+            catch (UnauthorizedAccessException)
             {
                 return Results.Forbid();
             }
