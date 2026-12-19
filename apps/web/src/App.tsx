@@ -72,8 +72,9 @@ function PainelJogador() {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
+  const podeJogar = Boolean(identidade?.papeis.some((papel) => ["administrador", "operador", "jogador"].includes(papel.toLowerCase())));
   const { eventos, conectado, erro: erroTempoReal, recuperar } =
-    useEventosRodada(token, rodadaId);
+    useEventosRodada(podeJogar ? token : undefined, podeJogar ? rodadaId : "");
 
   useEffect(() => {
     if (!token) {
@@ -90,7 +91,7 @@ function PainelJogador() {
   }, [token]);
 
   useEffect(() => {
-    if (!token) {
+    if (!token || !podeJogar) {
       setPerfil(null);
       return;
     }
@@ -113,10 +114,10 @@ function PainelJogador() {
       });
 
     return () => { ativo = false; };
-  }, [token]);
+  }, [token, podeJogar]);
 
   useEffect(() => {
-    if (!token || !rodadaId) {
+    if (!token || !podeJogar || !rodadaId) {
       setCartelas([]);
       setEtapas([]);
       return;
@@ -140,10 +141,10 @@ function PainelJogador() {
     });
 
     return () => { ativo = false; };
-  }, [token, rodadaId]);
+  }, [token, podeJogar, rodadaId]);
 
   useEffect(() => {
-    if (!token || !rodadaId || eventos.length === 0) return;
+    if (!token || !podeJogar || !rodadaId || eventos.length === 0) return;
     let ativo = true;
     void Promise.all([
       obterCartelas(token, rodadaId),
@@ -156,10 +157,10 @@ function PainelJogador() {
       if (ativo) setErro(falha instanceof Error ? falha.message : "Falha ao atualizar marcações e premiações.");
     });
     return () => { ativo = false; };
-  }, [token, rodadaId, eventos.length, eventos.at(-1)?.eventoId]);
+  }, [token, podeJogar, rodadaId, eventos.length, eventos.at(-1)?.eventoId]);
 
   useEffect(() => {
-    if (!token || !rodadaId) return;
+    if (!token || !podeJogar || !rodadaId) return;
     const intervalo = window.setInterval(() => {
       void obterPremiacoes(token, rodadaId)
         .then(setEtapas)
@@ -256,7 +257,7 @@ function PainelJogador() {
         <PainelAuditoria token={token} />
       )}
 
-      {token && (
+      {token && podeJogar && (
         <PainelSalasJogador
           token={token}
           aoAbrirRodada={(id) => {
@@ -267,7 +268,7 @@ function PainelJogador() {
         />
       )}
 
-      <section className="barra-rodada cartao">
+      {podeJogar && <section className="barra-rodada cartao">
         <form onSubmit={abrirRodada} className="formulario-rodada">
           <label htmlFor="rodada">Identificador da rodada</label>
           <div className="linha-formulario">
@@ -281,19 +282,19 @@ function PainelJogador() {
             <button className="botao principal" type="submit">Abrir rodada</button>
           </div>
         </form>
-        {rodadaId && (
+        {podeJogar && rodadaId && (
           <div className="estado-conexao">
             <span className={conectado ? "ponto online" : "ponto offline"} />
             {conectado ? "Conectado em tempo real" : "Reconectando…"}
             <button className="botao texto" onClick={() => void recuperar()}>Sincronizar</button>
           </div>
         )}
-      </section>
+      </section>}
 
       {erro && <div className="mensagem erro" role="alert">{erro}</div>}
-      {erroTempoReal && <div className="mensagem aviso" role="status">Sincronização: {erroTempoReal}</div>}
+      {podeJogar && erroTempoReal && <div className="mensagem aviso" role="status">Sincronização: {erroTempoReal}</div>}
 
-      {!perfil && (
+      {podeJogar && !perfil && (
         <section className="cartao perfil">
           <h2>Como devemos chamar você?</h2>
           <form onSubmit={salvarNome} className="linha-formulario">
