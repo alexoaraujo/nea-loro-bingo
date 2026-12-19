@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.IdentityModel.Tokens;
 using NeaLotoBingo.Api;
 using NeaLotoBingo.Api.TempoReal;
+using NeaLotoBingo.Api.Rodadas;
+using NeaLotoBingo.Persistencia.PostgreSQL;
 using Npgsql;
 
 var construtor = WebApplication.CreateBuilder(args);
@@ -14,6 +16,7 @@ var conexaoBanco = construtor.Configuration["NEA_DATABASE_URL"];
 if (!string.IsNullOrWhiteSpace(conexaoBanco))
 {
     construtor.Services.AddSingleton(NpgsqlDataSource.Create(conexaoBanco));
+    construtor.Services.AddSingleton<RepositorioParticipacaoRodadaPostgreSQL>();
 }
 
 var autoridadeOidc = construtor.Configuration["NEA_OIDC_AUTHORITY"];
@@ -152,6 +155,46 @@ aplicacao.MapGet("/api/v1/identidade", (ClaimsPrincipal usuario) =>
 // O Hub só é mapeado após a inclusão do tipo HubBingo no mesmo commit de validação.
 aplicacao.MapHub<HubBingo>("/hubs/bingo")
     .RequireAuthorization();
+
+aplicacao.MapPost("/api/v1/rodadas/{rodadaId:guid}/participantes", async (
+    Guid rodadaId,
+    AssociarParticipanteRequest requisicao,
+    ClaimsPrincipal usuario,
+    IServiceProvider servicos,
+    CancellationToken cancelamento) =>
+{
+    var ator = usuario.FindFirst("sub")?.Value;
+    if (string.IsNullOrWhiteSpace(ator))
+        return Results.Unauthorized();
+
+    var participacoes = servicos.GetService<RepositorioParticipacaoRodadaPostgreSQL>();
+    if (participacoes is null)
+        return Results.Json(
+            new RespostaProntidao("indisponivel", "Persistência não configurada."),
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+
+    try
+    {
+        await participacoes.AssociarAsync(
+            rodadaId, requisicao.UsuarioSub, ator,
+            DateTimeOffset.UtcNow, cancelamento);
+        return Results.NoContent();
+    }
+    catch (KeyNotFoundException)
+    {
+        return Results.NotFound();
+    }
+    catch (ArgumentException erro)
+    {
+        return Results.BadRequest(new { mensagem = erro.Message });
+    }
+})
+    .RequireAuthorization("Operador")
+    .WithName("AssociarParticipanteRodada")
+    .WithTags("Rodadas")
+    .WithSummary("Associa um usuário autenticado a uma rodada; somente administrador ou operador.");
+
+
 
 aplicacao.Run();
 
