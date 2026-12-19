@@ -1,0 +1,91 @@
+# NEA Loto Bingo Online — plano de fases e critérios de aceite
+
+Data: 2026-12-19
+Branch: `platform/online-foundation`
+Production: **HOLD**
+
+## Estados oficiais
+
+- **NOT STARTED:** não iniciado.
+- **IN PROGRESS:** execução em andamento.
+- **BLOCKED:** bloqueado por dependência ou falha.
+- **PARTIAL:** há artefatos, mas critérios incompletos.
+- **PASS:** critérios executados e evidências registradas.
+- **ACCEPTED:** revisão e aceite formal concluídos.
+
+Não usar PASS para documentação proposta ou testes não executados.
+
+## Fases
+
+| Fase | Escopo | Evidência mínima para PASS | Estado |
+|---|---|---|---|
+| 01 Discovery | Inventário, legado, requisitos, riscos, decisões | Inventário conciliado, regras formalizadas, ADRs revisados, threat model | PARTIAL |
+| 02 Arquitetura | Solução .NET, cliente web, contratos REST/SignalR, ambientes | Build limpo, diagramas, OpenAPI, ADRs aprovados | NOT STARTED |
+| 03 Dados | PostgreSQL, migrations, papéis, constraints, seeds sintéticos | Migrations up/down, testes de constraints, concorrência e isolamento | NOT STARTED |
+| 04 Identidade | Login, sessão, RBAC, revogação | Testes positivos e negativos por papel, CSRF/claims/session | NOT STARTED |
+| 05 Salas | Jogadores, salas, sessões e estados | Testes de ciclo de vida, autorização e concorrência | NOT STARTED |
+| 06 Cartelas | Templates, geração, associação e distribuição | Testes estruturais, unicidade, padrões e persistência | NOT STARTED |
+| 07 Sorteio | CSPRNG, sem repetição, persistência e auditoria | Testes estatísticos auxiliares, invariantes, concorrência, restart e idempotência | NOT STARTED |
+| 08 Ganhadores | Marcação, padrões, claims e premiações | Casos de vitória/negativa/empate e trilha reproduzível | NOT STARTED |
+| 09 Tempo real | SignalR, outbox, reconexão e replay | Testes de desconexão, duplicidade, lacunas e ordenação | NOT STARTED |
+| 10 Cliente | Admin, operador, jogador e painel | Testes responsivos, acessibilidade e E2E por papel | NOT STARTED |
+| 11 Auditoria | Histórico, relatórios e trilha imutável | Reconciliação banco/eventos, exportação e controle de acesso | NOT STARTED |
+| 12 Qualidade | Segurança, carga, recuperação, compatibilidade | Relatórios de testes executados e defeitos críticos encerrados | NOT STARTED |
+| 13 Homologação | Ambiente isolado com roteiro de aceite | Assinatura dos cenários e evidência versionada | NOT STARTED |
+| 14 Implantação | Runbooks, backup/restore, CI/CD, monitoramento | Checklist de produção aprovado e rollback testado | NOT STARTED |
+
+## Gates obrigatórios
+
+### Gate de regra de jogo
+Não implementar validação de cartela/ganhador enquanto não estiverem aprovados:
+- modalidade e faixa numérica;
+- formato e distribuição de números na cartela;
+- padrões vencedores;
+- regra de empate e múltiplos ganhadores;
+- semântica de encerramento e cancelamento.
+
+### Gate de integridade do sorteio
+Não liberar sorteio em ambiente compartilhado até:
+- transação de persistência confirmada antes de broadcast;
+- constraints de unicidade aplicadas no banco;
+- concorrência serializada por rodada;
+- idempotência de comandos;
+- outbox/retry e recuperação por cursor;
+- trilha de auditoria validada;
+- teste de reinício sem perda/duplicação.
+
+### Gate de segurança
+Não liberar acesso externo até:
+- RBAC server-side e testes negativos;
+- segredo fora do repositório;
+- TLS e configuração de sessão;
+- validação de entrada e rate limiting;
+- logs sem credenciais;
+- backup/restauração e plano de incidentes.
+
+### Gate de produção
+Production permanece HOLD até:
+- todas as fases 01–13 ACCEPTED;
+- zero defeitos críticos/altos sem mitigação aprovada;
+- teste de restore concluído;
+- smoke/E2E no ambiente de homologação;
+- revisão de segurança e operação;
+- aprovação explícita do mantenedor.
+
+## Política de desenvolvimento
+
+- Branch de plataforma separada das branches desktop.
+- PRs pequenos e revisáveis, sem merge automático.
+- Cada PR declara escopo, testes executados, evidências e limitações.
+- Migrations são revisadas antes de aplicar em ambiente compartilhado.
+- Dados sintéticos em Development/CI.
+- Nunca usar banco legado/produção para testes exploratórios.
+- Toda falha crítica interrompe o avanço do gate correspondente.
+
+## Próxima sequência autorizada
+
+1. Completar Discovery do legado SORTEIO: regras de cartela, sequência, estado da rodada, marcações, padrões e premiação.
+2. Transformar achados em requisitos numerados e matriz de rastreabilidade.
+3. Validar e aprovar ADRs da arquitetura proposta.
+4. Construir solução mínima compilável e pipeline, sem conectar a produção.
+5. Implementar schema e migrations em PostgreSQL descartável.
