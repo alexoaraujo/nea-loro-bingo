@@ -86,7 +86,7 @@ public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
             WHERE id = @id
             """, conexao, transacao))
         {
-            comando.Parameters.AddWithValue("novo_estado", NomeBanco(transicao.EstadoNovo));
+            comando.Parameters.AddWithValue("novo_estado", NomeBanco(transicao.EstadoAtual));
             comando.Parameters.AddWithValue("agora", agoraUtc);
             comando.Parameters.AddWithValue("id", rodadaId);
             await comando.ExecuteNonQueryAsync(cancellationToken);
@@ -104,7 +104,7 @@ public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
         await InserirEventoEAOutboxAsync(
             conexao, transacao, Guid.NewGuid(), rodadaId, sequencia,
             "ESTADO_RODADA_ALTERADO", NomeBanco(transicao.EstadoAnterior),
-            NomeBanco(transicao.EstadoNovo), transicao.Motivo,
+            NomeBanco(transicao.EstadoAtual), transicao.Motivo,
             atorReferencia, agoraUtc, cancellationToken);
 
         await transacao.CommitAsync(cancellationToken);
