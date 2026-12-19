@@ -198,3 +198,14 @@ Os documentos são especificações propostas; não são implementação nem evi
 ## 13. Decisões do produto recebidas — 2026-12-19
 
 O responsável pelo produto aprovou a modalidade **LOTO de 90 bolas (1..90)** para o MVP e a estrutura da cartela com **15 posições numéricas em três grupos de cinco**. Essas escolhas foram incorporadas ao `REQUIREMENTS-CATALOG.md` e ao `OPEN-DECISIONS-AND-TRACEABILITY.md`. Não se presume distribuição por coluna/faixa nem padrão vencedor a partir dessa aprovação. A Fase 01 permanece **PARTIAL**.
+
+
+## 14. Banco novo Neon e política de isolamento — 2026-12-19
+
+Foi provisionado projeto Neon exclusivo `nea-loto-bingo-online` (`red-violet-87288642`), PostgreSQL 18, região `aws-sa-east-1`, branch `main` (`br-fragrant-bird-b6uvmxao`), database `nea_loto_bingo`. SQL read-only confirmou versão 18.7, schema `public`, zero tabelas e zero views de aplicação. Nenhum DDL/DML foi executado.
+
+**Proibição explícita:** não conectar a plataforma online, migrações, testes ou clientes ao SQL Server legado, ao Neon `sorteio` ou ao clone de auditoria `dbbingo`. A comparação é documental, usando relatórios já extraídos e contratos recuperados, contra o modelo novo e a inspeção do banco novo vazio.
+
+Foram publicados `NEW-NEON-DATABASE-BASELINE.md`, `DATABASE-COMPARISON-AND-NEW-MODEL.md` e `MVP-UI-COMPONENT-CATALOG.md`. O modelo normaliza cartelas em 15 posições e separa eventos, padrões, reivindicações e validações. Códigos e componentes estão catalogados como propostas, sem regras vencedoras inventadas.
+
+A proteção da branch foi tentada e não está disponível no plano atual do Neon. A tentativa não alterou a branch. Nenhum teste de aplicação foi executado. Fase 01 continua PARTIAL.
