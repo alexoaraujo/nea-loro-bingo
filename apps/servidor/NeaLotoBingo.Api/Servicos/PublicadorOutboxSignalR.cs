@@ -8,7 +8,7 @@ using Npgsql;
 namespace NeaLotoBingo.Api.Servicos;
 
 /// <summary>
-/// Publica eventos da Outbox para o grupo SignalR da rodada.
+/// Publica eventos da Outbox somente para os usuários ativos associados à rodada.
 /// Entrega pelo menos uma vez: o cliente deve deduplicar pelo identificador do evento.
 /// </summary>
 public sealed class PublicadorOutboxSignalR(
