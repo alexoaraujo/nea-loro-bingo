@@ -485,3 +485,13 @@ Runs **50537466433** (run 69) e **50537475073** (run 70): **SUCCESS**, incluindo
 7. Revisar privilégios mínimos e triggers/constraints de integridade antes da aplicação de migrations no Neon.
 
 **Estado atual:** código inicial de jogadores/cartelas implementado na branch isolada; CI em andamento após uma falha de compilação já corrigida. **PRODUCTION: HOLD.**
+
+
+### Registro de falhas e correções após a primeira implementação
+
+- Runs **50537822796** (78) e **50537832123** (79): falharam na compilação da API porque o tratamento de `UnauthorizedAccessException` declarava uma variável não utilizada; o projeto trata avisos como erros. Correção no commit `51beb09a...`; run **50537839148** (80) concluiu **SUCCESS**, incluindo build da API e as suítes anteriores.
+- Run **50537893269** (81): compilação dos testes de integração falhou por uma sequência literal `\n` inserida antes do método auxiliar no arquivo de testes. O erro foi confirmado nos logs como `CS1056: Unexpected character '\\'` na linha 365. Correção aplicada no commit `a218d83a...`, substituindo o texto literal por quebra de linha real.
+- Run **50537934102** (82): também testou o conteúdo anterior à correção e terminou com **FAILURE**; não representa o commit corrigido.
+- Run **50538018550** (83), commit `a218d83a...`: nova execução acionada para validar a correção e executar os três novos testes PostgreSQL. Resultado ainda pendente nesta atualização.
+- Nenhuma falha foi omitida. O módulo permanece em validação até a run 83 (ou posterior) confirmar build e testes de integração.
+
