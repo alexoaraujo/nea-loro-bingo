@@ -149,6 +149,7 @@ aplicacao.MapGet("/api/v1/identidade", (ClaimsPrincipal usuario) =>
     .WithTags("Identidade")
     .WithSummary("Retorna a identidade autenticada e os papéis emitidos pelo provedor OIDC.");
 
+// O Hub só é mapeado após a inclusão do tipo HubBingo no mesmo commit de validação.
 aplicacao.MapHub<HubBingo>("/hubs/bingo")
     .RequireAuthorization();
 
