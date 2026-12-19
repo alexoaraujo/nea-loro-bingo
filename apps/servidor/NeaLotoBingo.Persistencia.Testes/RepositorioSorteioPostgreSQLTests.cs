@@ -1196,6 +1196,24 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             Assert.Equal(0L, Convert.ToInt64(await ganhadores.ExecuteScalarAsync()));
         }
 
+        await using (var etapas = new NpgsqlCommand(
+            """
+            SELECT COUNT(*)
+              FROM etapas_premiacao_rodada e
+              JOIN bolas_sorteadas b
+                ON b.rodada_id = e.rodada_id
+               AND b.id = e.bola_id
+             WHERE e.rodada_id = @rodada
+               AND e.estado = 'ENCERRADA'
+               AND e.sequencia_bola = 90
+               AND b.sequencia = 90
+               AND e.encerrada_em_utc IS NOT NULL
+            """, conexao))
+        {
+            etapas.Parameters.AddWithValue("rodada", rodadaId);
+            Assert.Equal(3L, Convert.ToInt64(await etapas.ExecuteScalarAsync()));
+        }
+
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _repositorio.PersistirProximaBolaAsync(
                 rodadaId, 1, "sem-ganhador-bola-91",
