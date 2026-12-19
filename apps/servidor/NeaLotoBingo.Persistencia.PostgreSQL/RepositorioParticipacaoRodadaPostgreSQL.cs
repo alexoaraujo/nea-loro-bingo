@@ -64,12 +64,46 @@ public sealed class RepositorioParticipacaoRodadaPostgreSQL(NpgsqlDataSource fon
         await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
         await using var transacao = await conexao.BeginTransactionAsync(cancellationToken);
 
+        Guid? salaId;
         await using (var verificar = new NpgsqlCommand(
-            "SELECT 1 FROM rodadas WHERE id = @id FOR UPDATE", conexao, transacao))
+            "SELECT sala_id FROM rodadas WHERE id = @id FOR UPDATE", conexao, transacao))
         {
             verificar.Parameters.AddWithValue("id", rodadaId);
-            if (await verificar.ExecuteScalarAsync(cancellationToken) is null)
+            await using var leitor = await verificar.ExecuteReaderAsync(cancellationToken);
+            if (!await leitor.ReadAsync(cancellationToken))
                 throw new KeyNotFoundException("Rodada não encontrada.");
+            salaId = leitor.IsDBNull(0) ? null : leitor.GetGuid(0);
+        }
+
+        if (salaId.HasValue)
+        {
+            short capacidade;
+            await using (var verificarSala = new NpgsqlCommand(
+                "SELECT estado, capacidade_jogadores FROM salas WHERE id = @id FOR UPDATE",
+                conexao, transacao))
+            {
+                verificarSala.Parameters.AddWithValue("id", salaId.Value);
+                await using var leitorSala = await verificarSala.ExecuteReaderAsync(cancellationToken);
+                if (!await leitorSala.ReadAsync(cancellationToken))
+                    throw new KeyNotFoundException("Sala vinculada à rodada não encontrada.");
+                if (leitorSala.GetString(0) != "ATIVA")
+                    throw new InvalidOperationException("A sala está inativa e não aceita novas participações.");
+                capacidade = leitorSala.GetInt16(1);
+            }
+
+            await using var contar = new NpgsqlCommand(
+                """
+                SELECT COUNT(*)
+                  FROM participantes_rodada
+                 WHERE rodada_id = @rodada
+                   AND revogado_em_utc IS NULL
+                   AND usuario_sub <> @usuario
+                """, conexao, transacao);
+            contar.Parameters.AddWithValue("rodada", rodadaId);
+            contar.Parameters.AddWithValue("usuario", usuarioSub);
+            var participantesAtivos = Convert.ToInt32(await contar.ExecuteScalarAsync(cancellationToken));
+            if (participantesAtivos >= capacidade)
+                throw new InvalidOperationException("A sala atingiu a capacidade máxima de jogadores.");
         }
 
         await using (var comando = new NpgsqlCommand("""
