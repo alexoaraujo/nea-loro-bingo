@@ -143,7 +143,7 @@ A seção 4 e o resultado da seção 10 registram corretamente o estado observad
 - Encerramento automático por cartela cheia ou por 90 bolas sem cartela cheia.
 - API autenticada com políticas de papéis e Hub SignalR autenticado.
 - Recuperação de eventos por cursor e painéis web de jogador, operador, auditor e público.
-- Migrations 001–010 criadas e exercitadas no PostgreSQL descartável do CI.
+- Migrations 001–011 criadas e exercitadas no PostgreSQL descartável do CI.
 
 ### Evidência de testes posterior à descoberta
 
@@ -153,6 +153,6 @@ Esses resultados comprovam somente os testes executados no ambiente efêmero do 
 
 ### Estado atual do Neon e limites
 
-A inspeção de leitura do projeto exclusivo `nea-loto-bingo-online`, branch `main`, banco `nea_loto_bingo`, continua mostrando somente o schema `public`, sem tabelas de aplicação e sem dados gravados. As migrations 001–010 **não foram aplicadas**. O SQL Server legado, o projeto Neon `sorteio` e o clone `dbbingo` permanecem fora do caminho de conexão da nova aplicação.
+A inspeção de leitura do projeto exclusivo `nea-loto-bingo-online`, branch `main`, banco `nea_loto_bingo`, continua mostrando somente o schema `public`, sem tabelas de aplicação e sem dados gravados. As migrations 001–011 **não foram aplicadas**. O SQL Server legado, o projeto Neon `sorteio` e o clone `dbbingo` permanecem fora do caminho de conexão da nova aplicação.
 
 **Resultado atualizado:** a descoberta documental permanece parcialmente concluída quanto às decisões funcionais e operacionais; a implementação posterior avançou substancialmente, mas homologação integrada e produção continuam bloqueadas. Consultar [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md) para o estado vivo.
