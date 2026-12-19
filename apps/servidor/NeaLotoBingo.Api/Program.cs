@@ -8,6 +8,7 @@ using NeaLotoBingo.Api.Rodadas;
 using NeaLotoBingo.Api.Servicos;
 using NeaLotoBingo.Api.Cartelas;
 using NeaLotoBingo.Api.Jogadores;
+using NeaLotoBingo.Api.Apuracao;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 using Npgsql;
 
@@ -22,6 +23,7 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
     construtor.Services.AddSingleton<RepositorioParticipacaoRodadaPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioCartelasPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioJogadoresPostgreSQL>();
+    construtor.Services.AddSingleton<RepositorioApuracaoPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioEventosRodadaPostgreSQL>();
     construtor.Services.AddHostedService<PublicadorOutboxSignalR>();
 }
@@ -166,6 +168,7 @@ aplicacao.MapHub<HubBingo>("/hubs/bingo")
 
 aplicacao.MapRotasCartelas();
 aplicacao.MapRotasJogadores();
+aplicacao.MapRotasApuracao();
 
 aplicacao.MapPost("/api/v1/rodadas/{rodadaId:guid}/participantes", async (
     Guid rodadaId,
