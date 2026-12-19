@@ -903,3 +903,10 @@ Migration 010 cria reivindicacoes_ganhador. O endpoint POST /api/v1/rodadas/{rod
 A chave idempotente é única por rodada/jogador. O servidor serializa as solicitações por bloqueio da rodada e registra o resultado antes de responder.
 
 Pendências: endpoint/painel de auditoria das reivindicações, teste HTTP de autorização e teste concorrente com duas reivindicações iguais.
+
+
+### Registro de falha — teste de reivindicação manual
+
+- Run **50542522189** (run 206): **FAIL**, falha de compilação no teste novo, não no motor de apuração. O teste acessava Matriz3x9 pela projeção Cartela15 e comparava int com short nullable.
+- Correção aplicada: acessar `CartelaDistribuida.Matriz.Matriz3x9` e comparar com `short?`.
+- Reexecução CI pendente; não considerar reivindicação manual aprovada até o resultado verde.
