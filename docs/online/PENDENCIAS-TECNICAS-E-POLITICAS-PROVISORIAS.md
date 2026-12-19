@@ -269,3 +269,21 @@ Os oito testes PostgreSQL cobrem:
 A API foi compilada com a dependência Microsoft.OpenApi fixada em 2.7.5 para evitar a versão 2.0.0 sinalizada pelo advisory GHSA-v5pm-xwqc-g5wc. A execução não iniciou servidor HTTP em ambiente implantado e não testa OIDC, SignalR, Neon, papéis de banco, backup ou interface.
 
 Aprovação restrita ao commit testado. Commits documentais posteriores não alteram o código validado, mas qualquer alteração de código subsequente deve disparar e passar novamente pelo CI.
+
+
+## 19. Revalidação integral após correções e documentação
+
+A execução mais recente **50535588822**, no commit `56bd22aa6913f28931491138229f6450d440ea7f`, concluiu com **SUCCESS** após compilar:
+- persistência PostgreSQL;
+- API ASP.NET Core;
+- projeto de testes PostgreSQL;
+- testes unitários do domínio.
+
+Resultados repetidos nessa execução:
+- PostgreSQL: **8/8 aprovados**;
+- domínio: **19/19 aprovados**;
+- total: **27/27 aprovados**, sem falhas ou testes ignorados.
+
+Essa execução confirma que a correção da dependência OpenAPI (Microsoft.OpenApi 2.7.5), a auditoria persistida de rodadas, as migrations 001–004 e os testes Outbox/rodadas compilam e passam no PostgreSQL efêmero do CI.
+
+Ainda não houve aplicação das migrations ao Neon novo nem teste de conexão da API implantada. A próxima etapa de dados reais exige revisão explícita e execução controlada no banco `nea_loto_bingo`; nenhum banco legado será conectado.
