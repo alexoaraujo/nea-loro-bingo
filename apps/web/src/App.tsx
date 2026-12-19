@@ -373,7 +373,7 @@ function CartelaVisual({ cartela, layout }: { cartela: CartelaApi; layout: "3x9"
         </div>
       ) : (
         <div className="matriz-3x5" role="group" aria-label="Cartela compacta 3 por 5">
-          {obterLinhasCompactas(numeros).map((linhaNumeros, linha) =>
+          {obterLinhasCompactas(numeros).map((linhaNumeros) =>
             linhaNumeros.map((numero) => (
               <div key={numero} className={marcados.has(numero) ? "celula marcada" : "celula"}>{numero}</div>
             ))
