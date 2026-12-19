@@ -124,3 +124,14 @@ export interface MarcacaoManualAuditoriaApi {
   sequenciaBola: number | null;
   criadaEmUtc: string;
 }
+
+export interface ReivindicacaoGanhadorApi {
+  id: string;
+  rodadaId: string;
+  cartelaId: string;
+  etapaCodigo: "UMA_LINHA" | "DUAS_LINHAS" | "CARTELA_CHEIA";
+  resultado: "CONFIRMADA" | "REJEITADA";
+  motivo: string;
+  sequenciaBola: number | null;
+  criadaEmUtc: string;
+}
