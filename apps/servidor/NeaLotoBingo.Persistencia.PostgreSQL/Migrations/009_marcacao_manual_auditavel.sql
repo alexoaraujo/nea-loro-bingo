@@ -25,8 +25,8 @@ CREATE TABLE IF NOT EXISTS solicitacoes_marcacao_manual (
         REFERENCES participantes_rodada (rodada_id, usuario_sub)
         ON DELETE RESTRICT,
     CONSTRAINT fk_marcacao_manual_bola
-        FOREIGN KEY (rodada_id, bola_id)
-        REFERENCES bolas_sorteadas (rodada_id, id)
+        FOREIGN KEY (bola_id)
+        REFERENCES bolas_sorteadas (id)
         ON DELETE RESTRICT,
     CONSTRAINT uq_marcacao_manual_idempotencia
         UNIQUE (rodada_id, usuario_sub, chave_idempotencia),
