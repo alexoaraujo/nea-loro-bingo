@@ -64,6 +64,9 @@ public static class RotasSalas
                 return Results.Json(new { mensagem = "Persistência não configurada." },
                     statusCode: StatusCodes.Status503ServiceUnavailable);
 
+            if (string.IsNullOrWhiteSpace(requisicao.Estado))
+                return Results.BadRequest(new { mensagem = "Informe o estado da sala." });
+
             try
             {
                 var sala = await repositorio.AlterarEstadoAsync(
