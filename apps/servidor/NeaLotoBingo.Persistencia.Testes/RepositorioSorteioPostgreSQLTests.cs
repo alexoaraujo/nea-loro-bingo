@@ -869,6 +869,10 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal("ACEITA", aceita.Resultado);
         Assert.Equal("NUMERO_JA_SORTEADO", aceita.Motivo);
         Assert.NotNull(aceita.BolaId);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _marcacoesManuais.SolicitarAsync(
+                rodadaId, cartela.Id, "oidc|outro-jogador", numeroSorteado,
+                "marcacao-intruso", agora.AddSeconds(4), CancellationToken.None));
 
         var repetida = await _marcacoesManuais.SolicitarAsync(
             rodadaId, cartela.Id, jogadorSub, 90,
