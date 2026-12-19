@@ -420,6 +420,97 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Single(visao.NumerosMarcados);
     }
 
+
+    [Fact]
+    public async Task ApuracaoPersisteTodosOsGanhadoresSimultaneosNaMesmaBola()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
+        const string jogadorUm = "oidc|ganhador-um";
+        const string jogadorDois = "oidc|ganhador-dois";
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorUm, "oidc|operador", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorDois, "oidc|operador", agora, CancellationToken.None);
+
+        var matriz = GeradorCartela15.GerarCartela90();
+        var cartelaUm = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, jogadorUm, 1, matriz, agora);
+        var cartelaDois = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, jogadorDois, 1, matriz, agora);
+        await _cartelas.DistribuirAsync(cartelaUm, CancellationToken.None);
+        await _cartelas.DistribuirAsync(cartelaDois, CancellationToken.None);
+
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador", false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador", false, agora.AddSeconds(2), CancellationToken.None);
+
+        EventoBolaSorteada? ultimaBola = null;
+        var numerosLinha = matriz.Compacta3x5.ObterGrupo(0);
+        for (var indice = 0; indice < numerosLinha.Count; indice++)
+        {
+            var chave = $"apuracao-{indice}";
+            ultimaBola = await _repositorio.PersistirProximaBolaAsync(
+                rodadaId, numerosLinha[indice], chave,
+                agora.AddSeconds(3 + indice), CancellationToken.None);
+        }
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT COUNT(*)
+              FROM ganhadores
+             WHERE rodada_id = @rodada_id
+               AND etapa_codigo = 'UMA_LINHA'
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            Assert.Equal(2, Convert.ToInt32(await comando.ExecuteScalarAsync()));
+        }
+
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT estado, sequencia_bola
+              FROM etapas_premiacao_rodada
+             WHERE rodada_id = @rodada_id
+               AND etapa_codigo = 'UMA_LINHA'
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            await using var leitor = await comando.ExecuteReaderAsync();
+            Assert.True(await leitor.ReadAsync());
+            Assert.Equal("ENCERRADA", leitor.GetString(0));
+            Assert.Equal((short)5, leitor.GetInt16(1));
+        }
+
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT
+                (SELECT criada_em_utc FROM outbox_mensagens
+                  WHERE agregado_id = @rodada_id AND tipo_evento = 'BOLA_SORTEADA'
+                  ORDER BY criada_em_utc DESC LIMIT 1),
+                (SELECT criada_em_utc FROM outbox_mensagens
+                  WHERE agregado_id = @rodada_id AND tipo_evento = 'ETAPA_PREMIACAO_CONCLUIDA'
+                  ORDER BY criada_em_utc LIMIT 1)
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            await using var leitor = await comando.ExecuteReaderAsync();
+            Assert.True(await leitor.ReadAsync());
+            var criadaBola = leitor.GetFieldValue<DateTimeOffset>(0);
+            var criadaEtapa = leitor.GetFieldValue<DateTimeOffset>(1);
+            Assert.True(criadaEtapa > criadaBola);
+        }
+
+        Assert.NotNull(ultimaBola);
+        var replay = await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 90, "apuracao-4", agora.AddMinutes(1), CancellationToken.None);
+        Assert.Equal(ultimaBola.EventoId, replay.EventoId);
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
