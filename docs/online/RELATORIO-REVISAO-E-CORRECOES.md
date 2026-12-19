@@ -32,8 +32,8 @@ Idioma: português do Brasil
 
 ## Verificações pendentes após a migration 011
 
-- Aguardar CI do servidor que compila e executa a migration 011.
-- Confirmar que o teste de auditoria de sala passa.
+- Aguardar CI do servidor que compila e executa a migration 011 e o endpoint de consulta.
+- Confirmar que os testes de auditoria transacional e de autorização do endpoint passam.
 - Inspecionar a migration 011 no PostgreSQL efêmero, via CI.
 - Executar teste E2E de mudança de estado de sala com identidade OIDC real.
 - Criar endpoint de consulta de auditoria de salas, com acesso exclusivo de Auditor/Administrador.
