@@ -46,7 +46,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | TEC-007 | Interface React/PWA | Painéis de jogador, operador, auditor e público implementados | E2E navegador, acessibilidade, instalação PWA e dispositivos reais |
 | TEC-008 | OIDC e RBAC | Validação JWT/OIDC e papéis Administrador, Operador, Jogador e Auditor implementados | Login real do provedor, sessão, revogação e E2E |
 | TEC-009 | Auditoria e integridade | Eventos de rodada, marcações manuais, reivindicações e consultas restritas implementados | Exportação, cadeia de hashes, trilha de administração e verificação independente |
-| TEC-010 | Testes integrados | CI PostgreSQL e frontend aprovados; concorrência de capacidade e apuração cobertas | Testes HTTP, WebSocket, recuperação e segurança ampliados |
+| TEC-010 | Testes integrados | CI PostgreSQL, domínio, frontend e 6 testes HTTP de autenticação/autorização aprovados; concorrência de capacidade e apuração cobertas | Ampliar testes HTTP dos fluxos de negócio, WebSocket, recuperação e segurança |
 | TEC-011 | Observabilidade e operação | Health/readiness e logs básicos implementados | Métricas, tracing, alertas, backup/restore e runbooks |
 | TEC-012 | Homologação multiplataforma | Layouts responsivos e PWA implementados | Testes em Windows, Linux, macOS, Android, iOS, tablets e TVs |
 
