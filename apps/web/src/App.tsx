@@ -9,6 +9,7 @@ import { PainelAuditoria } from "./PainelAuditoria";
 import { useEventosRodada } from "./hooks/useEventosRodada";
 import type { CartelaApi, EtapaPremiacao, IdentidadeApi, PerfilJogador } from "./modelos";
 import { obterChavePosicao, obterLinhasCompactas } from "./utilitarios/cartela";
+import { obterMensagemSituacaoEtapa, obterSituacaoEtapaExibicao, obterTextoSituacaoEtapa } from "./utilitarios/etapa";
 
 const autoridade = import.meta.env.VITE_OIDC_AUTHORITY;
 const clienteOidc = import.meta.env.VITE_OIDC_CLIENT_ID;
@@ -391,29 +392,37 @@ function PainelJogador() {
               </div>
             </div>
             <div className="lista-etapas">
-              {etapas.map((etapa) => (
-                <article className="etapa" key={etapa.codigo}>
-                  <div className="etapa-cabecalho">
-                    <div>
-                      <span className="rotulo">ETAPA {etapa.ordem}</span>
-                      <h3>{nomesEtapas[etapa.codigo] ?? etapa.codigo}</h3>
+              {etapas.map((etapa) => {
+                const situacao = obterSituacaoEtapaExibicao(
+                  etapa.estado, etapa.ganhadores.length
+                );
+                return (
+                  <article className="etapa" key={etapa.codigo}>
+                    <div className="etapa-cabecalho">
+                      <div>
+                        <span className="rotulo">ETAPA {etapa.ordem}</span>
+                        <h3>{nomesEtapas[etapa.codigo] ?? etapa.codigo}</h3>
+                      </div>
+                      <span className={
+                        situacao === "CONCLUIDA" ? "estado encerrada" :
+                        situacao === "SEM_GANHADOR" ? "estado sem-ganhador" : "estado aberta"
+                      }>
+                        {obterTextoSituacaoEtapa(situacao)}
+                      </span>
                     </div>
-                    <span className={etapa.estado === "ENCERRADA" ? "estado encerrada" : "estado aberta"}>
-                      {etapa.estado === "ENCERRADA" ? "Concluída" : "Em andamento"}
-                    </span>
-                  </div>
-                  {etapa.ganhadores.length > 0 ? (
-                    <ul className="ganhadores">
-                      {etapa.ganhadores.map((ganhador) => (
-                        <li key={ganhador.cartelaId}>
-                          <span>{ganhador.nomeExibicao}</span>
-                          <small>Cartela · {ganhador.cartelaId.slice(0, 8)} · bola {ganhador.sequenciaBola}</small>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : <p className="texto-suave">Aguardando ganhador.</p>}
-                </article>
-              ))}
+                    {etapa.ganhadores.length > 0 ? (
+                      <ul className="ganhadores">
+                        {etapa.ganhadores.map((ganhador) => (
+                          <li key={ganhador.cartelaId}>
+                            <span>{ganhador.nomeExibicao}</span>
+                            <small>Cartela · {ganhador.cartelaId.slice(0, 8)} · bola {ganhador.sequenciaBola}</small>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : <p className="texto-suave">{obterMensagemSituacaoEtapa(situacao)}</p>}
+                  </article>
+                );
+              })}
             </div>
           </section>
         </>
