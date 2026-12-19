@@ -1,0 +1,112 @@
+# NEA Loto Bingo Online — Fase 01: descoberta e auditoria inicial
+
+Data-base: 19/12/2026  
+Repositório: `alexoaraujo/nea-loro-bingo`  
+Ramificação de trabalho: `platform/online-foundation`  
+Base de `main`: `de2675c0f94c1c0ecb40ca1c82f51c7bded2bbeb`  
+Produção: **BLOQUEADA**
+
+## 1. Objetivo e limites
+
+Estabelecer uma linha de base verificável para a plataforma de bingo on-line destinada ao entretenimento. Não presumir apostas, dinheiro real, carteira, depósitos, saques ou pagamentos.
+
+A auditoria desta fase é documental e de repositório. Não equivale à auditoria integral de todos os binários nem a testes de execução do futuro servidor.
+
+## 2. Estado do repositório NEA
+
+Ramificações observadas em 19/12/2026:
+
+| Ramificação | Revisão observada | Observação |
+|---|---|---|
+| `main` | `de2675c0f94c1c0ecb40ca1c82f51c7bded2bbeb` | Base preservada; não alterar diretamente |
+| `desktop/alterarconfig-pyside6` | `78d2220641e2add1cbaaf076eb498b1eb28be97e` | Aplicativo de computador independente |
+| `desktop/sorteio-pyside6` | `8cbdb08f96a1d3afc818609b55ff39dce844f9d2` | Aplicativo de computador independente |
+| `desktop/gerencial-pyside6` | `5523945293ade2b917a2e1b99df8a16f75e9f267` | Aplicativo de computador independente |
+| `platform/online-foundation` | Em evolução | Plataforma on-line isolada |
+
+A solicitação de integração nº 1, AlterarConfig, está incorporada em `main`. Não alterar diretamente `main` nesta fase.
+
+## 3. Inventário técnico existente
+
+- Três projetos independentes: `projects/alterarconfig`, `projects/sorteio` e `projects/gerencial`.
+- Python, PySide6 e Qt Designer.
+- Rotinas de integração contínua para testes dos três projetos e verificação de execução no Windows.
+- A árvore examinada de `main` não contém servidor ASP.NET Core, cliente React, API REST, SignalR/WebSocket ou migrações PostgreSQL da plataforma on-line.
+
+### Estado das reconstruções
+
+**AlterarConfig:** reconstrução inicial disponível. Equivalência dinâmica do CRIPTO VB6, comportamento do Registro e expansão de StrConexao ainda dependem de comparação isolada no Windows. Não habilitar conexão SQL real por inferência.
+
+**Sorteio:** telas e diálogos recuperados. Controles ActiveX de cartela/painel ainda são substitutos provisórios; comandos operacionais permanecem desabilitados. Não executar sorteio real nessa aplicação.
+
+**Gerencial:** estrutura MDI e inventário inicial disponíveis; formulários operacionais ainda dependem de recuperação.
+
+Os três aplicativos serão preservados. A plataforma on-line terá módulos próprios e futura integração por contratos HTTP/SignalR, nunca por acesso direto do cliente ao banco.
+
+## 4. Capacidades on-line ainda não implementadas
+
+Servidor central, API REST, comunicação em tempo real, motor on-line, banco e migrações de domínio, autenticação, usuários, salas, sessões, rodadas, cartelas, marcações, validação de ganhadores, premiações, auditoria, painel público e integração contínua específica ainda não foram implementados.
+
+## 5. Evidências do legado
+
+Na ramificação `decompiler` de `alexoaraujo/sorteio`, revisão `815a708848501c6039d9c84e9c52fc0d6fef65ac`, foram localizados fontes VB6, formulários, desmontagens x86, contratos COM/ActiveX, relatórios SQL e documentação de procedimentos.
+
+Fatos confirmados estaticamente:
+1. O vetor legado contém números de 1 a 90 e usa Fisher–Yates descendente com `Randomize/Rnd` do VB6; não é CSPRNG.
+2. O cliente chama o vínculo ADO de `sp_SORTEIO`, com parâmetros de entrada e saída. O corpo T-SQL não foi recuperado.
+3. O cliente chama `sp_FinalizaRodada`, consulta `GanhadoresRodada` e atualiza `Jogador.Premios`; atomicidade e idempotência não foram comprovadas.
+4. `ctrlCartela15.ocx` recebe 15 posições e processa três grupos de cinco.
+5. `Sorteado(Long)` aplica realce visual; isso não prova regra vencedora.
+6. A página `Jogo_Ganhador.asp` apresenta códigos 10 e 11 como Linha e Bingo naquele fluxo; não revela o catálogo completo nem as máscaras.
+7. Foram identificados contratos de interrupção/retomada, mas os corpos SQL e efeitos internos não foram recuperados.
+8. O fluxo legado de efetivação de cartelas não autoriza implementar compra ou pagamento no MVP.
+
+O repositório `alexoaraujo/loto` contém diferentes subsistemas e modalidades. Não presumir que os contratos sejam intercambiáveis. A concatenação de parâmetros da consulta em SQL na página ASP de ganhadores foi registrada como risco; o novo sistema usará consultas parametrizadas.
+
+## 6. Banco legado — evidência limitada
+
+O clone PostgreSQL `dbbingo`, no projeto Neon `sorteio`, foi descrito em relatório anterior como contendo 177 tabelas e 788 restrições, sem chaves primárias, estrangeiras, unicidade, índices ou rotinas no catálogo consultado. As tabelas críticas examinadas estavam vazias.
+
+Isso descreve somente o clone auditado, não o SQL Server original. Nenhuma conexão ao clone ou ao SQL Server será aberta pela nova plataforma.
+
+## 7. Decisões aprovadas pelo responsável do produto
+
+- Modalidade do MVP: **LOTO de 90 bolas**, universo de 1 a 90, sem repetição na rodada.
+- Estrutura da cartela: **15 posições numéricas em três grupos de cinco**.
+- O agrupamento não define, por si só, padrão vencedor.
+- Distribuição numérica, geometria final e padrões de vitória ainda não foram aprovados.
+
+## 8. Banco novo Neon e isolamento
+
+Foi provisionado o projeto exclusivo `nea-loto-bingo-online`, identificador `red-violet-87288642`, região `aws-sa-east-1`, PostgreSQL 18.7, ramificação `main`, banco `nea_loto_bingo`. A inspeção somente de leitura confirmou esquema `public` sem tabelas ou visões de negócio. Nenhuma instrução de definição ou manipulação de dados foi executada.
+
+É proibido conectar a aplicação, migrações, testes ou clientes ao SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. Comparações somente documentais. A proteção da ramificação não está disponível no plano Neon atual.
+
+## 9. Critérios de aceite da Fase 01
+
+- [x] Repositório, ramificações e inventário inicial verificados.
+- [x] Aplicativos desktop e separação da plataforma on-line documentados.
+- [x] Evidências iniciais de SORTEIO e LOTO/Lotogames registradas.
+- [x] Modalidade LOTO 90 aprovada.
+- [x] Cartela com 15 posições em três grupos de cinco aprovada.
+- [x] Banco Neon exclusivo provisionado e inspecionado.
+- [x] Política de isolamento do legado documentada.
+- [x] Modelo de dados conceitual e catálogo inicial de interface publicados.
+- [ ] Distribuição numérica e geometria da cartela aprovadas.
+- [ ] Máscaras e padrões vencedores aprovados.
+- [ ] Empates, reivindicações e encerramento aprovados.
+- [ ] Matriz de papéis e permissões aprovada.
+- [ ] Arquitetura, identidade, hospedagem e metas operacionais aprovadas.
+- [ ] Modelo de ameaças revisado.
+- [ ] Matriz de rastreabilidade aprovada.
+
+## 10. Resultado
+
+**Fase 01: PARCIALMENTE CONCLUÍDA.** A descoberta documental e os modelos iniciais estão publicados. A fase permanece aberta por decisões funcionais e operacionais ainda não aprovadas.
+
+Nenhum teste do backend, banco de aplicação, comunicação em tempo real ou fluxo de bingo foi executado. Nenhuma migração foi aplicada. Produção permanece bloqueada.
+
+Documentos complementares:
+- [Evidências de cartela, sorteio e apuração](EVIDENCIAS-LEGADAS-CARTELA-SORTEIO-APURACAO.md)
+- [Comparação dos dados e novo modelo](COMPARACAO-DADOS-E-NOVO-MODELO.md)
+- [Linha de base do banco Neon](BASE-NEON-ISOLAMENTO-LEGADO.md)
