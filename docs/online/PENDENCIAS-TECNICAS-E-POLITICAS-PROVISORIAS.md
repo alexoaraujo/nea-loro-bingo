@@ -768,3 +768,25 @@ O painel React foi ampliado:
 O build cobre painel de jogador, painel de operador, cliente REST, OIDC/PKCE, SignalR/replay e manifesto PWA. Não substitui teste E2E com navegador, provedor OIDC real ou API implantada.
 
 Pendências: testes de navegador/fluxos de operador, acessibilidade, instalação PWA em dispositivos reais, associação voluntária em sala pública, moderação de nome público e homologação de CORS/hosting.
+
+
+## 26. Entrada voluntária, capacidade global e distribuição no painel
+
+- Jogador pode entrar voluntariamente em rodada de sala pública, somente nos estados RASCUNHO/PRONTA.
+- Salas privadas continuam exigindo associação pelo operador.
+- A associação pública valida tipo/estado da sala, estado da rodada e capacidade sob bloqueios transacionais.
+- A capacidade é contada por sala entre todas as rodadas não terminais, com usuários distintos; participantes de rodadas concluídas/canceladas deixam de ocupar capacidade.
+- O painel do jogador apresenta “Participar” antes da abertura e “Acessar” após a rodada iniciar.
+- O painel do operador permite associar jogador e distribuir cartelas geradas pelo servidor, com ordem por jogador/rodada.
+- A chave de idempotência do sorteio é mantida em caso de falha de rede, evitando uma segunda bola ao repetir o mesmo comando.
+
+### CI final desta sequência
+
+- Run **50541100179** (run 177), commit `30f6170e...`: **SUCCESS** — 27 PostgreSQL + 25 domínio = **52/52**.
+- Run **50541134333** (run 24), commit `ff47cba8...`: **SUCCESS** — 3/3 testes web e build TypeScript/Vite, 64 módulos.
+
+A entrada voluntária foi testada em sala pública antes da abertura, rejeitada em sala privada e bloqueada após a rodada abrir. A capacidade global foi validada entre rodadas da mesma sala; a capacidade é liberada quando a rodada fica CONCLUIDA/CANCELADA.
+
+## 27. Estado Neon confirmado
+
+Consulta somente leitura em 19/12/2026 confirmou o projeto `red-violet-87288642`, branch `br-fragrant-bird-b6uvmxao`, PostgreSQL 18, banco `nea_loto_bingo`, estado READY, estrutura pública vazia e zero bytes escritos. Migrations 001–008 e papéis de aplicação permanecem não aplicados/não criados. O plano está em `PLANO-HOMOLOGACAO-NEON.md`. A aplicação de migrations no Neon aguarda autorização operacional específica; o CI segue usando PostgreSQL efêmero.
