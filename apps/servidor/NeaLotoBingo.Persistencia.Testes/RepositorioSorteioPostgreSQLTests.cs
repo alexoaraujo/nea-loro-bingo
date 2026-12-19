@@ -382,6 +382,42 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Null(await _jogadores.ObterPerfilAsync("oidc|outro-jogador", CancellationToken.None));
     }
 
+
+    [Fact]
+    public async Task MarcaCartelaAutomaticamenteComBaseNasBolasPersistidas()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
+        const string jogadorSub = "oidc|jogador-marcacao";
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorSub, "oidc|operador", agora, CancellationToken.None);
+
+        var cartela = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, jogadorSub, 1,
+            GeradorCartela15.Gerar().Numeros, agora);
+        await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
+
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador", false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador", false, agora.AddSeconds(2), CancellationToken.None);
+
+        var numeroSorteado = cartela.Cartela.Numeros[0];
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, numeroSorteado, Guid.NewGuid().ToString("N"),
+            agora.AddSeconds(3), CancellationToken.None);
+
+        var visoes = await _cartelas.ListarDoUsuarioComMarcacoesAsync(
+            rodadaId, jogadorSub, CancellationToken.None);
+        var visao = Assert.Single(visoes);
+
+        Assert.Contains(numeroSorteado, visao.NumerosMarcados);
+        Assert.Contains(0, visao.PosicoesMarcadas);
+        Assert.Single(visao.NumerosMarcados);
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
