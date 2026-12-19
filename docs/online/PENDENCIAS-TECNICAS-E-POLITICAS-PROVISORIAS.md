@@ -592,3 +592,14 @@ Permanecem pendentes: interface visual 3x9/3x5, persistência de apurações por
 A run 114 validou geração da matriz tradicional 3x9, cinco números por linha, um a três por coluna, faixas numéricas, projeção 3x5, persistência das coordenadas e catálogo/avaliação das etapas tradicionais. A falha da run 109 (18 testes: 16 aprovados e 2 reprovados) identificou ambiguidade SQL no nome da coluna `coluna`; correção qualificada por `g.coluna` aplicada no commit `228715af` e confirmada pela run 114. As falhas anteriores 102–108 de compilação por assinatura antiga da rota e testes ainda não atualizados foram preservadas no histórico.
 
 O resultado confirma somente o commit 228715af. Alterações posteriores para incluir posição marcada 3x9 e ajustes de descrição exigem nova execução CI.
+
+
+### Revalidação da marcação nas duas apresentações
+
+- Run **50538750771** (run 116), commit testado `81716d9a4e5964de3982d8de5b3a5c96e542898b`: **SUCCESS**.
+- Compilações persistência, API e testes: sucesso.
+- Integração PostgreSQL: **18/18 aprovados**.
+- Domínio: **23/23 aprovados**.
+- Total: **41/41 aprovados**.
+
+O teste de marcação agora confirma que a mesma bola persistida aparece marcada tanto no índice da projeção 3x5 quanto na coordenada linha/coluna da matriz 3x9. O commit também atualiza a descrição da distribuição. A validação ainda não cobre a interface web real.
