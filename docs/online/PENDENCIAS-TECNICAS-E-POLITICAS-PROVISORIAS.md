@@ -95,3 +95,15 @@ Arquivos adicionados:
 O domínio agora representa os estados Rascunho, Pronta, Aberta, Pausada, Sorteando, Finalizando, Concluida e Cancelada. A máquina rejeita saltos de etapa, reabertura de estados terminais e cancelamento sem autorização explícita. Isso é validação de domínio em memória, não substitui transação nem controle de concorrência no PostgreSQL.
 
 **Validação:** os testes foram escritos, mas ainda não foram executados. A máquina não está certificada até uma execução real do pipeline.
+
+
+## 9. Diagnóstico e correção do primeiro erro reproduzível de CI
+
+Na execução **50534576029**, o runner e o SDK .NET 10 foram inicializados corretamente, a restauração dos pacotes foi concluída e o projeto de domínio compilou. A etapa de testes falhou com erros `CS0246` para `Fact`, `Theory` e `InlineData`: o projeto de testes não importava o namespace `Xunit`.
+
+Correção aplicada:
+- arquivo `apps/servidor/NeaLotoBingo.Dominio.Testes/Usings.cs`;
+- conteúdo: `global using Xunit;`;
+- commit: `4eb1c9a376d462edc66ae0bd24ea9c17cb33df8e`.
+
+A nova execução disparada por esse commit está em fila no momento desta atualização. O resultado permanece **PENDENTE** até o job concluir.
