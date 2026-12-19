@@ -639,3 +639,13 @@ Pendências: validar sequência das três etapas em integração (uma linha, dua
 - A consulta de etapas/ganhadores retornou os dois cartões vencedores com seus nomes públicos, sem expor o claim `sub`; a consulta é restrita a jogador participante ativo.
 
 A sequência completa das três etapas tradicionais (uma linha, duas linhas e cartela cheia) foi adicionada como teste de integração subsequente e aguarda nova execução CI.
+
+
+### Validação das três etapas em sequência — CI
+
+- Run **50539395342** (run 134), commit testado `d7154b28f49cb7be7d401baeb9bb5f21e7a8ebe6`: **SUCCESS**.
+- Integração PostgreSQL: **20/20 aprovados**.
+- Domínio: **25/25 aprovados**.
+- Total: **45/45 aprovados**.
+
+O teste executou as 15 bolas de uma única cartela em ordem por linha e confirmou encerramento de UMA_LINHA na sequência 5, DUAS_LINHAS na sequência 10 e CARTELA_CHEIA na sequência 15, com um ganhador persistido em cada etapa.
