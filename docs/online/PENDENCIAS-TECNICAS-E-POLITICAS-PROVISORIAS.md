@@ -993,3 +993,14 @@ O teste executa as 90 bolas sem cartelas, confirma estado CONCLUIDA, zero ganhad
 - Causa: os testes não configuravam `NEA_DATABASE_URL`, então serviços de persistência usados na assinatura dos endpoints não estavam registrados no contêiner de DI.
 - Correção aplicada: a fábrica de testes registra `NpgsqlDataSource` e os repositórios necessários com uma connection string fictícia; nenhum teste de autorização abre conexão com o banco.
 - Reexecução CI pendente.
+
+
+### Testes HTTP reais da API — run 226
+
+- Run **50543913511** (run 226): **SUCCESS**.
+- Integração PostgreSQL: **33/33 aprovados**.
+- Domínio: **25/25 aprovados**.
+- API HTTP: **6/6 aprovados**.
+- Total: **64/64 aprovados**.
+
+Os seis testes HTTP verificam: saúde pública (200), identidade anônima (401), identidade autenticada (200), jogador impedido de criar sala (403), jogador impedido de consultar auditoria (403) e auditor impedido de solicitar marcação de jogador (403). A fábrica registra dependências de persistência com connection string fictícia e não abre conexão ao banco.
