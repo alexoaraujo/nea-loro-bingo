@@ -347,3 +347,39 @@ A execução de confirmação final **50536316190** terminou **SUCCESS**:
 - Integração PostgreSQL: **8/8 aprovados**.
 - Domínio: **19/19 aprovados**.
 - Total: **27/27 aprovados, 0 reprovados, 0 ignorados**.
+
+
+## 15. Participação em rodadas e entrega SignalR restrita
+
+### Implementação
+
+- Migration `005_participantes_rodada.sql`: cria associação por `rodada_id` e `usuario_sub`, com trilha de associação/revogação e índice parcial de participantes ativos.
+- `RepositorioParticipacaoRodadaPostgreSQL`: associação idempotente, revogação, consulta de participação e listagem de destinatários ativos.
+- `POST /api/v1/rodadas/{rodadaId}/participantes`: protegido pela política `Operador`; o ator é obtido exclusivamente do claim OIDC `sub`.
+- Hub SignalR: identificador do cliente mapeado pelo claim OIDC `sub`, sem confiar em identificador enviado pelo navegador.
+- Publicador Outbox: consulta participantes ativos no PostgreSQL para cada evento e usa `Clients.Users`; não transmite a um grupo aberto de rodada.
+- Sem participantes ativos, a mensagem não é descartada: a reserva é liberada e a mensagem será tentada novamente.
+- Entrega pelo menos uma vez; cliente deverá deduplicar pelo identificador de evento e reconciliar sequência após reconexão.
+
+A revogação impede novas entregas cujo conjunto de destinatários seja consultado após a gravação da revogação. Uma mensagem já em trânsito no instante da revogação pode completar sua entrega.
+
+### CI da associação de participantes
+
+- Run **50537028950** (run 54), commit `426401f0db3e4baa89c45ef769d2aa83bb6aec62`: **SUCCESS**.
+- Compilação da persistência, API e testes: sucesso, 0 avisos e 0 erros nas etapas .NET.
+- Integração PostgreSQL: **11 aprovados, 0 reprovados, 0 ignorados**.
+- Domínio: **19 aprovados, 0 reprovados, 0 ignorados**.
+- Total: **30/30 aprovados**.
+- Run **50537065741** (run 55), commit `3a004913660dba06555b9afb8dab127708454765`: **SUCCESS**, incluindo a consulta de destinatários ativos.
+- Run **50537072612** (run 56), commit `e9f6f8e718bca8f73b1b04f6057c5e957d64b714`: **SUCCESS**, incluindo o mapeamento do usuário SignalR pelo `sub`.
+
+### Pendências ainda abertas
+
+- A execução CI do publicador usando `Clients.Users` e do registro de `IUserIdProvider` ainda precisa terminar.
+- Testes específicos de publicação SignalR, destinatário revogado, falha entre envio e confirmação, deduplicação e reconexão.
+- Dead-letter e métricas operacionais; o backoff atual é limitado, mas não substitui política de descarte/alerta.
+- OIDC real, teste 401/403 e validação dos claims de papéis.
+- Migration 005 ainda não aplicada ao Neon novo.
+- Autorização por propriedade de cartela ainda não implementada.
+
+**Estado:** associação por rodada implementada e testes PostgreSQL iniciais aprovados; entrega SignalR restrita em validação contínua. **PRODUCTION: HOLD.**
