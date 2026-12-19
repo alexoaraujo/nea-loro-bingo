@@ -731,6 +731,45 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Contains(rodadasPrivadasParaOperador, rodada => rodada.Id == rodadaPrivada);
     }
 
+
+    [Fact]
+    public async Task SalaNaoPodeSerInativadaEnquantoPossuirRodadaEmAndamento()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var sala = await _salas.CriarAsync(
+            "Sala em uso", null, "PUBLICA", 30,
+            "oidc|operador", agora, CancellationToken.None);
+        await _rodadas.CriarNaSalaAsync(
+            sala.Id, "oidc|operador", agora.AddSeconds(1), CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _salas.AlterarEstadoAsync(
+                sala.Id, "INATIVA", agora.AddSeconds(2), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SalaPodeSerInativadaDepoisQueRodadaForCancelada()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var sala = await _salas.CriarAsync(
+            "Sala encerrada", null, "PUBLICA", 30,
+            "oidc|operador", agora, CancellationToken.None);
+        var rodadaId = await _rodadas.CriarNaSalaAsync(
+            sala.Id, "oidc|operador", agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Cancelada,
+            "Cancelamento autorizado.", "oidc|operador", true,
+            agora.AddSeconds(2), CancellationToken.None);
+
+        var atualizada = await _salas.AlterarEstadoAsync(
+            sala.Id, "INATIVA", agora.AddSeconds(3), CancellationToken.None);
+        Assert.Equal("INATIVA", atualizada.Estado);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _rodadas.CriarNaSalaAsync(
+                sala.Id, "oidc|operador", agora.AddSeconds(4), CancellationToken.None));
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
