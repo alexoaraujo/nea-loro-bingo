@@ -38,7 +38,7 @@ Comandos: npm test, npm run build e npm run preview.
 - Catálogo de salas públicas e rodadas; abertura por identificador.
 - Painel de operador para criar/inativar salas, criar rodadas, transicionar estados, associar jogadores, distribuir cartelas e solicitar sorteios.
 - Cartela tradicional 3x9 e visão compacta 3x5 da mesma cartela.
-- Marcações calculadas pelo servidor a partir das bolas persistidas.
+- Marcações calculadas pelo servidor a partir das bolas persistidas e atualizadas após cada novo evento recuperado.
 - Solicitações manuais auditáveis; o servidor valida o número e a cartela, sem aceitar alteração local do resultado oficial.
 - Histórico das bolas e grade 1..90.
 - Etapas tradicionais: uma linha, duas linhas e cartela cheia.
