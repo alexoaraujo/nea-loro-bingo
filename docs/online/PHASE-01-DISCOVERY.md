@@ -167,6 +167,8 @@ Os relatórios SQL Server no repositório legado documentam contratos ADO e DDL 
 - `BUSINESS-FLOWS-AND-ROUND-STATES.md` — fluxos e máquina de estados proposta.
 - `SYSTEM-ARCHITECTURE.md` — componentes, stack, contratos REST/SignalR, modelo lógico e topologia.
 - `SECURITY-THREAT-MODEL.md` — STRIDE, papéis, controles e riscos.
+- `LEGACY-CARD-CONTROL-EVIDENCE.md` — contrato COM e evidência das 15 posições/3 grupos de cinco.
+- `OPEN-DECISIONS-AND-TRACEABILITY.md` — decisões pendentes e rastreabilidade requisito → módulo → teste.
 
 Os documentos são especificações propostas; não são implementação nem evidência de testes executados.
 
@@ -180,6 +182,8 @@ Os documentos são especificações propostas; não são implementação nem evi
 - [x] Fluxos e máquina de estados proposta documentados.
 - [x] Arquitetura lógica e contratos propostos documentados.
 - [x] Threat model inicial documentado.
+- [x] Evidência específica do controle legado de cartela documentada.
+- [x] Registro de decisões pendentes e rastreabilidade inicial publicado.
 - [ ] Regras oficiais de modalidade/cartela/padrões aprovadas pelo responsável do produto.
 - [ ] Matriz de papéis e permissões aprovada.
 - [ ] ADRs de stack, OIDC, hospedagem, SLO, RTO/RPO e retenção aprovados.
