@@ -827,3 +827,14 @@ O teste cobriu aceite de número pertencente à cartela e já sorteado, rejeiç�
 - Total: **53/53 aprovados**.
 
 Inclui a verificação de que outro usuário não consegue solicitar marcação na cartela alheia. O schema 009 foi executado no PostgreSQL descartável do CI com a FK de bola referenciando a chave primária existente.
+
+
+## 29. Painel público de exibição
+
+- Endpoint anônimo `GET /api/v1/painel-publico/rodadas/{rodadaId}` permite somente rodadas vinculadas a salas PUBLICA.
+- A resposta contém nome da sala, estado, bolas e etapas/ganhadores com nomes de exibição; não retorna `usuario_sub`, ator, identificadores internos de usuário ou IDs de cartela.
+- A UI pública é acessada por `/?publica={rodadaId}`, não exige OIDC e é somente leitura.
+- A tela foi projetada para monitor/TV, com grade 1..90, última bola, progresso e ganhadores.
+- Atualização atual por polling a cada 3 segundos; não há grupo SignalR público.
+
+Pendências: teste de integração da rota HTTP anônima, rate limit/antiabuso, teste de tela em TV real, ajuste de legibilidade a distância, e confirmação da política de retenção/visibilidade de resultados públicos.
