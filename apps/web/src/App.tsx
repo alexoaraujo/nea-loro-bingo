@@ -5,6 +5,7 @@ import { obterCartelas, obterIdentidade, obterPerfil, obterPremiacoes, salvarPer
 import { PainelOperador } from "./PainelOperador";
 import { PainelSalasJogador } from "./PainelSalasJogador";
 import { PainelPublico } from "./PainelPublico";
+import { PainelAuditoria } from "./PainelAuditoria";
 import { useEventosRodada } from "./hooks/useEventosRodada";
 import type { CartelaApi, EtapaPremiacao, IdentidadeApi, PerfilJogador } from "./modelos";
 import { obterChavePosicao, obterLinhasCompactas } from "./utilitarios/cartela";
@@ -249,6 +250,10 @@ function PainelJogador() {
             window.history.replaceState({}, document.title, `?rodada=${encodeURIComponent(id)}`);
           }}
         />
+      )}
+
+      {token && identidade?.papeis.some((papel) => ["administrador", "auditor"].includes(papel.toLowerCase())) && (
+        <PainelAuditoria token={token} />
       )}
 
       {token && (
