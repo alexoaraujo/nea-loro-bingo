@@ -106,4 +106,17 @@ Correção aplicada:
 - conteúdo: `global using Xunit;`;
 - commit: `4eb1c9a376d462edc66ae0bd24ea9c17cb33df8e`.
 
-A nova execução disparada por esse commit está em fila no momento desta atualização. O resultado permanece **PENDENTE** até o job concluir.
+A execução disparada por esse commit concluiu com **SUCCESS** (run **50534642596**, commit testado `4eb1c9a376d462edc66ae0bd24ea9c17cb33df8e`). Compilação e testes concluídos: **19 aprovados, 0 reprovados, 0 ignorados**. O relatório TRX foi publicado no artefato `testes-servidor-dotnet` (artifact ID `17327923262`).
+
+
+## 10. Validação automatizada concluída
+
+- Workflow: `Testes do servidor .NET`
+- Execução: **50534642596**
+- Commit testado: `4eb1c9a376d462edc66ae0bd24ea9c17cb33df8e`
+- Resultado: **SUCCESS**
+- Testes: **19 aprovados; 0 reprovados; 0 ignorados**
+- Artefato TRX: `testes-servidor-dotnet`, ID `17327923262`
+- Escopo: build e testes unitários do domínio em .NET 10 no runner GitHub Actions.
+
+Essa aprovação cobre somente o projeto de domínio e os testes unitários presentes nessa execução. Não certifica PostgreSQL, concorrência entre instâncias, API, SignalR, autenticação, interface, recuperação ou produção.
