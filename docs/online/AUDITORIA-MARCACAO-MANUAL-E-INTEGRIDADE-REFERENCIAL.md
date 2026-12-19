@@ -85,3 +85,16 @@ Correção aplicada:
 - a operação pode ser repetida sem colisão de nome.
 
 Execução 248, commit `399f3004067a7ad3eaa0e5097f8e34726adb26d3`: **QUEUED** nesta atualização. A aprovação depende de confirmar todas as suítes e o teste SQLSTATE 23503.
+
+
+## 10. Resultado final do CI — migration 012
+
+Run **248**, ID **50555526123**, commit `399f3004067a7ad3eaa0e5097f8e34726adb26d3`: **SUCCESS**.
+- PostgreSQL: **35/35**.
+- Domínio: **36/36**.
+- API HTTP: **7/7**.
+- Total: **78/78**.
+
+O teste `MarcacaoManualRejeitaReferenciaDeBolaDeOutraRodada` passou: a constraint composta rejeitou a associação cruzada com SQLSTATE 23503. A migration foi reaplicada pelo runner sem colisão de constraint após a correção de idempotência.
+
+Execução em PostgreSQL 18 efêmero. **Nenhuma migration foi aplicada ao Neon.**
