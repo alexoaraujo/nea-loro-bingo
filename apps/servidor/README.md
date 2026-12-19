@@ -80,7 +80,7 @@ O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes 
 - As migrations 001–010 foram testadas no PostgreSQL descartável, mas ainda não foram aplicadas ao Neon novo. Os papéis mínimos do Neon ainda não foram criados.
 - A cartela 3x9 e sua projeção 3x5 estão implementadas; a equivalência visual com o legado não foi certificada e exige teste em dispositivos reais.
 - Distribuição, consulta e marcação automática estão implementadas. Solicitação manual é auditada e validada pelo servidor; reivindicação de prêmio só confirma ganhador já apurado automaticamente.
-- Salas públicas/privadas, entrada voluntária, capacidade transacional, criação de rodadas e inativação segura estão implementadas.
+- Salas públicas/privadas, entrada voluntária, capacidade transacional, criação de rodadas e inativação segura estão implementadas. Alterações de estado de sala registram ator, estado anterior/novo e data em `eventos_sala`, na mesma transação.
 - A apuração tradicional de uma linha, duas linhas e cartela cheia é transacional. A rodada encerra automaticamente após cartela cheia ou após 90 bolas sem ganhador.
 - Painéis de jogador, operador, auditor e exibição pública estão implementados; testes E2E de navegador, acessibilidade e validação em TV/dispositivos reais permanecem pendentes.
 - Exportação de auditoria, cadeia de hashes, relatórios gerenciais, moderação avançada e fluxo formal de contestação ainda faltam.
