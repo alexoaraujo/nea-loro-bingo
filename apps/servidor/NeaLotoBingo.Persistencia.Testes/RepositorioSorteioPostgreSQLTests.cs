@@ -1090,6 +1090,35 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
 
     [Fact]
+    public async Task ParticipanteRevogadoNaoPodeReivindicarPremiacao()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
+        const string jogadorSub = "oidc|jogador-revogado-reivindicacao";
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorSub, "oidc|operador", agora, CancellationToken.None);
+
+        var cartela = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, jogadorSub, 1,
+            GeradorCartela15.GerarCartela90(), agora);
+        await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
+
+        await _participacoes.RevogarAsync(
+            rodadaId, jogadorSub, "oidc|operador", agora.AddSeconds(1), CancellationToken.None);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _reivindicacoes.SolicitarAsync(
+                rodadaId, cartela.Id, jogadorSub, "UMA_LINHA",
+                "reivindicacao-participante-revogado",
+                agora.AddSeconds(2), CancellationToken.None));
+
+        var auditoria = await _reivindicacoes.ListarAuditoriaAsync(
+            rodadaId, 100, CancellationToken.None);
+        Assert.Empty(auditoria);
+    }
+
+
+    [Fact]
     public async Task CartelaCheiaConcluiRodadaAutomaticamenteNaMesmaTransacaoDaBola()
     {
         var agora = DateTimeOffset.UtcNow;
