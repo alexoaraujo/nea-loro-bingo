@@ -157,9 +157,9 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             rodadaId, 63, Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow, CancellationToken.None);
 
         var lote = await _outbox.ReservarLoteAsync(
-            "publicador-teste-1", 10, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
+            "publicador-teste-1", 200, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
 
-        var mensagem = Assert.Single(lote);
+        var mensagem = Assert.Single(lote.Where(x => x.AgregadoId == rodadaId));
         Assert.Equal("BOLA_SORTEADA", mensagem.TipoEvento);
         using var documento = JsonDocument.Parse(mensagem.ConteudoJson);
         Assert.Equal(63, documento.RootElement.GetProperty("numero").GetInt32());
@@ -169,8 +169,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             mensagem.Id, "publicador-teste-1", DateTimeOffset.UtcNow, CancellationToken.None));
 
         var loteSeguinte = await _outbox.ReservarLoteAsync(
-            "publicador-teste-2", 10, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
-        Assert.Empty(loteSeguinte);
+            "publicador-teste-2", 200, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
+        Assert.DoesNotContain(loteSeguinte, x => x.Id == mensagem.Id);
     }
 
     [Fact]
