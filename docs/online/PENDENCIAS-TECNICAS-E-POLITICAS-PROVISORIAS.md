@@ -669,3 +669,28 @@ O teste adicional distribuiu cartelas a dois participantes, revogou um deles ant
 - Total: **47/47 aprovados**.
 
 O teste confirma que duas cartelas do mesmo jogador não podem compartilhar a mesma ordem na rodada; a segunda inserção é rejeitada pela constraint e a primeira permanece íntegra. A API converte violação de unicidade em HTTP 409, sem retornar erro interno 500.
+
+
+## 22. Painel web React/PWA — primeira versão
+
+Foi criado o aplicativo em apps/web com React 19, TypeScript, Vite, OIDC SPA/PKCE e cliente SignalR. A interface está em português do Brasil, com layout responsivo, autenticação, perfil básico, abertura por identificador de rodada, matriz 3x9 e visão 3x5, bolas sorteadas, marcações do servidor e etapas/ganhadores tradicionais. O hook SignalR usa reconexão automática e chama o endpoint REST de replay por cursor após eventos/reconexão. O PWA armazena somente o shell estático; APIs e Hub não são armazenados offline.
+
+Documentação: apps/web/README.md. Modelo de ambiente público: apps/web/.env.example. Nenhum segredo de cliente foi adicionado.
+
+### CI web
+
+- Workflow Web React e PWA, run **50540035495** (run 1), commit `febf38b964e643326aaa9c6a85c20a5426d987b9`: **SUCCESS**.
+- Testes Vitest: **3/3 aprovados**.
+- Build TypeScript/Vite: sucesso (62 módulos transformados).
+
+### Limites e pendências
+
+- Ainda não há catálogo de salas/rodadas; o jogador informa o identificador.
+- OIDC real, CORS/hosting final, API e SignalR não foram homologados em tenant/ambiente real.
+- Painéis de administrador, operador e exibição pública sem autenticação ainda não existem.
+- O painel atual consulta premiações por atualização periódica; pode evoluir para atualização dirigida por eventos.
+- A recuperação SignalR tem reconexão automática após conexão inicial, mas a falha na primeira tentativa ainda exige nova tentativa do usuário/recarga.
+- Sem lockfile npm versionado; o CI usa npm install. Criar package-lock e fixar dependências antes de homologação.
+- Acessibilidade automatizada, testes E2E de navegador, responsividade real em dispositivos e instalação PWA ainda pendentes.
+
+**Estado:** painel web inicial compilado e testado em CI; integração real e demais perfis ainda pendentes. **PRODUCTION: HOLD.**
