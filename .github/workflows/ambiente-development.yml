@@ -1,0 +1,30 @@
+name: Provisionar ambiente Development
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - .github/workflows/ambiente-development.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ambiente-development
+  cancel-in-progress: false
+
+jobs:
+  provisionar-ambiente:
+    name: Inicializar ambiente Development
+    runs-on: ubuntu-latest
+    environment:
+      name: Development
+    timeout-minutes: 2
+    steps:
+      - name: Confirmar ambiente de desenvolvimento
+        run: |
+          echo "Ambiente GitHub: Development"
+          echo "Branch de execução: ${GITHUB_REF_NAME}"
+          echo "SHA: ${GITHUB_SHA}"
