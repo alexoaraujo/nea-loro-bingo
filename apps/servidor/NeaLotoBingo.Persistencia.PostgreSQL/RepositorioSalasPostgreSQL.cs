@@ -66,6 +66,79 @@ public sealed class RepositorioSalasPostgreSQL(NpgsqlDataSource fonteDados)
         return sala;
     }
 
+
+    public async Task<SalaResumo> AlterarEstadoAsync(
+        Guid salaId,
+        string novoEstado,
+        DateTimeOffset agoraUtc,
+        CancellationToken cancelamento = default)
+    {
+        if (salaId == Guid.Empty)
+            throw new ArgumentException("Identificador da sala inválido.", nameof(salaId));
+        if (novoEstado is not ("ATIVA" or "INATIVA"))
+            throw new ArgumentException("Estado de sala inválido.", nameof(novoEstado));
+
+        await using var conexao = await fonteDados.OpenConnectionAsync(cancelamento);
+        await using var transacao = await conexao.BeginTransactionAsync(cancelamento);
+
+        await using (var comandoSala = new NpgsqlCommand(
+            "SELECT id FROM salas WHERE id = @id FOR UPDATE", conexao, transacao))
+        {
+            comandoSala.Parameters.AddWithValue("id", salaId);
+            if (await comandoSala.ExecuteScalarAsync(cancelamento) is null)
+                throw new KeyNotFoundException("Sala não encontrada.");
+        }
+
+        if (novoEstado == "INATIVA")
+        {
+            await using var comandoRodadas = new NpgsqlCommand(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM rodadas
+                     WHERE sala_id = @sala_id
+                       AND estado NOT IN ('CONCLUIDA', 'CANCELADA')
+                )
+                """, conexao, transacao);
+            comandoRodadas.Parameters.AddWithValue("sala_id", salaId);
+            if ((bool)(await comandoRodadas.ExecuteScalarAsync(cancelamento) ?? false))
+                throw new InvalidOperationException("Finalize ou cancele as rodadas antes de inativar a sala.");
+        }
+
+        await using (var comandoAtualizar = new NpgsqlCommand(
+            """
+            UPDATE salas
+               SET estado = @estado, atualizada_em_utc = @agora
+             WHERE id = @id
+            """, conexao, transacao))
+        {
+            comandoAtualizar.Parameters.AddWithValue("estado", novoEstado);
+            comandoAtualizar.Parameters.AddWithValue("agora", agoraUtc);
+            comandoAtualizar.Parameters.AddWithValue("id", salaId);
+            await comandoAtualizar.ExecuteNonQueryAsync(cancelamento);
+        }
+
+        await using var comandoObter = new NpgsqlCommand(
+            """
+            SELECT id, codigo, nome, descricao, tipo_acesso, estado,
+                   capacidade_jogadores, criada_em_utc
+              FROM salas WHERE id = @id
+            """, conexao, transacao);
+        comandoObter.Parameters.AddWithValue("id", salaId);
+        await using var leitor = await comandoObter.ExecuteReaderAsync(cancelamento);
+        if (!await leitor.ReadAsync(cancelamento))
+            throw new KeyNotFoundException("Sala não encontrada após atualização.");
+
+        var sala = new SalaResumo(
+            leitor.GetGuid(0), leitor.GetString(1), leitor.GetString(2),
+            leitor.IsDBNull(3) ? null : leitor.GetString(3),
+            leitor.GetString(4), leitor.GetString(5), leitor.GetInt16(6),
+            leitor.GetFieldValue<DateTimeOffset>(7));
+
+        await leitor.DisposeAsync();
+        await transacao.CommitAsync(cancelamento);
+        return sala;
+    }
+
     public async Task<IReadOnlyList<SalaResumo>> ListarAsync(
         bool incluirPrivadas,
         bool incluirInativas,
