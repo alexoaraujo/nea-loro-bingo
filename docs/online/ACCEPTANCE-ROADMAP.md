@@ -19,7 +19,7 @@ Não usar PASS para documentação proposta ou testes não executados.
 
 | Fase | Escopo | Evidência mínima para PASS | Estado |
 |---|---|---|---|
-| 01 Discovery | Inventário, legado, requisitos, riscos, decisões | Inventário conciliado, regras formalizadas, ADRs revisados, threat model | PARTIAL |
+| 01 Discovery | Inventário, legado, requisitos, riscos, decisões | Inventário documental, requisitos, fluxos, arquitetura e threat model publicados; decisões funcionais/operacionais aprovadas | PARTIAL |
 | 02 Arquitetura | Solução .NET, cliente web, contratos REST/SignalR, ambientes | Build limpo, diagramas, OpenAPI, ADRs aprovados | NOT STARTED |
 | 03 Dados | PostgreSQL, migrations, papéis, constraints, seeds sintéticos | Migrations up/down, testes de constraints, concorrência e isolamento | NOT STARTED |
 | 04 Identidade | Login, sessão, RBAC, revogação | Testes positivos e negativos por papel, CSRF/claims/session | NOT STARTED |
@@ -82,10 +82,21 @@ Production permanece HOLD até:
 - Nunca usar banco legado/produção para testes exploratórios.
 - Toda falha crítica interrompe o avanço do gate correspondente.
 
+## Evidências já produzidas na Fase 01
+
+- `PHASE-01-DISCOVERY.md`
+- `REQUIREMENTS-CATALOG.md`
+- `BUSINESS-FLOWS-AND-ROUND-STATES.md`
+- `SYSTEM-ARCHITECTURE.md`
+- `SECURITY-THREAT-MODEL.md`
+- `LEGACY-ROUND-FLOW.md`
+- `LEGACY-DBBINGO-SCHEMA-READONLY.md`
+
 ## Próxima sequência autorizada
 
-1. Completar Discovery do legado SORTEIO: regras de cartela, sequência, estado da rodada, marcações, padrões e premiação.
-2. Transformar achados em requisitos numerados e matriz de rastreabilidade.
-3. Validar e aprovar ADRs da arquitetura proposta.
-4. Construir solução mínima compilável e pipeline, sem conectar a produção.
-5. Implementar schema e migrations em PostgreSQL descartável.
+1. Fechar as regras funcionais pendentes de modalidade, cartela, padrões vencedores, empate e encerramento.
+2. Aprovar a matriz de papéis e permissões, provedor OIDC, hospedagem, SLO, RTO/RPO e retenção.
+3. Concluir threat model e matriz de rastreabilidade requisito → teste → evidência.
+4. Aprovar formalmente os ADRs e fechar Fase 01.
+5. Somente então iniciar Fase 02: solução mínima compilável e pipeline, sem conectar a produção.
+6. Implementar schema e migrations em PostgreSQL descartável após revisão.
