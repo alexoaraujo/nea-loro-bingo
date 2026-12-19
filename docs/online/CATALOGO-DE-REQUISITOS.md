@@ -142,21 +142,26 @@ Metas de usuários simultâneos, p95, disponibilidade, RTO/RPO e retenção não
 - Microserviços distribuídos sem necessidade operacional comprovada.
 - Aplicativos nativos separados antes de validar a PWA.
 
-## 6. Decisões aprovadas para o MVP
+## 6. Decisões adotadas para o MVP
 
 - LOTO de 90 bolas, universo de 1 a 90, sem repetição na rodada.
-- Cartela com 15 posições em três grupos de cinco.
-- A aprovação não define distribuição por posição, geometria visual, células livres ou padrões vencedores.
+- Cartela canônica tradicional 3x9, com 15 números, três linhas e cinco números por linha.
+- Cada coluna respeita sua faixa numérica de dezenas; os números crescem de cima para baixo na mesma coluna.
+- A visão 3x5 é uma apresentação compacta dos mesmos 15 números, não uma cartela diferente. As duas apresentações são suportadas pelo cliente.
+- Premiação tradicional em sequência: UMA_LINHA, DUAS_LINHAS e CARTELA_CHEIA.
+- A apuração é executada no servidor na mesma transação da bola; todos os cartões vencedores no mesmo corte são persistidos.
+- Marcação oficial é derivada das bolas persistidas. Solicitação manual é auditada e aceita somente quando o número pertence à cartela e já foi sorteado.
+- O padrão de quatro marcas não é considerado vitória.
 
-## 7. Bloqueios de aceite
+## 7. Bloqueios de aceite remanescentes
 
-1. Distribuição numérica e invariantes de geração de cartelas.
-2. Geometria visual e ordem de leitura.
-3. Máscaras e regras de Linha/Bingo ou novos padrões.
-4. Coexistência, progressão e precedência dos padrões.
-5. Empate, reivindicações simultâneas e janela de validação.
-6. Encerramento quando as 90 bolas terminarem sem vencedor.
-7. Papéis, provedor OIDC, hospedagem, SLO, RTO/RPO e retenção.
+1. Homologação visual da matriz 3x9 e sua projeção 3x5 em dispositivos reais; equivalência visual com o legado não certificada.
+2. Política de encerramento automático após CARTELA_CHEIA e tratamento de rodada sem vencedor após 90 bolas.
+3. Teste de concorrência distribuída e reconciliação após falha durante publicação SignalR.
+4. Reivindicação manual de ganhador, relatório de solicitações de marcação rejeitadas e fluxo de contestação.
+5. OIDC real, claims/roles do tenant, testes HTTP 401/403 e testes E2E de navegador.
+6. Aplicação das migrations 001–009 e criação dos papéis separados no Neon de homologação, ainda não executadas.
+7. Hospedagem, SLO, RTO/RPO, backup/restauração e retenção aprovados.
 8. Revisão do modelo de ameaças e rastreabilidade requisito → módulo → teste → evidência.
 
-**Situação geral: PARCIAL.** Regras críticas não podem ser inventadas pela equipe técnica.
+**Situação geral: PARCIAL.** As regras de cartela e premiação adotadas estão implementadas; homologação operacional e itens restantes continuam pendentes.
