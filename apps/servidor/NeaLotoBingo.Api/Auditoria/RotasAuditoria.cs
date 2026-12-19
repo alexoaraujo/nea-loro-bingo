@@ -32,6 +32,33 @@ public static class RotasAuditoria
         .WithTags("Auditoria")
         .WithSummary("Auditor consulta solicitações aceitas/rejeitadas sem expor chaves de idempotência.");
 
+
+        rotas.MapGet("/api/v1/auditoria/rodadas/{rodadaId:guid}/reivindicacoes", async (
+            Guid rodadaId,
+            int? limite,
+            RepositorioReivindicacoesGanhadorPostgreSQL repositorio,
+            CancellationToken cancelamento) =>
+        {
+            try
+            {
+                var registros = await repositorio.ListarAuditoriaAsync(
+                    rodadaId, limite ?? 200, cancelamento);
+                return Results.Ok(new {
+                    rodadaId,
+                    quantidade = registros.Count,
+                    registros
+                });
+            }
+            catch (ArgumentException erro)
+            {
+                return Results.BadRequest(new { mensagem = erro.Message });
+            }
+        })
+        .RequireAuthorization("Auditor")
+        .WithName("ListarAuditoriaReivindicacoes")
+        .WithTags("Auditoria")
+        .WithSummary("Auditor consulta reivindicações confirmadas/rejeitadas sem expor chaves de idempotência.");
+
         return rotas;
     }
 }
