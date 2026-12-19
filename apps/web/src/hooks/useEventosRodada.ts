@@ -84,7 +84,7 @@ export function useEventosRodada(token: string | undefined, rodadaId: string) {
       try {
         await novaConexao.start();
         if (!ativo) return;
-        setConectado(novaConexao.state === HubConnectionState.Connected);
+        setConectado(true);
         setErro(null);
         await recuperar();
       } catch (falha: unknown) {
