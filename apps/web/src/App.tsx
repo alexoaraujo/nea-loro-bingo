@@ -4,6 +4,7 @@ import { WebStorageStateStore } from "oidc-client-ts";
 import { obterCartelas, obterIdentidade, obterPerfil, obterPremiacoes, salvarPerfil, solicitarMarcacaoManual } from "./api/cliente";
 import { PainelOperador } from "./PainelOperador";
 import { PainelSalasJogador } from "./PainelSalasJogador";
+import { PainelPublico } from "./PainelPublico";
 import { useEventosRodada } from "./hooks/useEventosRodada";
 import type { CartelaApi, EtapaPremiacao, IdentidadeApi, PerfilJogador } from "./modelos";
 import { obterChavePosicao, obterLinhasCompactas } from "./utilitarios/cartela";
@@ -21,6 +22,9 @@ const nomesEtapas: Record<string, string> = {
 };
 
 export default function Aplicacao() {
+  const rodadaPublica = new URLSearchParams(window.location.search).get("publica");
+  if (rodadaPublica) return <PainelPublico rodadaId={rodadaPublica} />;
+
   if (!autoridade || !clienteOidc || !audienciaOidc) {
     return (
       <main className="pagina-central">
