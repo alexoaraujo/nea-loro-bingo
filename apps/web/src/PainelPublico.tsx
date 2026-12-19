@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { obterPainelPublico } from "./api/cliente";
+import type { PainelPublicoApi } from "./modelos";
+
+const nomesEtapas: Record<string, string> = {
+  UMA_LINHA: "Uma linha",
+  DUAS_LINHAS: "Duas linhas",
+  CARTELA_CHEIA: "Cartela cheia"
+};
+
+export function PainelPublico({ rodadaId }: { rodadaId: string }) {
+  const [painel, setPainel] = useState<PainelPublicoApi | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null);
+
+  const carregar = useCallback(async () => {
+    try {
+      const resultado = await obterPainelPublico(rodadaId);
+      setPainel(resultado);
+      setAtualizadoEm(new Date());
+      setErro(null);
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : "Não foi possível atualizar o painel.");
+    }
+  }, [rodadaId]);
+
+  useEffect(() => {
+    void carregar();
+    const intervalo = window.setInterval(() => void carregar(), 3000);
+    return () => window.clearInterval(intervalo);
+  }, [carregar]);
+
+  const sorteadas = useMemo(
+    () => new Set(painel?.bolas.map((bola) => bola.numero) ?? []),
+    [painel]
+  );
+  const ultima = painel?.bolas.at(-1);
+
+  if (!painel && erro) {
+    return (
+      <main className="painel-publico pagina-central">
+        <section className="cartao">
+          <div className="marca">NEA <span>LOTO BINGO</span></div>
+          <h1>Painel público indisponível</h1>
+          <p>{erro}</p>
+          <button className="botao principal" onClick={() => void carregar()}>Tentar novamente</button>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="painel-publico">
+      <header className="publico-cabecalho">
+        <div>
+          <div className="marca">NEA <span>LOTO BINGO</span></div>
+          <p>{painel?.nomeSala ?? "Painel de sorteio"} · LOTO 90</p>
+        </div>
+        <div className="publico-estado">
+          <span className="ponto online" />
+          <strong>{painel?.estadoRodada ?? "CONECTANDO"}</strong>
+          <small>{atualizadoEm ? `Atualizado às ${atualizadoEm.toLocaleTimeString("pt-BR")}` : "Aguardando dados…"}</small>
+        </div>
+      </header>
+
+      {erro && <div className="mensagem aviso">{erro} · tentando novamente automaticamente.</div>}
+
+      <section className="publico-destaque">
+        <div className="publico-ultima">
+          <span>ÚLTIMA BOLA</span>
+          <strong>{ultima?.numero ?? "—"}</strong>
+          <small>{ultima ? `Bola ${ultima.sequencia} de 90` : "Aguardando início do sorteio"}</small>
+        </div>
+        <div className="publico-contagem">
+          <span>BOLAS SORTEADAS</span>
+          <strong>{painel?.bolas.length ?? 0}<small> / 90</small></strong>
+          <div className="barra-progresso">
+            <span style={{ width: `${((painel?.bolas.length ?? 0) / 90) * 100}%` }} />
+          </div>
+        </div>
+      </section>
+
+      <div className="publico-conteudo">
+        <section className="publico-grade cartao">
+          <div className="titulo-secao">
+            <div>
+              <span className="rotulo">HISTÓRICO DO SORTEIO</span>
+              <h2>Bolas de 1 a 90</h2>
+            </div>
+          </div>
+          <div className="grade-90">
+            {Array.from({ length: 90 }, (_, indice) => indice + 1).map((numero) => (
+              <span key={numero} className={sorteadas.has(numero) ? "numero-sorteado" : ""}>{numero}</span>
+            ))}
+          </div>
+          <div className="historico-bolas">
+            {(painel?.bolas ?? []).slice().reverse().map((bola) => (
+              <span className="bola-historico" key={bola.sequencia}>{bola.numero}</span>
+            ))}
+          </div>
+        </section>
+
+        <section className="publico-etapas cartao">
+          <div className="titulo-secao">
+            <div>
+              <span className="rotulo">PREMIAÇÃO TRADICIONAL</span>
+              <h2>Ganhadores</h2>
+            </div>
+          </div>
+          {(painel?.etapas ?? []).map((etapa) => (
+            <article className="etapa-publica" key={etapa.codigo}>
+              <div className="etapa-cabecalho">
+                <div>
+                  <span className="rotulo">ETAPA {etapa.ordem}</span>
+                  <h3>{nomesEtapas[etapa.codigo] ?? etapa.codigo}</h3>
+                </div>
+                <span className={etapa.estado === "ENCERRADA" ? "estado encerrada" : "estado aberta"}>
+                  {etapa.estado === "ENCERRADA" ? "Concluída" : "Em andamento"}
+                </span>
+              </div>
+              {etapa.ganhadores.length > 0 ? (
+                <ul className="ganhadores">
+                  {etapa.ganhadores.map((ganhador, indice) => (
+                    <li key={`${ganhador.nomeExibicao}-${ganhador.sequenciaBola}-${indice}`}>
+                      <span>{ganhador.nomeExibicao}</span>
+                      <small>Validação na bola {ganhador.sequenciaBola}</small>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="texto-suave">Aguardando ganhador.</p>}
+            </article>
+          ))}
+        </section>
+      </div>
+      <footer>NEA Loto Bingo Online · Painel público somente leitura</footer>
+    </main>
+  );
+}
