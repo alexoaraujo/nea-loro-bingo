@@ -629,3 +629,13 @@ O teste de integração comprovou dois jogadores com cartelas equivalentes vence
 Falhas preservadas: run 121 detectou constraint composta não idempotente; runs 122–128 identificaram a correção incompleta do bloco DO na migration 007 (erro SQL perto de `$`). O bloco foi substituído por índice único `IF NOT EXISTS`; run 129 confirmou o funcionamento.
 
 Pendências: validar sequência das três etapas em integração (uma linha, duas linhas e cartela cheia), endpoint de consulta das premiações no CI do commit final, tela de painel público, regras de encerramento/pausa, e testes HTTP 401/403. **PRODUCTION: HOLD.**
+
+
+### Consulta de resultados e nomes públicos — CI
+
+- Run **50539322595** (run 133), commit testado `5d3ea96231554de61bd3d6cd0ae48d0545e8d0e7`: **SUCCESS**.
+- Integração PostgreSQL: **19/19 aprovados**; domínio: **25/25 aprovados**; total **44/44**.
+- Build da persistência, API e testes: sucesso.
+- A consulta de etapas/ganhadores retornou os dois cartões vencedores com seus nomes públicos, sem expor o claim `sub`; a consulta é restrita a jogador participante ativo.
+
+A sequência completa das três etapas tradicionais (uma linha, duas linhas e cartela cheia) foi adicionada como teste de integração subsequente e aguarda nova execução CI.
