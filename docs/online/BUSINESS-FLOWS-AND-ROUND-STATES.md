@@ -59,7 +59,7 @@ Não permitir alterar a versão de regras de uma rodada já aberta. Uma correç�
 6. O cliente recebe a cartela por API/SignalR.
 7. Após abertura da rodada, cartela e números ficam imutáveis, salvo correção administrativa auditada e política formal.
 
-**Evidência legada:** a TypeLib de `ctrlCartela15.ocx` declara método `NumerosCartela` que recebe SAFEARRAY(BSTR) unidimensional com 15 posições, uma máscara Integer e texto opcional. Isso é um contrato do controle, não especificação completa de geometria, faixas ou geração. A tela legada `frmSorteioRandomico` usa esse ActiveX como área de cartela.
+**Evidência legada:** a TypeLib de `ctrlCartela15.ocx` declara método `NumerosCartela` que recebe SAFEARRAY(BSTR) unidimensional com 15 posições, uma máscara Integer e texto opcional. A máscara é processada em três grupos de cinco; a reconstrução visual representa três fileiras de cinco. Isso não especifica faixas, distribuição, geração ou padrão vencedor. A equivalência dinâmica da geometria ainda não foi certificada. A tela legada `frmSorteioRandomico` usa esse ActiveX como área de cartela.
 
 **Pendente:** confirmar se o novo produto terá cartela 15 números, qual layout, se há células livres, faixas por posição, limites por jogador e duplicidade permitida entre cartelas distintas.
 
