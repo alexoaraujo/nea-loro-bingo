@@ -1,0 +1,186 @@
+using System.Text.Json;
+using NeaLotoBingo.Dominio.Rodadas;
+using Npgsql;
+using NpgsqlTypes;
+
+namespace NeaLotoBingo.Persistencia.PostgreSQL;
+
+/// <summary>
+/// Persiste a máquina de estados com bloqueio por rodada e trilha append-only.
+/// Todas as transições e a mensagem Outbox são confirmadas na mesma transação.
+/// </summary>
+public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
+{
+    private readonly NpgsqlDataSource _fonteDados =
+        fonteDados ?? throw new ArgumentNullException(nameof(fonteDados));
+
+    public async Task<Guid> CriarAsync(
+        string atorReferencia,
+        DateTimeOffset agoraUtc,
+        CancellationToken cancellationToken)
+    {
+        ValidarAtor(atorReferencia);
+        var rodadaId = Guid.NewGuid();
+        var eventoId = Guid.NewGuid();
+        const string estado = "RASCUNHO";
+        const string motivo = "Criação da rodada.";
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var transacao = await conexao.BeginTransactionAsync(cancellationToken);
+
+        await using (var comando = new NpgsqlCommand("""
+            INSERT INTO rodadas (id, estado, criada_em_utc, atualizada_em_utc)
+            VALUES (@id, @estado, @agora, @agora)
+            """, conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("id", rodadaId);
+            comando.Parameters.AddWithValue("estado", estado);
+            comando.Parameters.AddWithValue("agora", agoraUtc);
+            await comando.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await InserirEventoEAOutboxAsync(
+            conexao, transacao, eventoId, rodadaId, 1, "RODADA_CRIADA",
+            null, estado, motivo, atorReferencia, agoraUtc, cancellationToken);
+
+        await transacao.CommitAsync(cancellationToken);
+        return rodadaId;
+    }
+
+    public async Task<TransicaoRodada> TransicionarAsync(
+        Guid rodadaId,
+        EstadoRodada proximoEstado,
+        string motivo,
+        string atorReferencia,
+        bool cancelamentoAutorizado,
+        DateTimeOffset agoraUtc,
+        CancellationToken cancellationToken)
+    {
+        if (rodadaId == Guid.Empty)
+            throw new ArgumentException("O identificador da rodada é obrigatório.", nameof(rodadaId));
+        ValidarAtor(atorReferencia);
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var transacao = await conexao.BeginTransactionAsync(cancellationToken);
+
+        string estadoPersistido;
+        await using (var comando = new NpgsqlCommand(
+            "SELECT estado FROM rodadas WHERE id = @id FOR UPDATE", conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("id", rodadaId);
+            var resultado = await comando.ExecuteScalarAsync(cancellationToken);
+            estadoPersistido = resultado as string
+                ?? throw new KeyNotFoundException("Rodada não encontrada.");
+        }
+
+        if (!Enum.TryParse<EstadoRodada>(estadoPersistido, true, out var estadoAtual))
+            throw new InvalidOperationException("A rodada contém um estado persistido desconhecido.");
+
+        var transicao = MaquinaEstadosRodada.Transitar(
+            rodadaId, estadoAtual, proximoEstado, motivo,
+            cancelamentoAutorizado, agoraUtc);
+
+        await using (var comando = new NpgsqlCommand("""
+            UPDATE rodadas
+            SET estado = @novo_estado, atualizada_em_utc = @agora
+            WHERE id = @id
+            """, conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("novo_estado", NomeBanco(transicao.EstadoNovo));
+            comando.Parameters.AddWithValue("agora", agoraUtc);
+            comando.Parameters.AddWithValue("id", rodadaId);
+            await comando.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        int sequencia;
+        await using (var comando = new NpgsqlCommand(
+            "SELECT COALESCE(MAX(sequencia), 0) + 1 FROM eventos_rodada WHERE rodada_id = @id",
+            conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("id", rodadaId);
+            sequencia = Convert.ToInt32(await comando.ExecuteScalarAsync(cancellationToken));
+        }
+
+        await InserirEventoEAOutboxAsync(
+            conexao, transacao, Guid.NewGuid(), rodadaId, sequencia,
+            "ESTADO_RODADA_ALTERADO", NomeBanco(transicao.EstadoAnterior),
+            NomeBanco(transicao.EstadoNovo), transicao.Motivo,
+            atorReferencia, agoraUtc, cancellationToken);
+
+        await transacao.CommitAsync(cancellationToken);
+        return transicao;
+    }
+
+    private static async Task InserirEventoEAOutboxAsync(
+        NpgsqlConnection conexao,
+        NpgsqlTransaction transacao,
+        Guid eventoId,
+        Guid rodadaId,
+        int sequencia,
+        string tipoEvento,
+        string? estadoAnterior,
+        string estadoNovo,
+        string motivo,
+        string atorReferencia,
+        DateTimeOffset ocorridoEmUtc,
+        CancellationToken cancellationToken)
+    {
+        await using (var comando = new NpgsqlCommand("""
+            INSERT INTO eventos_rodada
+                (id, rodada_id, sequencia, tipo_evento, estado_anterior,
+                 estado_novo, motivo, ator_referencia, ocorrido_em_utc)
+            VALUES
+                (@id, @rodada_id, @sequencia, @tipo, @anterior,
+                 @novo, @motivo, @ator, @ocorrido)
+            """, conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("id", eventoId);
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            comando.Parameters.AddWithValue("sequencia", sequencia);
+            comando.Parameters.AddWithValue("tipo", tipoEvento);
+            comando.Parameters.AddWithValue("anterior", (object?)estadoAnterior ?? DBNull.Value);
+            comando.Parameters.AddWithValue("novo", estadoNovo);
+            comando.Parameters.AddWithValue("motivo", motivo);
+            comando.Parameters.AddWithValue("ator", atorReferencia);
+            comando.Parameters.AddWithValue("ocorrido", ocorridoEmUtc);
+            await comando.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        var conteudo = JsonSerializer.Serialize(new
+        {
+            evento_id = eventoId,
+            rodada_id = rodadaId,
+            sequencia,
+            tipo_evento = tipoEvento,
+            estado_anterior = estadoAnterior,
+            estado_novo = estadoNovo,
+            motivo,
+            ator_referencia = atorReferencia,
+            ocorrido_em_utc = ocorridoEmUtc
+        });
+
+        await using (var comando = new NpgsqlCommand("""
+            INSERT INTO outbox_mensagens
+                (id, agregado_id, tipo_evento, conteudo_json, criada_em_utc)
+            VALUES
+                (@id, @rodada_id, @tipo, @conteudo, @criada)
+            """, conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("id", Guid.NewGuid());
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            comando.Parameters.AddWithValue("tipo", tipoEvento);
+            comando.Parameters.AddWithValue("conteudo", NpgsqlDbType.Jsonb, conteudo);
+            comando.Parameters.AddWithValue("criada", ocorridoEmUtc);
+            await comando.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
+
+    private static string NomeBanco(EstadoRodada estado) =>
+        estado.ToString().ToUpperInvariant();
+
+    private static void ValidarAtor(string ator)
+    {
+        if (string.IsNullOrWhiteSpace(ator) || ator.Length > 120)
+            throw new ArgumentException("A referência do ator deve conter de 1 a 120 caracteres.", nameof(ator));
+    }
+}
