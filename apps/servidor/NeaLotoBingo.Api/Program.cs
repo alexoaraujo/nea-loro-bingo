@@ -9,6 +9,7 @@ using NeaLotoBingo.Api.Servicos;
 using NeaLotoBingo.Api.Cartelas;
 using NeaLotoBingo.Api.Jogadores;
 using NeaLotoBingo.Api.Apuracao;
+using NeaLotoBingo.Api.Auditoria;
 using NeaLotoBingo.Api.Salas;
 using NeaLotoBingo.Api.PainelPublico;
 using NeaLotoBingo.Api.Sorteio;
@@ -180,6 +181,7 @@ aplicacao.MapHub<HubBingo>("/hubs/bingo")
 aplicacao.MapRotasCartelas();
 aplicacao.MapRotasMarcacoesManuais();
 aplicacao.MapRotasPainelPublico();
+aplicacao.MapRotasAuditoria();
 aplicacao.MapRotasJogadores();
 aplicacao.MapRotasApuracao();
 aplicacao.MapRotasSalas();
