@@ -6,5 +6,8 @@
   "display": "standalone",
   "background_color": "#f3f6fa",
   "theme_color": "#102b45",
-  "description": "Bingo online de 90 bolas."
+  "description": "Bingo online de 90 bolas.",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
 }
