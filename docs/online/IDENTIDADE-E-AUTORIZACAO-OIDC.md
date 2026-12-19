@@ -38,11 +38,18 @@ A política global de fallback exige usuário autenticado. Rotas públicas devem
 - `GET /api/v1/saude`: público; verifica processo HTTP.
 - `GET /api/v1/prontidao`: público; verifica conectividade PostgreSQL.
 - `GET /api/v1/identidade`: autenticado; retorna identificador `sub`, nome e papéis do token.
-- `/hubs/bingo`: SignalR autenticado; conexões são associadas ao grupo privado `usuario:{sub}`.
+- `POST /api/v1/rodadas/{rodadaId}/participantes`: somente administrador/operador; associa o `sub` informado a uma rodada existente e registra quem fez a associação.
+- `/hubs/bingo`: SignalR autenticado; o identificador SignalR do cliente é derivado exclusivamente do claim OIDC `sub`.
+
+## Autorização de destinatários SignalR
+
+A migration `005_participantes_rodada.sql` cria `participantes_rodada`, com chave composta rodada/usuário e trilha de associação e revogação. O repositório oferece associação idempotente, revogação e consulta de participantes ativos.
+
+O publicador da Outbox consulta a lista de participantes ativos no PostgreSQL para cada mensagem e envia por `Clients.Users`. Não usa grupo público por rodada nem aceita que o cliente escolha a própria audiência. A consulta de destinatários é refeita a cada evento; uma revogação impede entregas consultadas depois da revogação. Uma mensagem já em trânsito no instante da revogação pode completar sua entrega.
+
+Quando não há participantes ativos, a mensagem permanece pendente e é tentada novamente, em vez de ser descartada. O publicador utiliza reserva concorrente, registro de falhas e backoff exponencial limitado. A entrega é pelo menos uma vez: clientes devem deduplicar usando o identificador de evento contido no payload e reconciliar lacunas por sequência.
 
 Para clientes WebSocket que não conseguem enviar cabeçalho de autorização durante o handshake, o middleware aceita `access_token` na query string somente no caminho do Hub. Exigir HTTPS/WSS, redigir query strings dos logs e nunca registrar tokens. Não enviar tokens a outros caminhos.
-
-O Hub não expõe métodos de entrada em salas ou rodadas nesta etapa. A associação a grupos de rodada depende de autorização de propriedade no servidor e será implementada antes de publicar eventos privados de jogo.
 
 ## Contrato do provedor
 
@@ -54,8 +61,9 @@ O cadastro e a atribuição de papéis devem ser feitos no provedor OIDC ou por 
 
 - A configuração real do tenant/provedor e a emissão de tokens de teste ainda não foram ligadas ao ambiente de homologação.
 - Os nomes e a origem exata dos claims de papéis precisam ser confirmados no token real do tenant antes de liberar operações.
-- Ainda faltam testes automatizados de 401, 403, emissor/audiência incorretos, token expirado, assinatura inválida e papéis.
-- A autorização por propriedade (jogador só acessa suas próprias cartelas) será aplicada nos serviços/consultas, além da política por papel.
-- O Hub está autenticado, mas não publica eventos de jogo nem permite ingresso em salas/rodadas até a autorização de associação estar pronta.
+- Ainda faltam testes automatizados de 401/403, emissor/audiência incorretos, token expirado, assinatura inválida, Hub e handshake.
+- A autorização por propriedade de cartela ainda será aplicada nos serviços/consultas.
+- A migration 005 ainda não foi aplicada ao Neon; o CI utiliza PostgreSQL descartável.
+- O publicador SignalR e a consulta dinâmica de destinatários foram implementados; CI da versão final e testes de transporte/reconexão ainda precisam ser concluídos.
 
-**Estado: implementação inicial; homologação de identidade e transporte pendente. Produção: HOLD.**
+**Estado: implementação inicial; homologação de identidade, banco e transporte pendente. Produção: HOLD.**
