@@ -112,3 +112,15 @@ export interface PainelPublicoApi {
     ganhadores: { nomeExibicao: string; sequenciaBola: number; validadoEmUtc: string }[];
   }[];
 }
+
+export interface MarcacaoManualAuditoriaApi {
+  id: string;
+  cartelaId: string;
+  usuarioSub: string;
+  numero: number;
+  resultado: "ACEITA" | "REJEITADA";
+  motivo: string;
+  bolaId: string | null;
+  sequenciaBola: number | null;
+  criadaEmUtc: string;
+}
