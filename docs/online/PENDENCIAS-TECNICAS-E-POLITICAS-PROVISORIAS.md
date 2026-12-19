@@ -910,3 +910,26 @@ Pendências: endpoint/painel de auditoria das reivindicações, teste HTTP de au
 - Runs **50542522189** (206), **50542570264** (207), **50542582353** (208) e **50542601876** (209): **FAIL**, mesma falha de compilação no teste novo, não no motor de apuração. O teste acessava Matriz3x9 pela projeção Cartela15 e comparava int com short nullable.
 - Correção aplicada: acessar `CartelaDistribuida.Matriz.Matriz3x9` e comparar com `short?`.
 - Reexecução CI pendente; não considerar reivindicação manual aprovada até o resultado verde.
+
+
+### Revalidação da reivindicação manual — run 210
+
+- Run **50542673872** (run 210): **SUCCESS**.
+- Integração PostgreSQL: **31/31 aprovados**.
+- Domínio: **25/25 aprovados**.
+- Total: **56/56 aprovados**.
+
+O teste confirma que uma cartela só pode reivindicar etapa que já esteja registrada como vencedora pelo motor, rejeita etapa ainda aberta, mantém idempotência e impede outro usuário de reivindicar cartela alheia. A falha de compilação dos runs 206–209 foi corrigida e o run 210 ficou verde.
+
+## 32. Encerramento automático após cartela cheia
+
+O repositório de sorteio agora consulta a etapa CARTELA_CHEIA após a apuração da bola. Quando ela é encerrada, na mesma transação grava os eventos RODADA_FINALIZANDO e RODADA_CONCLUIDA, atualiza o estado final e registra a mensagem na Outbox. Não é possível persistir outra bola depois da conclusão.
+
+### CI do encerramento automático — run 212
+
+- Run **50542802772** (run 212): **SUCCESS**.
+- Integração PostgreSQL: **32/32 aprovados**.
+- Domínio: **25/25 aprovados**.
+- Total: **57/57 aprovados**.
+
+O teste distribui uma cartela, sorteia seus 15 números e confirma um ganhador de cartela cheia, eventos de finalização/conclusão, estado CONCLUIDA e rejeição de nova bola.
