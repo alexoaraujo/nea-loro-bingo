@@ -1,12 +1,20 @@
 namespace NeaLotoBingo.Dominio.Sorteio;
 
 /// <summary>
-/// Porta de persistência. A implementação PostgreSQL deve executar leitura do estado,
-/// validação de unicidade e inserção do evento na mesma transação/lock da rodada.
+/// Porta atômica de persistência. A implementação PostgreSQL deve serializar por rodada,
+/// validar o estado e a unicidade, resolver idempotência e inserir o evento na mesma transação.
 /// </summary>
 public interface IRepositorioSorteio
 {
-    Task<int> ObterQuantidadeBolasAsync(Guid rodadaId, CancellationToken cancellationToken);
-    Task<bool> NumeroJaSorteadoAsync(Guid rodadaId, int numero, CancellationToken cancellationToken);
-    Task PersistirBolaAsync(EventoBolaSorteada evento, string chaveIdempotencia, CancellationToken cancellationToken);
+    /// <summary>
+    /// Reserva e persiste a próxima bola. Deve bloquear/serializar a rodada, retornar o evento
+    /// previamente persistido quando a chave idempotente já tiver sido processada e rejeitar
+    /// rodadas encerradas ou com 90 bolas. A constraint UNIQUE(rodada_id, numero) é obrigatória.
+    /// </summary>
+    Task<EventoBolaSorteada> PersistirProximaBolaAsync(
+        Guid rodadaId,
+        int numeroCandidato,
+        string chaveIdempotencia,
+        DateTimeOffset ocorridoEmUtc,
+        CancellationToken cancellationToken);
 }
