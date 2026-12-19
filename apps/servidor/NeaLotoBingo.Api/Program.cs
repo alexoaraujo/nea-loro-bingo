@@ -80,6 +80,7 @@ construtor.Services.AddAuthorization(opcoes =>
 });
 
 construtor.Services.AddSignalR();
+construtor.Services.AddSingleton<IUserIdProvider, IdentificadorSignalRPorSub>();
 
 var aplicacao = construtor.Build();
 
