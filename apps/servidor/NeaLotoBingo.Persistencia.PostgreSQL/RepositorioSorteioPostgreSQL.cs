@@ -139,6 +139,8 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
             {
                 evento_id = eventoId,
                 rodada_id = rodadaId,
+                sequencia_evento = sequenciaEvento,
+                sequencia_bola = sequencia,
                 sequencia,
                 numero,
                 ocorrido_em_utc = ocorridoEmUtc
