@@ -1,0 +1,111 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.SignalR;
+using NeaLotoBingo.Api.TempoReal;
+using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
+using Npgsql;
+
+namespace NeaLotoBingo.Api.Servicos;
+
+/// <summary>
+/// Publica eventos da Outbox para o grupo SignalR da rodada.
+/// Entrega pelo menos uma vez: o cliente deve deduplicar pelo identificador do evento.
+/// </summary>
+public sealed class PublicadorOutboxSignalR(
+    NpgsqlDataSource fonteDados,
+    IHubContext<HubBingo> hub,
+    ILogger<PublicadorOutboxSignalR> logger) : BackgroundService
+{
+    private readonly RepositorioOutboxPostgreSQL _repositorio = new(fonteDados);
+    private readonly string _identificadorPublicador =
+        $"nea-api-{Environment.MachineName}-{Guid.NewGuid():N}";
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                var lote = await _repositorio.ReservarLoteAsync(
+                    _identificadorPublicador,
+                    limite: 50,
+                    duracaoReserva: TimeSpan.FromSeconds(45),
+                    DateTimeOffset.UtcNow,
+                    stoppingToken);
+
+                if (lote.Count == 0)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
+                    continue;
+                }
+
+                foreach (var mensagem in lote)
+                {
+                    stoppingToken.ThrowIfCancellationRequested();
+                    await PublicarAsync(mensagem, stoppingToken);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception erro)
+            {
+                logger.LogError(erro, "Falha no ciclo de publicação da Outbox.");
+                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+            }
+        }
+    }
+
+    private async Task PublicarAsync(OutboxMensagem mensagem, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var documento = JsonDocument.Parse(mensagem.ConteudoJson);
+            var conteudo = documento.RootElement.Clone();
+
+            await hub.Clients.Group($"rodada:{mensagem.AgregadoId:D}")
+                .SendAsync("EventoRodada", new
+                {
+                    eventoId = mensagem.Id,
+                    rodadaId = mensagem.AgregadoId,
+                    tipoEvento = mensagem.TipoEvento,
+                    criadoEmUtc = mensagem.CriadaEmUtc,
+                    conteudo
+                }, cancellationToken);
+
+            var confirmado = await _repositorio.MarcarPublicadaAsync(
+                mensagem.Id, _identificadorPublicador,
+                DateTimeOffset.UtcNow, cancellationToken);
+
+            if (!confirmado)
+            {
+                logger.LogWarning(
+                    "A mensagem {MensagemId} foi enviada, mas a reserva não pôde ser confirmada. Pode ocorrer duplicidade.",
+                    mensagem.Id);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception erro)
+        {
+            logger.LogError(erro, "Falha ao publicar mensagem {MensagemId}.", mensagem.Id);
+            try
+            {
+                await _repositorio.RegistrarFalhaAsync(
+                    mensagem.Id, _identificadorPublicador,
+                    erro.Message, cancellationToken);
+            }
+            catch (Exception falhaRegistro)
+            {
+                logger.LogError(falhaRegistro,
+                    "Não foi possível registrar a falha da mensagem {MensagemId}. A reserva expirará automaticamente.",
+                    mensagem.Id);
+            }
+
+            var segundos = Math.Min(60, Math.Pow(2, Math.Min(mensagem.Tentativas, 6)));
+            await Task.Delay(TimeSpan.FromSeconds(segundos), cancellationToken);
+        }
+    }
+}
