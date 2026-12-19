@@ -23,7 +23,7 @@ A API valida tokens JWT por OIDC com validação de emissor, audiência, assinat
 - `GET /api/v1/identidade`: retorna identidade autenticada e papéis do token.
 - `/hubs/bingo`: Hub SignalR autenticado; o identificador SignalR deriva do claim OIDC `sub`.
 - `POST /api/v1/rodadas/{rodadaId}/participantes`: administrador/operador associa um jogador à rodada.
-- `POST /api/v1/rodadas/{rodadaId}/participantes/revogacoes`: administrador/operador revoga a participação.\n- `POST /api/v1/rodadas/{rodadaId}/cartelas`: operador distribui cartela gerada no servidor para participante ativo, antes da abertura.\n- `GET /api/v1/rodadas/{rodadaId}/minhas-cartelas`: jogador consulta somente suas próprias cartelas.
+- `POST /api/v1/rodadas/{rodadaId}/participantes/revogacoes`: administrador/operador revoga a participação.\n- `POST /api/v1/rodadas/{rodadaId}/cartelas`: operador distribui cartela gerada no servidor para participante ativo, antes da abertura.\n- `GET /api/v1/rodadas/{rodadaId}/minhas-cartelas`: jogador consulta somente suas próprias cartelas.\n- `PUT /api/v1/jogadores/meu-perfil`: cria/atualiza o nome público do jogador autenticado.\n- `GET /api/v1/jogadores/meu-perfil`: consulta o próprio perfil pelo claim `sub`.
 - `GET /api/v1/rodadas/{rodadaId}/eventos?aposSequencia=0&limite=100`: recupera a trilha persistida após a sequência informada; respeita participação e papéis privilegiados.
 
 A trilha `eventos_rodada` registra em sequência única transições e bolas sorteadas. O endpoint de recuperação permite buscar eventos perdidos por cursor após reconexão. O publicador da Outbox consulta participantes ativos no PostgreSQL e entrega eventos com `Clients.Users`, sem grupo público de rodada. A revogação impede novas entregas consultadas após sua gravação; uma mensagem já em trânsito pode completar. Quando não há participantes, a mensagem permanece pendente e é tentada novamente. A entrega é pelo menos uma vez; clientes devem deduplicar pelo identificador do evento e reconciliar sequências. O tenant OIDC real e os testes com tokens reais ainda permanecem pendentes. Consulte [Identidade, autorização e comunicação em tempo real](../../docs/online/IDENTIDADE-E-AUTORIZACAO-OIDC.md).
@@ -56,7 +56,7 @@ O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes 
 - O publicador SignalR e backoff limitado estão implementados; dead-letter, métricas, alertas e testes de transporte/reconexão ainda faltam.
 - Testes automatizados específicos de 401/403, claims, Hub e reconexão ainda faltam.
 - Não foi executada migração no banco Neon novo.
-- A cartela gerada por seleção de 15 números é política provisória, sem equivalência certificada ao legado.\n- A distribuição/consulta de cartelas está implementada inicialmente; perfil de jogador, marcação automática, reivindicação manual e apuração ainda faltam.\n- A tabela `jogadores` ainda não possui fluxo de cadastro/edição de perfil.
+- A cartela gerada por seleção de 15 números é política provisória, sem equivalência certificada ao legado.\n- A distribuição/consulta de cartelas está implementada inicialmente; perfil de jogador, marcação automática, reivindicação manual e apuração ainda faltam.\n- Perfil de jogador e persistência de nome público foram adicionados; homologação HTTP e regras de moderação do nome permanecem pendentes.
 - Os padrões de vitória continuam configuráveis e aguardam homologação funcional.
 
 **PRODUCTION: HOLD.** A aprovação do CI não certifica integração com Neon, segurança ponta a ponta, operação ou homologação.
