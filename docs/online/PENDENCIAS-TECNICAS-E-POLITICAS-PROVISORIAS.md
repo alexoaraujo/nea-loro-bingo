@@ -907,6 +907,6 @@ Pendências: endpoint/painel de auditoria das reivindicações, teste HTTP de au
 
 ### Registro de falha — teste de reivindicação manual
 
-- Run **50542522189** (run 206): **FAIL**, falha de compilação no teste novo, não no motor de apuração. O teste acessava Matriz3x9 pela projeção Cartela15 e comparava int com short nullable.
+- Runs **50542522189** (206), **50542570264** (207), **50542582353** (208) e **50542601876** (209): **FAIL**, mesma falha de compilação no teste novo, não no motor de apuração. O teste acessava Matriz3x9 pela projeção Cartela15 e comparava int com short nullable.
 - Correção aplicada: acessar `CartelaDistribuida.Matriz.Matriz3x9` e comparar com `short?`.
 - Reexecução CI pendente; não considerar reivindicação manual aprovada até o resultado verde.
