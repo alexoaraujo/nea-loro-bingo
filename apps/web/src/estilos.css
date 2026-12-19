@@ -189,3 +189,31 @@ footer { padding: 28px 8px 10px; text-align: center; color: var(--texto-suave); 
   .matriz-3x9 { gap: 3px; }
   .matriz-3x9 .celula { border-radius: 4px; }
 }
+
+
+/* Painel de operação */
+.painel-operador { margin-bottom: 18px; }
+.form-sala { padding: 18px; margin-bottom: 18px; border: 1px solid var(--borda); border-radius: 13px; background: #fbfcfe; }
+.form-sala h3 { margin: 0 0 14px; color: var(--azul); }
+.grade-form-sala { display: grid; grid-template-columns: 2fr 2fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.grade-form-sala label { display: grid; gap: 6px; color: var(--texto-suave); font-size: .78rem; font-weight: 750; }
+select { min-width: 0; border: 1px solid var(--borda); border-radius: 9px; padding: 9px 11px; color: var(--azul); background: #fff; }
+.sala-operador { padding: 16px 0; border-top: 1px solid var(--borda); }
+.sala-cabecalho, .rodada-operador-cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.sala-cabecalho strong, .rodada-operador-cabecalho strong { display: block; color: var(--azul); }
+.sala-cabecalho small, .rodada-operador-cabecalho small { display: block; margin-top: 4px; color: var(--texto-suave); font-size: .74rem; overflow-wrap: anywhere; }
+.sala-operador > p { color: var(--texto-suave); font-size: .82rem; }
+.acoes-sala, .acoes-rodada { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.rodada-operador { padding: 13px; margin-top: 12px; border: 1px solid #e4eaf0; border-radius: 11px; background: #fff; }
+.rodada-operador-cabecalho { align-items: flex-start; }
+.form-associar { display: flex; gap: 8px; margin-top: 10px; }
+.form-associar input { padding: 9px 11px; font-size: .8rem; }
+.mensagem.sucesso { color: #126c4b; background: #e5f5ee; border: 1px solid #c9e9da; }
+
+@media (max-width: 760px) {
+  .grade-form-sala { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 430px) {
+  .grade-form-sala { grid-template-columns: 1fr; }
+  .form-associar { flex-direction: column; }
+}
