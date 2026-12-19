@@ -20,6 +20,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     private RepositorioOutboxPostgreSQL _outbox = null!;
     private RepositorioRodadaPostgreSQL _rodadas = null!;
     private RepositorioParticipacaoRodadaPostgreSQL _participacoes = null!;
+    private RepositorioEventosRodadaPostgreSQL _eventos = null!;
 
     public async Task InitializeAsync()
     {
@@ -28,6 +29,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _outbox = new RepositorioOutboxPostgreSQL(_fonteDados);
         _rodadas = new RepositorioRodadaPostgreSQL(_fonteDados);
         _participacoes = new RepositorioParticipacaoRodadaPostgreSQL(_fonteDados);
+        _eventos = new RepositorioEventosRodadaPostgreSQL(_fonteDados);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
@@ -190,6 +192,42 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var repetida = Assert.Single(segundaReserva);
         Assert.Equal(mensagem.Id, repetida.Id);
         Assert.Equal(2, repetida.Tentativas);
+    }
+
+    [Fact]
+    public async Task TrilhaUnificadaRecuperaTransicoesEBolasEmSequencia()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync(
+            "oidc|operador", agora, CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Configuração concluída.", "oidc|operador", false,
+            agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Rodada aberta.", "oidc|operador", false,
+            agora.AddSeconds(2), CancellationToken.None);
+
+        var bola = await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 72, Guid.NewGuid().ToString("N"),
+            agora.AddSeconds(3), CancellationToken.None);
+
+        var todos = await _eventos.ObterAposAsync(
+            rodadaId, 0, 100, CancellationToken.None);
+        Assert.Equal(4, todos.Count);
+        Assert.Equal(Enumerable.Range(1, 4), todos.Select(x => x.Sequencia));
+        var eventoBola = Assert.Single(todos.Where(x => x.TipoEvento == "BOLA_SORTEADA"));
+        Assert.Equal(bola.EventoId, eventoBola.EventoId);
+        Assert.Equal(72, eventoBola.NumeroBola);
+        Assert.Equal(1, eventoBola.SequenciaBola);
+        Assert.Equal("SORTEANDO", eventoBola.EstadoNovo);
+
+        var posteriores = await _eventos.ObterAposAsync(
+            rodadaId, 2, 2, CancellationToken.None);
+        Assert.Equal(2, posteriores.Count);
+        Assert.Equal(3, posteriores[0].Sequencia);
+        Assert.Equal(4, posteriores[1].Sequencia);
     }
 
     [Fact]
