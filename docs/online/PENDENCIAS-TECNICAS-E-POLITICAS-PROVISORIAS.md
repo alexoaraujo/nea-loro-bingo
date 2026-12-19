@@ -1105,3 +1105,30 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 - O índice oficial pt-BR foi atualizado para incluir AUD-01 e AUD-02.
 - A aplicação possui painéis de jogador, operador, auditor e público; o painel público usa consulta periódica de três segundos, sem Hub público.
 - Os testes web existentes cobrem somente três casos da projeção compacta 3x5. Testes de componente, E2E, leitores de tela e dispositivos reais continuam pendentes.
+
+
+## 13. Continuação — apuração, encerramento e apresentação do resultado
+
+### Correção transacional do encerramento sem ganhador
+- Identificada inconsistência: ao atingir 90 bolas sem cartela cheia, a rodada era concluída, mas etapas ainda abertas podiam continuar com estado `ABERTA`.
+- Corrigido em `RepositorioSorteioPostgreSQL.cs`: no motivo `LIMITE_90_BOLAS_SEM_GANHADOR`, todas as etapas abertas são encerradas na mesma transação, vinculadas à última bola persistida e à sequência final.
+- Teste de regressão ampliado em `RepositorioSorteioPostgreSQLTests.cs`: verifica as três etapas encerradas, bola/seq. 90, instante preenchido, ausência de ganhadores e rejeição da 91ª bola.
+
+### CI da correção
+- Run **243** — ID **50554897446** — SUCCESS.
+- Run **244** — ID **50554905835** — SUCCESS.
+- PostgreSQL 33/33, domínio 36/36 e API HTTP 7/7 = **76/76**.
+- A correção foi testada somente no PostgreSQL 18 efêmero do pipeline. Neon permanece sem migrations aplicadas.
+
+### Correção de apresentação
+- Criado `apps/web/src/utilitarios/etapa.ts` para classificar etapa concluída, sem ganhador, em andamento ou rodada cancelada.
+- Atualizados `App.tsx` e `PainelPublico.tsx` para não exibir “Aguardando ganhador” em etapa encerrada sem vencedor.
+- Criados cinco testes unitários em `etapa.test.ts`.
+- Workflow Web React/PWA run **64** — ID **50555007460** — estava em execução nesta atualização; aguardar resultado para declarar PASS.
+
+### Pendências remanescentes
+1. Confirmar run 64 (testes e build web).
+2. Testar a exibição sem ganhador em navegador real e nos dois painéis.
+3. Cobrir cancelamento manual e recuperação de rodada interrompida.
+4. Homologar padrões de premiação e regra de rateio/benefício simbólico.
+5. Manter OIDC real, SignalR em navegador/dispositivo, backups e homologação multiplataforma como bloqueios de produção.
