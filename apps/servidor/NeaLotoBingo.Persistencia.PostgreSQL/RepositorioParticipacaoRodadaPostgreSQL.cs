@@ -101,13 +101,14 @@ public sealed class RepositorioParticipacaoRodadaPostgreSQL(NpgsqlDataSource fon
 
             await using var contar = new NpgsqlCommand(
                 """
-                SELECT COUNT(*)
-                  FROM participantes_rodada
-                 WHERE rodada_id = @rodada
-                   AND revogado_em_utc IS NULL
-                   AND usuario_sub <> @usuario
+                SELECT COUNT(DISTINCT p.usuario_sub)
+                  FROM participantes_rodada p
+                  JOIN rodadas r ON r.id = p.rodada_id
+                 WHERE r.sala_id = @sala
+                   AND p.revogado_em_utc IS NULL
+                   AND p.usuario_sub <> @usuario
                 """, conexao, transacao);
-            contar.Parameters.AddWithValue("rodada", rodadaId);
+            contar.Parameters.AddWithValue("sala", salaId.Value);
             contar.Parameters.AddWithValue("usuario", usuarioSub);
             var participantesAtivos = Convert.ToInt32(await contar.ExecuteScalarAsync(cancellationToken));
             if (participantesAtivos >= capacidade)
