@@ -417,3 +417,17 @@ Execuções acionadas:
 Essas execuções ainda precisam terminar. Os testes de API e de transporte SignalR não foram adicionados; o teste de persistência verifica a trilha e a paginação diretamente no PostgreSQL.
 
 **Estado:** recuperação por cursor implementada; validação CI do conjunto completo pendente. Migration 005 e demais migrations ainda não foram aplicadas ao Neon. **PRODUCTION: HOLD.**
+
+
+### Atualização de validação da trilha unificada
+
+- Run **50537233500** (run 61), commit `fcaec8bae3a96fe82e5e5a8f36419aa82b7c80d0`: **SUCCESS**; compilação completa, PostgreSQL **12/12** e domínio **19/19**.
+- Run **50537245007** (run 62), commit `ef2c5eb3e7cf692506d574a8dbffc5f2e72e8039`: **SUCCESS**; repositório de consulta paginada compilado e suites existentes aprovadas.
+- Run **50537258890** (run 63), commit `cfaa4690f4ec4d58caeffcb592334def8316f656`: **SUCCESS**; endpoint REST de recuperação compilado e suites existentes aprovadas.
+- Runs **50537273580** (run 64), **50537283817** (run 65) e **50537306105** (run 66): **FAILURE** no teste preexistente `OutboxReservaMensagemEConfirmaPublicacao`. A asserção esperava que a reserva global da Outbox contivesse exatamente uma mensagem, mas a trilha ampliada passou a registrar corretamente criação/transições de outras rodadas. O erro era o isolamento da asserção do teste; não houve erro de compilação nem falha na nova consulta de eventos.
+- Correção: teste agora seleciona a mensagem pelo `AgregadoId` da rodada sob teste e confirma que essa mensagem não volta a ser reservada após a publicação. Commit corretivo: `a61fddc86a5e22efbc9c928276886d5c1fc65b43`.
+- A nova execução após a correção está pendente. Não considerar a recuperação por cursor homologada até essa execução concluir.
+
+### Ajuste operacional do publicador
+
+O lote foi reduzido para cinco mensagens e a reserva ampliada para dez minutos. Isso evita que o processamento sequencial de um lote com backoff por falha ultrapasse facilmente o prazo da reserva. O dead-letter e as métricas continuam pendentes.
