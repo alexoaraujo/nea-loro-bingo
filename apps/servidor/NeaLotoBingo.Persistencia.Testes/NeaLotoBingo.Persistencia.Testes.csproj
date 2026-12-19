@@ -18,6 +18,6 @@
     <ProjectReference Include="../NeaLotoBingo.Persistencia.PostgreSQL/NeaLotoBingo.Persistencia.PostgreSQL.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="../NeaLotoBingo.Persistencia.PostgreSQL/Migrations/001_fundacao_sorteio.sql" Link="001_fundacao_sorteio.sql" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../NeaLotoBingo.Persistencia.PostgreSQL/Migrations/*.sql" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
