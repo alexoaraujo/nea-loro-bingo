@@ -77,7 +77,7 @@ BEGIN
 
     IF EXISTS (
         SELECT coluna
-          FROM generate_series(0, 8) AS coluna
+          FROM generate_series(0, 8) AS g(coluna)
           LEFT JOIN cartela_numeros n
             ON n.cartela_id = p_cartela_id
            AND n.coluna = coluna
