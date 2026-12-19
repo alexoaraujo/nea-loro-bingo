@@ -1,4 +1,5 @@
 using NeaLotoBingo.Persistencia.PostgreSQL;
+using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 using Npgsql;
 
 namespace NeaLotoBingo.Persistencia.Testes;
@@ -15,11 +16,13 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
     private NpgsqlDataSource _fonteDados = null!;
     private RepositorioSorteioPostgreSQL _repositorio = null!;
+    private RepositorioOutboxPostgreSQL _outbox = null!;
 
     public async Task InitializeAsync()
     {
         _fonteDados = NpgsqlDataSource.Create(_connectionString);
         _repositorio = new RepositorioSorteioPostgreSQL(_fonteDados);
+        _outbox = new RepositorioOutboxPostgreSQL(_fonteDados);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
@@ -101,6 +104,50 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal(quantidade, eventos.Select(x => x.Numero).Distinct().Count());
         Assert.Equal(Enumerable.Range(1, quantidade), eventos.Select(x => x.Sequencia).Order());
         Assert.Equal(quantidade, await ContarBolasAsync(rodadaId));
+    }
+
+    [Fact]
+    public async Task OutboxReservaMensagemEConfirmaPublicacao()
+    {
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 63, Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow, CancellationToken.None);
+
+        var lote = await _outbox.ReservarLoteAsync(
+            "publicador-teste-1", 10, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
+
+        var mensagem = Assert.Single(lote);
+        Assert.Equal("BOLA_SORTEADA", mensagem.TipoEvento);
+        Assert.Contains("\"numero\":63", mensagem.ConteudoJson);
+        Assert.Equal(1, mensagem.Tentativas);
+
+        Assert.True(await _outbox.MarcarPublicadaAsync(
+            mensagem.Id, "publicador-teste-1", DateTimeOffset.UtcNow, CancellationToken.None));
+
+        var loteSeguinte = await _outbox.ReservarLoteAsync(
+            "publicador-teste-2", 10, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
+        Assert.Empty(loteSeguinte);
+    }
+
+    [Fact]
+    public async Task FalhaDePublicacaoLiberaMensagemParaNovaTentativa()
+    {
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 64, Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow, CancellationToken.None);
+
+        var primeiraReserva = await _outbox.ReservarLoteAsync(
+            "publicador-a", 1, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
+        var mensagem = Assert.Single(primeiraReserva);
+
+        Assert.True(await _outbox.RegistrarFalhaAsync(
+            mensagem.Id, "publicador-a", "falha simulada no teste", CancellationToken.None));
+
+        var segundaReserva = await _outbox.ReservarLoteAsync(
+            "publicador-b", 1, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
+        var repetida = Assert.Single(segundaReserva);
+        Assert.Equal(mensagem.Id, repetida.Id);
+        Assert.Equal(2, repetida.Tentativas);
     }
 
     private async Task<Guid> CriarRodadaAsync(string estado)
