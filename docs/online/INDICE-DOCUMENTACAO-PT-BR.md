@@ -37,9 +37,9 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 
 ## Situação atual
 
-A Fase 01 permanece **PARCIAL**. As decisões aprovadas são LOTO de 90 bolas (1..90) e cartela com 15 posições em três grupos de cinco. Distribuição numérica, geometria final, padrões vencedores, empate, encerramento, identidade e hospedagem ainda precisam de aprovação.
+A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação posterior na branch `platform/online-foundation` já inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, aplicação React/PWA, salas, rodadas, cartelas, apuração, auditoria inicial e testes automatizados. A última execução confirmada do CI do servidor aprovou 64/64 testes; o CI web aprovou 3/3 testes e build.
 
-O banco Neon novo permanece isolado, sem migrações de domínio. Não conectar ao banco SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. Produção permanece **BLOQUEADA**.
+O Neon novo permanece isolado e sem migrations aplicadas. O OIDC real, testes de transporte SignalR, E2E de navegador, backup/restauração e homologação multiplataforma continuam pendentes. Não conectar ao banco SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. Produção permanece **BLOQUEADA**.
 
 ## Documentação dos aplicativos para computador
 
