@@ -38,7 +38,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | ID | Item | Estado real | Critério remanescente |
 |---|---|---|---|
 | TEC-001 | Persistência PostgreSQL | Sorteio, rodadas, salas, participantes, cartelas, apuração e auditoria implementados | Testes adicionais de falha/recuperação e homologação Neon |
-| TEC-002 | Migrations e papéis Neon | Migrations 001–010 criadas e testadas no PostgreSQL descartável; Neon novo permanece vazio | Aplicar migrations após autorização operacional; criar e revisar papéis mínimos |
+| TEC-002 | Migrations e papéis Neon | Migrations 001–011 criadas e testadas no PostgreSQL descartável; Neon novo permanece vazio | Aplicar migrations após autorização operacional; criar e revisar papéis mínimos |
 | TEC-003 | Máquina de estados | Transições transacionais e eventos imutáveis implementados; encerramento automático por cartela cheia | Privilégios append-only, proteção contra alteração direta e trilha administrativa |
 | TEC-004 | Outbox transacional | Persistência, reserva, tentativas e publicação SignalR implementadas | Dead-letter, métricas, alertas e teste de falha prolongada |
 | TEC-005 | SignalR e recuperação | Hub autenticado, publicação privada por usuário e replay REST por cursor implementados | Testes reais de transporte, reconexão, perda de rede e deduplicação no navegador |
