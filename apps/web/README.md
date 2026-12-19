@@ -52,8 +52,9 @@ Comandos: npm test, npm run build e npm run preview.
 ## Limitações atuais
 
 - O painel público atualiza por consulta periódica de 3 segundos; ainda não usa Hub público.
+- A interface foi testada no CI automatizado, mas ainda não passou por homologação E2E em navegadores e dispositivos reais.
 - O painel depende de API, OIDC e SignalR configurados e ainda não foi homologado com tenant real.
 - A consulta das etapas usa atualização periódica; a notificação SignalR já solicita replay dos eventos.
-- Ainda não há painel administrativo completo, painel de auditoria ou relatórios gerenciais.
+- Ainda não há painel administrativo completo nem relatórios gerenciais. O painel de auditoria disponível cobre marcações manuais e reivindicações, mas não substitui a trilha integral de administração.
 - O service worker não armazena dados pessoais nem respostas de API.
 - O frontend não altera diretamente marcações oficiais nem declara ganhadores; toda validação é feita no servidor.
