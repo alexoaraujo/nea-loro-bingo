@@ -315,7 +315,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
         var cartela = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaId, jogadorSub, 1,
-            GeradorCartela15.Gerar().Numeros, DateTimeOffset.UtcNow);
+            GeradorCartela15.GerarCartela90(), DateTimeOffset.UtcNow);
         await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
 
         var doDono = await _cartelas.ListarDoUsuarioAsync(
@@ -342,7 +342,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
         var cartela = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaId, jogadorSub, 1,
-            GeradorCartela15.Gerar().Numeros, agora.AddSeconds(2));
+            GeradorCartela15.GerarCartela90(), agora.AddSeconds(2));
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             _cartelas.DistribuirAsync(cartela, CancellationToken.None));
@@ -359,7 +359,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
         var cartela = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaId, jogadorSub, 1,
-            GeradorCartela15.Gerar().Numeros, DateTimeOffset.UtcNow);
+            GeradorCartela15.GerarCartela90(), DateTimeOffset.UtcNow);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _cartelas.DistribuirAsync(cartela, CancellationToken.None));
@@ -394,7 +394,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
         var cartela = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaId, jogadorSub, 1,
-            GeradorCartela15.Gerar().Numeros, agora);
+            GeradorCartela15.GerarCartela90(), agora);
         await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
 
         await _rodadas.TransicionarAsync(
