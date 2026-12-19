@@ -4,18 +4,8 @@
 
 BEGIN;
 
-DO $
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-         WHERE conname = 'uq_bolas_sorteadas_rodada_id'
-           AND conrelid = 'bolas_sorteadas'::regclass
-    ) THEN
-        ALTER TABLE bolas_sorteadas
-            ADD CONSTRAINT uq_bolas_sorteadas_rodada_id UNIQUE (rodada_id, id);
-    END IF;
-END;
-$;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_bolas_sorteadas_rodada_id
+    ON bolas_sorteadas (rodada_id, id);
 
 CREATE TABLE IF NOT EXISTS etapas_premiacao_rodada (
     rodada_id UUID NOT NULL REFERENCES rodadas(id) ON DELETE RESTRICT,
