@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { AuthProvider, useAuth } from "react-oidc-context";
+import { WebStorageStateStore } from "oidc-client-ts";
 import { obterCartelas, obterPerfil, obterPremiacoes, salvarPerfil } from "./api/cliente";
 import { useEventosRodada } from "./hooks/useEventosRodada";
 import type { CartelaApi, EtapaPremiacao, PerfilJogador } from "./modelos";
@@ -37,6 +38,7 @@ export default function Aplicacao() {
       client_id={clienteOidc}
       redirect_uri={redirecionamento}
       scope="openid profile"
+      userStore={new WebStorageStateStore({ store: window.sessionStorage })}
       extraQueryParams={{ audience: audienciaOidc }}
       onSigninCallback={() => {
         window.history.replaceState({}, document.title, window.location.pathname);
