@@ -1,0 +1,74 @@
+# Pendências técnicas e políticas provisórias
+
+Data de atualização: 19/12/2026  
+Projeto: NEA Loto Bingo Online  
+Idioma: português do Brasil  
+Estado: lista viva de pendências; não representa bloqueio ao desenvolvimento de componentes independentes.
+
+## 1. Regra de trabalho
+
+As pendências abaixo não impedem a implementação de código que possa ser construído com contratos explícitos e políticas substituíveis. Quando faltar uma decisão funcional, a implementação deve:
+
+1. adotar uma política técnica provisória, simples e documentada;
+2. isolar a política atrás de interfaces ou configuração versionada;
+3. registrar a hipótese e os impactos;
+4. criar testes para os invariantes conhecidos;
+5. não apresentar a hipótese como equivalência ao legado ou regra oficialmente aprovada;
+6. impedir a ativação de comportamento ainda não homologado em produção.
+
+## 2. Pendências funcionais
+
+| ID | Pendência | Política provisória de desenvolvimento | Tratamento |
+|---|---|---|---|
+| PEND-001 | Distribuição numérica da cartela | Selecionar 15 números distintos uniformemente em 1..90, ordenar e dividir em três grupos consecutivos de cinco | Implementar por gerador substituível; homologação posterior |
+| PEND-002 | Geometria visual final da cartela | Três grupos/linhas de cinco posições; não presumir colunas por dezenas | Implementar componente responsivo com layout configurável |
+| PEND-003 | Padrões Linha, Quina, Loto e Bingo | Não fixar máscaras padrão sem confirmação | Implementar avaliador genérico de máscaras versionadas |
+| PEND-004 | Quantidade mínima de marcas para reivindicação | Não inferir vitória a partir de quatro marcas ou realce visual | Servidor valida máscara completa configurada |
+| PEND-005 | Empates e múltiplos ganhadores | Aceitar todos os cartões válidos cuja máscara esteja completa no mesmo evento de corte | Implementar apuração determinística; política final configurável |
+| PEND-006 | Encerramento da rodada | Encerrar após regra/padrão configurado ou cancelamento autorizado; impedir novas bolas após conclusão | Implementar máquina de estados com transições explícitas |
+| PEND-007 | Reivindicação manual | Tratar solicitação do cliente apenas como pedido; revalidar no servidor | Implementar endpoint/command idempotente |
+| PEND-008 | Distribuição de cartelas por jogador | Uma cartela pertence a uma atribuição explícita de rodada e jogador | Implementar modelo; limites comerciais não fazem parte do MVP |
+| PEND-009 | Identidade e provedor OIDC | Abstrair provedor por configuração; exigir OIDC antes de liberar contas reais | Implementar autorização independente do provedor |
+| PEND-010 | Hospedagem e topologia | Manter servidor persistente compatível com WebSocket/SignalR | Preparar aplicação sem fixar fornecedor |
+| PEND-011 | Compra, venda, créditos e dinheiro | Fora do MVP de entretenimento | Não implementar sem nova decisão explícita |
+| PEND-012 | E-mail e notificações externas | Fora do caminho crítico; outbox primeiro | Implementar abstração e deixar adaptador desativado |
+
+## 3. Pendências técnicas de implementação
+
+| ID | Item | Critério de conclusão |
+|---|---|---|
+| TEC-001 | Implementação PostgreSQL de `IRepositorioSorteio` | Transação por rodada, lock/serialização, idempotência e constraints |
+| TEC-002 | Migrations e papéis do Neon novo | Migrações revisadas e aplicadas somente em `nea_loto_bingo` |
+| TEC-003 | Máquina de estados da rodada | Transições válidas, concorrência e trilha imutável testadas |
+| TEC-004 | Outbox transacional | Evento gravado junto ao estado e publicado após commit |
+| TEC-005 | SignalR e recuperação de eventos | Reconexão, cursor de sequência e deduplicação testados |
+| TEC-006 | API REST | Contratos, validação, autenticação, autorização e OpenAPI |
+| TEC-007 | Interface React/TypeScript/PWA | Telas de operador, jogador, painel e auditoria |
+| TEC-008 | OIDC e RBAC | Login real, sessão, papéis e revogação testados |
+| TEC-009 | Auditoria e integridade | Encadeamento/verificação de eventos e trilha de administração |
+| TEC-010 | Testes integrados | PostgreSQL real descartável, concorrência, WebSocket e recuperação |
+| TEC-011 | Observabilidade e operação | Logs estruturados, métricas, tracing, health checks e backup/restore |
+| TEC-012 | Homologação multiplataforma | Navegadores, Android/iOS e painéis compatíveis |
+
+## 4. Restrições de dados e segurança
+
+- Não conectar nem copiar dados do SQL Server legado.
+- Não conectar à base Neon do projeto `sorteio` nem ao clone `dbbingo`.
+- Comparação com o legado exclusivamente documental, por código, relatórios e artefatos recuperados.
+- O único banco de desenvolvimento autorizado é o projeto Neon novo `nea-loto-bingo-online`, banco `nea_loto_bingo`.
+- Segredos e connection strings não podem ser gravados no Git.
+- Não publicar resultados de sorteio antes da persistência durável.
+- Não permitir que o cliente seja autoridade para marcações, ganhadores ou premiações.
+
+## 5. Critérios para retirar uma pendência
+
+Uma pendência só pode ser marcada como concluída quando houver:
+- código ou decisão documentada;
+- testes executados e resultado registrado;
+- revisão de segurança quando aplicável;
+- evidência de persistência/recuperação quando envolver banco;
+- aprovação funcional quando alterar regra percebida pelo jogador.
+
+## 6. Estado de produção
+
+**PRODUCTION: HOLD.** A existência de código inicial ou testes unitários não equivale a homologação. Nenhum recurso de produção deve ser habilitado até o aceite integral dos critérios críticos.
