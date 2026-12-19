@@ -1,0 +1,39 @@
+# Documentação do NEA Loto Bingo Online
+
+**Idioma oficial do projeto: português do Brasil (pt-BR).**
+
+Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefatos novos devem ser redigidos em português do Brasil. Identificadores de código, nomes de APIs, bibliotecas, protocolos, tabelas e artefatos históricos são preservados quando necessários à compatibilidade e à rastreabilidade.
+
+## Documentos oficiais da Fase 01
+
+1. [Fase 01 — Descoberta e auditoria inicial](FASE-01-DESCOBERTA.md)
+2. [Catálogo de requisitos](CATALOGO-DE-REQUISITOS.md)
+3. [Processos e estados da rodada](PROCESSOS-E-ESTADOS-DA-RODADA.md)
+4. [Arquitetura do sistema](ARQUITETURA-DO-SISTEMA.md)
+5. [Modelo de ameaças e segurança](MODELO-DE-AMEACAS-E-SEGURANCA.md)
+6. [Registro de decisões e rastreabilidade](REGISTRO-DECISOES-E-RASTREABILIDADE.md)
+7. [Roteiro de aceitação](ROTEIRO-DE-ACEITACAO.md)
+8. [Linha de base arquitetural e decisões técnicas](LINHA-DE-BASE-ARQUITETURAL-E-ADRS.md)
+9. [Linha de base do banco Neon e isolamento do legado](BASE-NEON-ISOLAMENTO-LEGADO.md)
+10. [Comparação dos dados e novo modelo](COMPARACAO-DADOS-E-NOVO-MODELO.md)
+11. [Catálogo de interfaces e componentes do MVP](CATALOGO-INTERFACES-E-COMPONENTES-MVP.md)
+12. [Evidências legadas do controle de cartela](EVIDENCIAS-LEGADAS-CONTROLE-CARTELA.md)
+13. [Evidências legadas de cartela, sorteio e apuração](EVIDENCIAS-LEGADAS-CARTELA-SORTEIO-APURACAO.md)
+14. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
+15. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
+
+## Regras de idioma e nomenclatura
+
+- Interface e experiência do usuário: textos em português do Brasil.
+- Documentação técnica, requisitos, relatórios, manuais e procedimentos: português do Brasil.
+- Comentários, mensagens de validação e registros operacionais escritos pela equipe: português do Brasil.
+- Nomes de classes, métodos, variáveis, tabelas e campos novos: preferencialmente em português do Brasil, sem acentos, quando não houver exigência técnica de convenção externa.
+- Identificadores públicos de API e contratos já aprovados podem manter convenções técnicas, com descrição em português.
+- Nomes históricos como `Sorteio.exe`, `ctrlCartela15.ocx`, `sp_SORTEIO` e `sp_FinalizaRodada` não devem ser traduzidos.
+- Termos técnicos inevitáveis podem aparecer em inglês acompanhados de explicação em português na primeira ocorrência.
+
+## Situação atual
+
+A Fase 01 permanece **PARCIAL**. As decisões aprovadas são LOTO de 90 bolas (1..90) e cartela com 15 posições em três grupos de cinco. Distribuição numérica, geometria final, padrões vencedores, empate, encerramento, identidade e hospedagem ainda precisam de aprovação.
+
+O banco Neon novo permanece isolado, sem migrações de domínio. Não conectar ao banco SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. Produção permanece **BLOQUEADA**.
