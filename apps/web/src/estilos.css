@@ -288,3 +288,6 @@ select { min-width: 0; border: 1px solid var(--borda); border-radius: 9px; paddi
 .resultado-aceito, .resultado-rejeitado { display: inline-block; padding: 4px 7px; border-radius: 6px; font-size: .68rem; font-weight: 900; }
 .resultado-aceito { color: #126c4b; background: #e5f5ee; }
 .resultado-rejeitado { color: #8b2424; background: #fff0f0; }
+
+.reivindicacao-cartela { display: flex; gap: 8px; margin-top: 12px; }
+.reivindicacao-cartela select { flex: 1; }
