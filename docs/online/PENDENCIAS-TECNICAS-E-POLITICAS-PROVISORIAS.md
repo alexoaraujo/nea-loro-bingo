@@ -1049,3 +1049,33 @@ A migration 011 será exercitada no PostgreSQL efêmero do CI. Ela **não foi ap
 
 
 - Run 240 (**50545458529**) terminou **SUCCESS**: PostgreSQL 33/33, domínio 25/25 e API HTTP 7/7 = **65/65**. O teste adicional confirmou que repetir a atribuição do mesmo estado da sala não duplica evento de auditoria.
+
+
+## 12. Continuação — auditoria das cartelas e testes adicionais (19/12/2026)
+
+### Evidência e decisão
+- Criado `docs/online/AUDITORIA-GERACAO-E-ESTRUTURA-CARTELAS.md`.
+- A auditoria confirma 15 posições e três grupos de cinco no contrato do `ctrlCartela15`.
+- A distribuição numérica e o algoritmo específico de geração do legado continuam não recuperados.
+- O gerador online 3x9 com projeção 3x5 já existe, usa CSPRNG e valida as regras tradicionais de matriz; sua equivalência ao legado não está certificada.
+- Não se deve interpretar o realce visual de quatro/cinco posições como vitória.
+- A divergência dos códigos legados 10/11 (Quina/Loto no catálogo VB6; Linha/Bingo na página ASP) permanece sem resolução universal.
+
+### Alterações no código de testes
+- Adicionado `apps/servidor/NeaLotoBingo.Dominio.Testes/CartelasTests.cs`.
+- Incluída verificação de 1.000 cartelas geradas em uma execução de teste.
+- Incluídos cenários para quantidade, posição duplicada, número duplicado, distribuição por linha, faixa de coluna, ordenação vertical e limites do índice de coluna.
+- Incluída conferência de que a projeção compacta preserva os mesmos 15 valores da matriz 3x9.
+- Nenhuma regra de geração ou premiação foi alterada nesta etapa.
+
+### CI
+- Run **241**, ID **50554620927**, commit **5f219a182f31479c1b9efca10de65aad45d17500**.
+- Estado observado nesta atualização: **IN_PROGRESS**; inicialização do container e checkout concluídos; configuração do .NET 10 em execução.
+- Não declarar os novos testes aprovados até a conclusão do workflow e a inspeção dos resultados.
+
+### Próximos critérios
+1. Confirmar resultado do run 241 e corrigir qualquer falha reproduzível.
+2. Inspecionar a geração e a transformação 3x5/3x9 em mais profundidade.
+3. Ampliar testes de distribuição e casos-limite sem impor frequências artificiais.
+4. Homologar o layout com exemplos legados e em dispositivos reais.
+5. Manter Neon sem migrations aplicadas e Production em HOLD.
