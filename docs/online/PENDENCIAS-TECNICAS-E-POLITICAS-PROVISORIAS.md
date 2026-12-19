@@ -383,3 +383,37 @@ A revogação impede novas entregas cujo conjunto de destinatários seja consult
 - Autorização por propriedade de cartela ainda não implementada.
 
 **Estado:** associação por rodada implementada e testes PostgreSQL iniciais aprovados; entrega SignalR restrita em validação contínua. **PRODUCTION: HOLD.**
+
+
+## 16. Correção da entrega offline e recuperação por cursor
+
+Foi identificado que uma publicação SignalR bem-sucedida não comprova que um jogador desconectado recebeu o evento. Por isso, a entrega ao vivo foi complementada com uma trilha persistida e uma API de recuperação.
+
+Implementado:
+- `RepositorioSorteioPostgreSQL` também grava cada bola em `eventos_rodada`, na mesma transação da bola e da Outbox.
+- A sequência de `eventos_rodada` é única por rodada e abrange transições e bolas; a bola mantém sua sequência própria de sorteio.
+- `RepositorioEventosRodadaPostgreSQL` consulta a trilha por cursor e limite.
+- `GET /api/v1/rodadas/{rodadaId}/eventos?aposSequencia=0&limite=100` valida participação do jogador; administrador, operador e auditor têm leitura privilegiada.
+- O payload SignalR diferencia `eventoId` (identidade lógica do evento) de `mensagemOutboxId` (identidade da entrega), para deduplicação consistente.
+
+A recuperação por cursor é necessária mesmo com Outbox: SignalR não é armazenamento histórico e um cliente offline pode não receber uma transmissão ao vivo. O cliente deverá reconectar, consultar os eventos posteriores à última sequência confirmada, aplicar em ordem e deduplicar pelo `eventoId`.
+
+### Testes já confirmados da associação e destinatários
+
+- Run **50537098596** (run 59), commit `b9f0c95adff1ac3bbf34524446c4644ecbcbfceb`: **SUCCESS**.
+- Persistência PostgreSQL: **12 aprovados, 0 reprovados, 0 ignorados**.
+- Domínio: **19 aprovados, 0 reprovados, 0 ignorados**.
+- Total: **31/31 aprovados**.
+- Compilações .NET: 0 avisos e 0 erros.
+
+### CI da trilha unificada e endpoint de replay
+
+Execuções acionadas:
+- Run **50537233500**: gravação de bolas na trilha unificada.
+- Run **50537245007**: repositório de consulta de eventos.
+- Run **50537258890**: endpoint REST de recuperação.
+- Run **50537273580**: teste de paginação e sequência unificada.
+
+Essas execuções ainda precisam terminar. Os testes de API e de transporte SignalR não foram adicionados; o teste de persistência verifica a trilha e a paginação diretamente no PostgreSQL.
+
+**Estado:** recuperação por cursor implementada; validação CI do conjunto completo pendente. Migration 005 e demais migrations ainda não foram aplicadas ao Neon. **PRODUCTION: HOLD.**
