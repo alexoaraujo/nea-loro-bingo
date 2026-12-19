@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { AuthProvider, useAuth } from "react-oidc-context";
 import { WebStorageStateStore } from "oidc-client-ts";
-import { obterCartelas, obterIdentidade, obterPerfil, obterPremiacoes, salvarPerfil, solicitarMarcacaoManual } from "./api/cliente";
+import { obterCartelas, obterIdentidade, obterPerfil, obterPremiacoes, salvarPerfil, solicitarMarcacaoManual, solicitarReivindicacaoGanhador } from "./api/cliente";
 import { PainelOperador } from "./PainelOperador";
 import { PainelSalasJogador } from "./PainelSalasJogador";
 import { PainelPublico } from "./PainelPublico";
@@ -437,6 +437,10 @@ function CartelaVisual({
   const [solicitando, setSolicitando] = useState<Set<number>>(new Set());
   const [chaves, setChaves] = useState<Record<number, string>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [etapaReivindicada, setEtapaReivindicada] = useState("UMA_LINHA");
+  const [chavesReivindicacao, setChavesReivindicacao] = useState<Record<string, string>>({});
+  const [feedbackReivindicacao, setFeedbackReivindicacao] = useState<string | null>(null);
+  const [reivindicando, setReivindicando] = useState(false);
 
   async function solicitar(numero: number) {
     const chave = chaves[numero] ?? crypto.randomUUID();
@@ -465,6 +469,32 @@ function CartelaVisual({
         novas.delete(numero);
         return novas;
       });
+    }
+  }
+
+  async function reivindicar() {
+    const chave = chavesReivindicacao[etapaReivindicada] ?? crypto.randomUUID();
+    setChavesReivindicacao((atuais) => ({ ...atuais, [etapaReivindicada]: chave }));
+    setReivindicando(true);
+    try {
+      const resultado = await solicitarReivindicacaoGanhador(
+        token, cartela.distribuida.rodadaId, cartela.distribuida.id,
+        etapaReivindicada, chave
+      );
+      setChavesReivindicacao((atuais) => {
+        const novas = { ...atuais };
+        delete novas[etapaReivindicada];
+        return novas;
+      });
+      setFeedbackReivindicacao(
+        resultado.resultado === "CONFIRMADA"
+          ? `Reivindicação confirmada na bola ${resultado.sequenciaBola}.`
+          : `Reivindicação rejeitada: ${resultado.motivo}.`
+      );
+    } catch (falha) {
+      setFeedbackReivindicacao(falha instanceof Error ? falha.message : "Não foi possível validar a reivindicação.");
+    } finally {
+      setReivindicando(false);
     }
   }
 
@@ -512,7 +542,18 @@ function CartelaVisual({
         </div>
       )}
       {feedback && <p className="feedback-marcacao" role="status">{feedback}</p>}
-      <p className="legenda-cartela">As duas apresentações representam a mesma cartela. O servidor valida cada solicitação manual.</p>
+      <div className="reivindicacao-cartela">
+        <select value={etapaReivindicada} onChange={(evento) => setEtapaReivindicada(evento.target.value)} aria-label="Etapa a reivindicar">
+          <option value="UMA_LINHA">Uma linha</option>
+          <option value="DUAS_LINHAS">Duas linhas</option>
+          <option value="CARTELA_CHEIA">Cartela cheia</option>
+        </select>
+        <button className="botao pequeno secundario" disabled={reivindicando} onClick={() => void reivindicar()}>
+          {reivindicando ? "Validando…" : "Reivindicar prêmio"}
+        </button>
+      </div>
+      {feedbackReivindicacao && <p className="feedback-marcacao" role="status">{feedbackReivindicacao}</p>}
+      <p className="legenda-cartela">As duas apresentações representam a mesma cartela. Marcações e reivindicações são validadas pelo servidor.</p>
     </article>
   );
 }
