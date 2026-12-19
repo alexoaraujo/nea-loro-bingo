@@ -784,15 +784,17 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             "oidc|operador", agora, CancellationToken.None);
         var rodadaId = await _rodadas.CriarNaSalaAsync(
             sala.Id, "oidc|operador", agora.AddSeconds(1), CancellationToken.None);
+        var outraRodadaId = await _rodadas.CriarNaSalaAsync(
+            sala.Id, "oidc|operador", agora.AddSeconds(2), CancellationToken.None);
 
         await _participacoes.AssociarAsync(
             rodadaId, "oidc|primeiro-jogador", "oidc|operador",
-            agora.AddSeconds(2), CancellationToken.None);
+            agora.AddSeconds(3), CancellationToken.None);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _participacoes.AssociarAsync(
-                rodadaId, "oidc|segundo-jogador", "oidc|operador",
-                agora.AddSeconds(3), CancellationToken.None));
+                outraRodadaId, "oidc|segundo-jogador", "oidc|operador",
+                agora.AddSeconds(4), CancellationToken.None));
     }
 
 
