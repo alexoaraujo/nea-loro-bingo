@@ -40,7 +40,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | TEC-001 | Implementação PostgreSQL de `IRepositorioSorteio` | Implementação inicial criada e compilada; testes de integração/concorrência com PostgreSQL em execução no CI |
 | TEC-002 | Migrations e papéis do Neon novo | Migration SQL inicial criada, ainda não aplicada; revisar e aplicar somente em `nea_loto_bingo` e criar papéis mínimos |
 | TEC-003 | Máquina de estados da rodada | **Domínio implementado** em `Rodadas/MaquinaEstadosRodada.cs`; persistência transacional, concorrência e trilha imutável ainda pendentes |
-| TEC-004 | Outbox transacional | Evento gravado junto ao estado e publicado após commit |
+| TEC-004 | Outbox transacional | **Persistência e reserva implementadas**; publicador SignalR, backoff, dead-letter e métricas pendentes |
 | TEC-005 | SignalR e recuperação de eventos | Reconexão, cursor de sequência e deduplicação testados |
 | TEC-006 | API REST | Contratos, validação, autenticação, autorização e OpenAPI |
 | TEC-007 | Interface React/TypeScript/PWA | Telas de operador, jogador, painel e auditoria |
@@ -195,3 +195,25 @@ A entrega projetada é **pelo menos uma vez**; consumidores devem deduplicar usa
 ### CI das alterações
 
 Execuções disparadas em commits sucessivos estão em fila/em andamento, incluindo **50535260477** (commit `a4ad2783a0a600c5b5d3eae2f26544c23fdf7bb7`). A aprovação da nova suíte PostgreSQL ainda não foi observada. Não declarar a integração concluída antes do resultado.
+
+
+## 14. Resultado confirmado dos testes PostgreSQL
+
+A execução **50535180290**, commit `66481f66921697212d022bf1a6f070461ac41d82`, concluiu com **SUCCESS**:
+- build da persistência: aprovado;
+- build dos testes de integração: aprovado;
+- PostgreSQL 18 efêmero: inicializado;
+- integração: **4 aprovados, 0 reprovados**;
+- domínio: **19 aprovados, 0 reprovados**.
+
+Os quatro testes confirmaram replay idempotente, substituição de candidato repetido, rejeição de rodada pausada e serialização de 24 chamadas concorrentes na mesma rodada.
+
+Esse resultado antecede a inclusão da gravação Outbox e dos testes adicionais da Outbox. As execuções que incluem esses últimos commits ainda precisam concluir. Portanto, os resultados acima não certificam as alterações posteriores.
+
+## 15. Testes da Outbox adicionados
+
+Foram adicionados dois testes de integração:
+- reserva e confirmação de publicação, garantindo que uma mensagem publicada não volte ao lote;
+- falha de publicação, liberação da reserva e nova tentativa por outro publicador, com contador incrementado.
+
+A suíte de integração passa a conter seis testes previstos. A contagem só será confirmada após o CI concluir no commit que inclui esses testes.
