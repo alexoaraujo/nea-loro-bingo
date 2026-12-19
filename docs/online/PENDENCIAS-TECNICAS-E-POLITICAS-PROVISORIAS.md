@@ -45,7 +45,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | TEC-006 | API REST | Rotas de identidade, salas, rodadas, participantes, cartelas, sorteio, apuração, painel público e auditoria implementadas | Testes HTTP abrangentes, limites, rate limiting e contratos versionados |
 | TEC-007 | Interface React/PWA | Painéis de jogador, operador, auditor e público implementados | E2E navegador, acessibilidade, instalação PWA e dispositivos reais |
 | TEC-008 | OIDC e RBAC | Validação JWT/OIDC e papéis Administrador, Operador, Jogador e Auditor implementados | Login real do provedor, sessão, revogação e E2E |
-| TEC-009 | Auditoria e integridade | Eventos de rodada, alterações de estado de salas, marcações manuais e reivindicações persistidos com ator/estado/data; consultas restritas implementadas | Exportação, cadeia de hashes, trilha completa de ações administrativas e verificação independente |
+| TEC-009 | Auditoria e integridade | Eventos de rodada, alterações de estado de salas, marcações manuais e reivindicações persistidos; consulta de auditoria de sala restrita a Auditor/Administrador | Exportação, cadeia de hashes, trilha completa de ações administrativas e verificação independente |
 | TEC-010 | Testes integrados | CI PostgreSQL, domínio, frontend e 6 testes HTTP de autenticação/autorização aprovados; concorrência de capacidade e apuração cobertas | Ampliar testes HTTP dos fluxos de negócio, WebSocket, recuperação e segurança |
 | TEC-011 | Observabilidade e operação | Health/readiness e logs básicos implementados | Métricas, tracing, alertas, backup/restore e runbooks |
 | TEC-012 | Homologação multiplataforma | Layouts responsivos e PWA implementados | Testes em Windows, Linux, macOS, Android, iOS, tablets e TVs |
@@ -1032,3 +1032,11 @@ Os seis testes HTTP verificam: saúde pública (200), identidade anônima (401),
 A revisão identificou que a alteração de estado de sala não registrava a identidade do operador nem o estado anterior/novo. A correção adiciona a tabela `eventos_sala`, com restrições para estados válidos e transição efetiva, e índice por sala/data. A rota exige o claim `sub` e o repositório grava o evento de auditoria na mesma transação da alteração. A falha em impedir a inativação por rodada ativa provoca rollback também do evento, evitando auditoria de operação não realizada.
 
 A migration 011 será exercitada no PostgreSQL efêmero do CI. Ela **não foi aplicada ao Neon**.
+
+
+### Consulta de auditoria de salas
+
+- Criado `GET /api/v1/auditoria/salas/{salaId}/eventos`, protegido pela política `Auditor` (Administrador também permitido).
+- Consulta retorna ator, estado anterior, estado novo e data; limite validado entre 1 e 200; ordenação mais recente primeiro.
+- Teste HTTP adicionado para confirmar que Jogador recebe 403.
+- Execução do CI que contém este novo teste e a migration 011 ainda pendente de conclusão.
