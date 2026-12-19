@@ -146,3 +146,15 @@ export function entrarRodadaPublica(token: string, rodadaId: string): Promise<vo
     method: "POST"
   });
 }
+
+export function distribuirCartela(
+  token: string,
+  rodadaId: string,
+  usuarioSub: string,
+  ordem: number
+): Promise<{ id: string; rodadaId: string; usuarioSub: string; ordem: number; numeros: number[] }> {
+  return requisitar(`/api/v1/rodadas/${encodeURIComponent(rodadaId)}/cartelas`, token, {
+    method: "POST",
+    body: JSON.stringify({ usuarioSub, ordem })
+  });
+}
