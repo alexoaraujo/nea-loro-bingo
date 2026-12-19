@@ -27,11 +27,12 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 17. [AUD-04 — Auditoria de empates, reivindicações e ganhadores](AUDITORIA-EMPATES-REIVINDICACOES-E-GANHADORES.md)
 18. [AUD-05 — Auditoria do ciclo de vida da rodada](AUDITORIA-CICLO-DE-VIDA-DA-RODADA.md)
 19. [AUD-06 — Auditoria de segurança, OIDC e privilégios do Neon](AUDITORIA-SEGURANCA-OIDC-E-PRIVILEGIOS-NEON.md)
-20. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
-21. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
-22. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
-23. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
-24. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
+20. [AUD-07 — Auditoria da marcação manual e integridade referencial](AUDITORIA-MARCACAO-MANUAL-E-INTEGRIDADE-REFERENCIAL.md)
+21. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
+22. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
+23. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
+24. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
+25. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
 
 ## Regras de idioma e nomenclatura
 
