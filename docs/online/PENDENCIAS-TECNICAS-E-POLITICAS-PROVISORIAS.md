@@ -495,3 +495,24 @@ Runs **50537466433** (run 69) e **50537475073** (run 70): **SUCCESS**, incluindo
 - Run **50538018550** (83), commit `a218d83a...`: nova execução acionada para validar a correção e executar os três novos testes PostgreSQL. Resultado ainda pendente nesta atualização.
 - Nenhuma falha foi omitida. O módulo permanece em validação até a run 83 (ou posterior) confirmar build e testes de integração.
 
+
+
+### Resultado final da execução 83 — módulo inicial aprovado no CI
+
+- Run **50538018550** (run 83), commit testado `a218d83ac45e933929424f7e6356d475847c4252`: **SUCCESS**.
+- Compilação persistência PostgreSQL: sucesso.
+- Compilação API ASP.NET Core: sucesso.
+- Compilação dos testes de integração: sucesso.
+- PostgreSQL 18 descartável, migrations 001–006: aplicadas com sucesso durante os testes.
+- Testes de integração PostgreSQL: **16 aprovados, 0 reprovados, 0 ignorados**.
+- Testes de domínio: **19 aprovados, 0 reprovados, 0 ignorados**.
+- Total: **35/35 testes aprovados**.
+
+Os três testes novos confirmaram:
+1. distribuição transacional e leitura da cartela pelo jogador proprietário, sem exposição na consulta de outro usuário;
+2. rejeição de distribuição para participante revogado;
+3. rejeição de distribuição após abertura da rodada.
+
+A execução também confirmou a criação das tabelas da migration 006 no PostgreSQL efêmero do CI. **Não houve aplicação ao Neon.** O resultado valida build e testes no commit indicado; não certifica autenticação real, rotas HTTP em execução, marcação de cartelas, apuração, SignalR, OIDC ou produção.
+
+**Estado:** módulo inicial de distribuição/consulta de cartelas aprovado em CI no commit 83. Próxima etapa: perfil do jogador, marcação automática derivada da trilha de bolas e reivindicação validada no servidor. **PRODUCTION: HOLD.**
