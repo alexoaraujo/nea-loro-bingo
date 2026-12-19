@@ -33,6 +33,7 @@ A aplicação nova deve conectar exclusivamente ao projeto NEA Loto Bingo. São 
 8. 008_salas.sql
 9. 009_marcacao_manual_auditavel.sql
 10. 010_reivindicacoes_ganhador.sql
+11. 011_auditoria_salas.sql
 
 As migrations devem ser executadas na ordem acima, com registro do checksum SHA-256, versão PostgreSQL, resultado de cada script e consulta de verificação pós-aplicação. Não copiar o schema do legado.
 
@@ -56,7 +57,7 @@ Nenhuma dessas strings deve ser commitada. Segredos devem ser adicionados direta
 
 ## Critérios antes de aplicar no Neon
 
-- CI das migrations 001–008 verde em PostgreSQL 18 descartável.
+- CI das migrations 001–011 verde em PostgreSQL 18 descartável.
 - Revisão de constraints, triggers, chaves estrangeiras e privilégios.
 - Backup/branch de recuperação e procedimento de rollback documentado.
 - Papéis separados criados com grants mínimas.
