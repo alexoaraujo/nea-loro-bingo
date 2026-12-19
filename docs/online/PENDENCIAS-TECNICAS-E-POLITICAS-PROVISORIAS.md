@@ -37,8 +37,8 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 
 | ID | Item | Critério de conclusão |
 |---|---|---|
-| TEC-001 | Implementação PostgreSQL de `IRepositorioSorteio` | Transação por rodada, lock/serialização, idempotência e constraints |
-| TEC-002 | Migrations e papéis do Neon novo | Migrações revisadas e aplicadas somente em `nea_loto_bingo` |
+| TEC-001 | Implementação PostgreSQL de `IRepositorioSorteio` | Implementação inicial criada e compilada; testes de integração/concorrrência com PostgreSQL ainda pendentes |
+| TEC-002 | Migrations e papéis do Neon novo | Migration SQL inicial criada, ainda não aplicada; revisar e aplicar somente em `nea_loto_bingo` e criar papéis mínimos |
 | TEC-003 | Máquina de estados da rodada | **Domínio implementado** em `Rodadas/MaquinaEstadosRodada.cs`; persistência transacional, concorrência e trilha imutável ainda pendentes |
 | TEC-004 | Outbox transacional | Evento gravado junto ao estado e publicado após commit |
 | TEC-005 | SignalR e recuperação de eventos | Reconexão, cursor de sequência e deduplicação testados |
@@ -120,3 +120,33 @@ A execução disparada por esse commit concluiu com **SUCCESS** (run **505346425
 - Escopo: build e testes unitários do domínio em .NET 10 no runner GitHub Actions.
 
 Essa aprovação cobre somente o projeto de domínio e os testes unitários presentes nessa execução. Não certifica PostgreSQL, concorrência entre instâncias, API, SignalR, autenticação, interface, recuperação ou produção.
+
+
+## 11. Persistência PostgreSQL — implementação inicial compilada
+
+Arquivos adicionados:
+- `apps/servidor/NeaLotoBingo.Persistencia.PostgreSQL/NeaLotoBingo.Persistencia.PostgreSQL.csproj`
+- `apps/servidor/NeaLotoBingo.Persistencia.PostgreSQL/RepositorioSorteioPostgreSQL.cs`
+- `apps/servidor/NeaLotoBingo.Persistencia.PostgreSQL/Migrations/001_fundacao_sorteio.sql`
+
+A implementação usa Npgsql e:
+- abre transação SERIALIZABLE;
+- bloqueia a linha da rodada com `SELECT ... FOR UPDATE`;
+- consulta a chave idempotente antes de validar o estado, permitindo replay seguro;
+- aceita sorteio somente nos estados ABERTA e SORTEANDO;
+- impede número repetido e escolhe outro número disponível com CSPRNG quando o candidato já foi usado;
+- persiste bola, chave idempotente e mudança ABERTA → SORTEANDO na mesma transação;
+- retorna o evento somente depois do commit.
+
+A migration cria `rodadas`, `bolas_sorteadas` e `chaves_idempotencia`, com PKs, FKs, CHECKs e unicidades por rodada. **A migration não foi aplicada ao Neon** e nenhum acesso ao banco foi realizado nesta etapa.
+
+### CI após a inclusão da persistência
+
+- Execução: **50534772445**
+- Commit: `a7db74deaaaef0939a8583835481f7d5188c28ed`
+- Resultado: **SUCCESS**
+- Compilação do módulo PostgreSQL: **Build succeeded**
+- Testes de domínio: **19 aprovados; 0 reprovados; 0 ignorados**
+- Artefato TRX: `testes-servidor-dotnet`, ID `17328357639`
+
+O CI valida compilação, não execução contra um PostgreSQL real. Permanecem pendentes testes de integração, concorrência, falhas de conexão, replay idempotente e recuperação transacional. A revisão da migration e a criação de papéis do banco também permanecem pendentes.
