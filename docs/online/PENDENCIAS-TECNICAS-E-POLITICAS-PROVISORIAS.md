@@ -72,3 +72,14 @@ Uma pendência só pode ser marcada como concluída quando houver:
 ## 6. Estado de produção
 
 **PRODUCTION: HOLD.** A existência de código inicial ou testes unitários não equivale a homologação. Nenhum recurso de produção deve ser habilitado até o aceite integral dos critérios críticos.
+
+## 7. Pendência de validação da automação
+
+A primeira execução do fluxo `Testes do servidor .NET` (run **50531296418**, commit `8f63e68`) terminou como **failure** antes de iniciar qualquer etapa do job. A consulta ao job retornou lista de etapas vazia e não foi possível obter log de execução. Portanto:
+
+- não há compilação confirmada;
+- não há teste xUnit executado;
+- não classificar a implementação como aprovada;
+- diagnosticar a configuração/execução do GitHub Actions e obter uma execução com etapas registradas antes de considerar o domínio validado.
+
+O fluxo permanece configurado para novos commits que alterem `apps/servidor/**` ou o próprio arquivo de workflow.
