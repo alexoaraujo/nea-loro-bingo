@@ -37,7 +37,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 
 | ID | Item | Critério de conclusão |
 |---|---|---|
-| TEC-001 | Implementação PostgreSQL de `IRepositorioSorteio` | Implementação inicial criada e compilada; testes de integração/concorrrência com PostgreSQL ainda pendentes |
+| TEC-001 | Implementação PostgreSQL de `IRepositorioSorteio` | Implementação inicial criada e compilada; testes de integração/concorrência com PostgreSQL em execução no CI |
 | TEC-002 | Migrations e papéis do Neon novo | Migration SQL inicial criada, ainda não aplicada; revisar e aplicar somente em `nea_loto_bingo` e criar papéis mínimos |
 | TEC-003 | Máquina de estados da rodada | **Domínio implementado** em `Rodadas/MaquinaEstadosRodada.cs`; persistência transacional, concorrência e trilha imutável ainda pendentes |
 | TEC-004 | Outbox transacional | Evento gravado junto ao estado e publicado após commit |
@@ -150,3 +150,18 @@ A migration cria `rodadas`, `bolas_sorteadas` e `chaves_idempotencia`, com PKs, 
 - Artefato TRX: `testes-servidor-dotnet`, ID `17328357639`
 
 O CI valida compilação, não execução contra um PostgreSQL real. Permanecem pendentes testes de integração, concorrência, falhas de conexão, replay idempotente e recuperação transacional. A revisão da migration e a criação de papéis do banco também permanecem pendentes.
+
+
+## 12. Testes de integração PostgreSQL preparados
+
+Foi criado o projeto `apps/servidor/NeaLotoBingo.Persistencia.Testes`, com testes para:
+- persistência e replay idempotente;
+- substituição de candidato repetido por número disponível;
+- rejeição de sorteio em rodada pausada;
+- 24 chamadas concorrentes na mesma rodada, com sequência e números únicos.
+
+O workflow passou a iniciar um serviço descartável `postgres:18-alpine`, aplicar a migration nesse banco efêmero por meio dos testes e compilar/executar a suíte de integração. A variável `NEA_TEST_DATABASE_URL` é fornecida apenas pelo job.
+
+**Segurança de dados:** o teste automatizado não utiliza o projeto Neon, não usa SQL Server legado e não acessa o clone `dbbingo`. O banco do container é descartável.
+
+A execução que inclui esse novo fluxo está aguardando runner no GitHub Actions: **run 50534915389**, commit `4202954e312c9d9a2707e79a678d71ec2347ec82`. A suíte de integração permanece **PENDENTE** até o resultado do job. A migration ainda não foi aplicada no Neon novo.
