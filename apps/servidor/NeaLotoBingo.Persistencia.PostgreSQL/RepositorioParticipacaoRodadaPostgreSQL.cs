@@ -1,0 +1,99 @@
+using Npgsql;
+
+namespace NeaLotoBingo.Persistencia.PostgreSQL;
+
+public sealed class RepositorioParticipacaoRodadaPostgreSQL(NpgsqlDataSource fonteDados)
+{
+    private readonly NpgsqlDataSource _fonteDados =
+        fonteDados ?? throw new ArgumentNullException(nameof(fonteDados));
+
+    public async Task<bool> UsuarioParticipaAsync(
+        Guid rodadaId, string usuarioSub, CancellationToken cancellationToken)
+    {
+        if (rodadaId == Guid.Empty || string.IsNullOrWhiteSpace(usuarioSub))
+            return false;
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var comando = new NpgsqlCommand("""
+            SELECT EXISTS (
+                SELECT 1
+                FROM participantes_rodada
+                WHERE rodada_id = @rodada
+                  AND usuario_sub = @usuario
+                  AND revogado_em_utc IS NULL
+            )
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada", rodadaId);
+        comando.Parameters.AddWithValue("usuario", usuarioSub);
+        return (bool)(await comando.ExecuteScalarAsync(cancellationToken) ?? false);
+    }
+
+    public async Task AssociarAsync(
+        Guid rodadaId, string usuarioSub, string associadoPor,
+        DateTimeOffset agoraUtc, CancellationToken cancellationToken)
+    {
+        if (rodadaId == Guid.Empty)
+            throw new ArgumentException("Identificador da rodada inválido.", nameof(rodadaId));
+        ValidarSub(usuarioSub, nameof(usuarioSub));
+        ValidarSub(associadoPor, nameof(associadoPor));
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var transacao = await conexao.BeginTransactionAsync(cancellationToken);
+
+        await using (var verificar = new NpgsqlCommand(
+            "SELECT 1 FROM rodadas WHERE id = @id FOR UPDATE", conexao, transacao))
+        {
+            verificar.Parameters.AddWithValue("id", rodadaId);
+            if (await verificar.ExecuteScalarAsync(cancellationToken) is null)
+                throw new KeyNotFoundException("Rodada não encontrada.");
+        }
+
+        await using (var comando = new NpgsqlCommand("""
+            INSERT INTO participantes_rodada
+                (rodada_id, usuario_sub, associado_por, associado_em_utc)
+            VALUES (@rodada, @usuario, @ator, @agora)
+            ON CONFLICT (rodada_id, usuario_sub)
+            DO UPDATE SET associado_por = EXCLUDED.associado_por,
+                          associado_em_utc = EXCLUDED.associado_em_utc,
+                          revogado_por = NULL,
+                          revogado_em_utc = NULL
+            """, conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("rodada", rodadaId);
+            comando.Parameters.AddWithValue("usuario", usuarioSub);
+            comando.Parameters.AddWithValue("ator", associadoPor);
+            comando.Parameters.AddWithValue("agora", agoraUtc);
+            await comando.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transacao.CommitAsync(cancellationToken);
+    }
+
+    public async Task<bool> RevogarAsync(
+        Guid rodadaId, string usuarioSub, string revogadoPor,
+        DateTimeOffset agoraUtc, CancellationToken cancellationToken)
+    {
+        ValidarSub(usuarioSub, nameof(usuarioSub));
+        ValidarSub(revogadoPor, nameof(revogadoPor));
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var comando = new NpgsqlCommand("""
+            UPDATE participantes_rodada
+            SET revogado_por = @ator, revogado_em_utc = @agora
+            WHERE rodada_id = @rodada
+              AND usuario_sub = @usuario
+              AND revogado_em_utc IS NULL
+            """, conexao);
+        comando.Parameters.AddWithValue("ator", revogadoPor);
+        comando.Parameters.AddWithValue("agora", agoraUtc);
+        comando.Parameters.AddWithValue("rodada", rodadaId);
+        comando.Parameters.AddWithValue("usuario", usuarioSub);
+        return await comando.ExecuteNonQueryAsync(cancellationToken) == 1;
+    }
+
+    private static void ValidarSub(string valor, string parametro)
+    {
+        if (string.IsNullOrWhiteSpace(valor) || valor.Length > 160)
+            throw new ArgumentException("Identificador de usuário inválido.", parametro);
+    }
+}
