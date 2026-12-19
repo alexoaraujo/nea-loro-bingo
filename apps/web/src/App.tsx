@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from "react-oidc-context";
 import { WebStorageStateStore } from "oidc-client-ts";
 import { obterCartelas, obterIdentidade, obterPerfil, obterPremiacoes, salvarPerfil } from "./api/cliente";
 import { PainelOperador } from "./PainelOperador";
+import { PainelSalasJogador } from "./PainelSalasJogador";
 import { useEventosRodada } from "./hooks/useEventosRodada";
 import type { CartelaApi, EtapaPremiacao, IdentidadeApi, PerfilJogador } from "./modelos";
 import { obterChavePosicao, obterLinhasCompactas } from "./utilitarios/cartela";
@@ -221,6 +222,17 @@ function PainelJogador() {
 
       {token && identidade?.papeis.some((papel) => ["administrador", "operador"].includes(papel.toLowerCase())) && (
         <PainelOperador
+          token={token}
+          aoAbrirRodada={(id) => {
+            setRodadaDigitada(id);
+            setRodadaId(id);
+            window.history.replaceState({}, document.title, `?rodada=${encodeURIComponent(id)}`);
+          }}
+        />
+      )}
+
+      {token && (
+        <PainelSalasJogador
           token={token}
           aoAbrirRodada={(id) => {
             setRodadaDigitada(id);
