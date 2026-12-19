@@ -81,6 +81,7 @@ function PainelJogador() {
       setIdentidade(null);
       return;
     }
+    setIdentidade(null);
     let ativo = true;
     void obterIdentidade(token)
       .then((resultado) => { if (ativo) setIdentidade(resultado); })
@@ -167,7 +168,7 @@ function PainelJogador() {
         .catch(() => undefined);
     }, 10000);
     return () => window.clearInterval(intervalo);
-  }, [token, rodadaId]);
+  }, [token, podeJogar, rodadaId]);
 
   const bolas = useMemo(
     () => eventos.filter((evento) => evento.tipoEvento === "BOLA_SORTEADA" && evento.numeroBola !== null),
@@ -310,7 +311,7 @@ function PainelJogador() {
         </section>
       )}
 
-      {rodadaId && (
+      {podeJogar && rodadaId && (
         <>
           <section className="resumo-rodada">
             <div className="cartao indicador">
