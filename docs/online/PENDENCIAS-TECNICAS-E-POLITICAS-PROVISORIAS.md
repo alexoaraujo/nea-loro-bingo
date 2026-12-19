@@ -984,7 +984,7 @@ O teste executa as 90 bolas sem cartelas, confirma estado CONCLUIDA, zero ganhad
 
 - Run **50543610770** (run 224): **FAIL** na compilação de `NeaLotoBingo.Api.Testes`; o arquivo não importava `Xunit`, portanto `Fact` e `IClassFixture` não eram resolvidos. Os testes PostgreSQL (33/33) e domínio (25/25) passaram antes dessa etapa.
 - Correção aplicada: `using Xunit;` adicionado.
-- Reexecução CI pendente; os seis testes HTTP não devem ser considerados aprovados até execução verde.
+- Estado: falha corrigida. A execução posterior run 226 (ID `50543913511`) aprovou os seis testes HTTP; run 227 (ID `50544075269`) repetiu a aprovação.
 
 
 ### Segunda falha — inicialização do host nos testes HTTP
@@ -992,7 +992,7 @@ O teste executa as 90 bolas sem cartelas, confirma estado CONCLUIDA, zero ganhad
 - Run **50543746778** (run 225): testes PostgreSQL 33/33 e domínio 25/25 passaram; os seis testes HTTP falharam durante a inicialização do host com `Failure to infer one or more parameters`.
 - Causa: os testes não configuravam `NEA_DATABASE_URL`, então serviços de persistência usados na assinatura dos endpoints não estavam registrados no contêiner de DI.
 - Correção aplicada: a fábrica de testes registra `NpgsqlDataSource` e os repositórios necessários com uma connection string fictícia; nenhum teste de autorização abre conexão com o banco.
-- Reexecução CI pendente.
+- Estado: falha corrigida pela configuração de dependências da fábrica de testes; a execução posterior run 226 e a revalidação run 227 passaram.
 
 
 ### Testes HTTP reais da API — run 226
@@ -1010,3 +1010,17 @@ Os seis testes HTTP verificam: saúde pública (200), identidade anônima (401),
 - Run **50544075269** (run 227): **SUCCESS**.
 - PostgreSQL: 33/33; domínio: 25/25; API HTTP: 6/6.
 - Total: **64/64 testes aprovados**.
+
+
+## 34. Revisão documental e de consistência — 19/12/2026
+
+- Corrigida a contradição no README web: o painel de auditoria de marcações manuais e reivindicações existe; o painel administrativo completo e relatórios gerenciais ainda não existem.
+- Corrigido o comentário XML do publicador SignalR: a entrega atual é direcionada aos usuários ativos associados à rodada, não a grupos SignalR por rodada.
+- Atualizado o índice pt-BR para separar a descoberta inicial da implementação posterior.
+- Acrescentada à Fase 01 uma atualização com as evidências atuais de implementação e CI; os trechos históricos foram preservados e datados.
+- As falhas antigas dos runs 224 e 225 foram marcadas como corrigidas pelos runs 226 e 227.
+- Inspeção read-only do Neon em 19/12/2026: projeto `red-violet-87288642`, branch `br-fragrant-bird-b6uvmxao`, banco `nea_loto_bingo`; somente schema `public`, sem tabelas de aplicação, sem escrita observada.
+- Revisão do código identificou que a aplicação atualiza o painel público por polling de 3 segundos; não há Hub público. O publicador SignalR entrega eventos aos usuários ativos e o replay REST permanece necessário.
+- A inspeção da branch confirmou `protected=false`; proteção da branch permanece pendente.
+
+**Limite desta revisão:** não foram aplicadas migrations no Neon, não foi executado teste com tenant OIDC real, nem teste de transporte SignalR em navegador/dispositivo real. Não há certificação de produção.
