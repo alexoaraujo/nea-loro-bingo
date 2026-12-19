@@ -54,7 +54,8 @@ public sealed class RepositorioParticipacaoRodadaPostgreSQL(NpgsqlDataSource fon
 
     public async Task AssociarAsync(
         Guid rodadaId, string usuarioSub, string associadoPor,
-        DateTimeOffset agoraUtc, CancellationToken cancellationToken)
+        DateTimeOffset agoraUtc, CancellationToken cancellationToken,
+        bool exigirSalaPublica = false)
     {
         if (rodadaId == Guid.Empty)
             throw new ArgumentException("Identificador da rodada inválido.", nameof(rodadaId));
@@ -65,21 +66,26 @@ public sealed class RepositorioParticipacaoRodadaPostgreSQL(NpgsqlDataSource fon
         await using var transacao = await conexao.BeginTransactionAsync(cancellationToken);
 
         Guid? salaId;
+        string estadoRodada;
         await using (var verificar = new NpgsqlCommand(
-            "SELECT sala_id FROM rodadas WHERE id = @id FOR UPDATE", conexao, transacao))
+            "SELECT sala_id, estado FROM rodadas WHERE id = @id FOR UPDATE", conexao, transacao))
         {
             verificar.Parameters.AddWithValue("id", rodadaId);
             await using var leitor = await verificar.ExecuteReaderAsync(cancellationToken);
             if (!await leitor.ReadAsync(cancellationToken))
                 throw new KeyNotFoundException("Rodada não encontrada.");
             salaId = leitor.IsDBNull(0) ? null : leitor.GetGuid(0);
+            estadoRodada = leitor.GetString(1);
         }
+
+        if (exigirSalaPublica && (!salaId.HasValue || estadoRodada is not ("RASCUNHO" or "PRONTA")))
+            throw new InvalidOperationException("A entrada pública só é permitida em rodada vinculada a sala pública antes da abertura.");
 
         if (salaId.HasValue)
         {
             short capacidade;
             await using (var verificarSala = new NpgsqlCommand(
-                "SELECT estado, capacidade_jogadores FROM salas WHERE id = @id FOR UPDATE",
+                "SELECT estado, tipo_acesso, capacidade_jogadores FROM salas WHERE id = @id FOR UPDATE",
                 conexao, transacao))
             {
                 verificarSala.Parameters.AddWithValue("id", salaId.Value);
@@ -88,7 +94,9 @@ public sealed class RepositorioParticipacaoRodadaPostgreSQL(NpgsqlDataSource fon
                     throw new KeyNotFoundException("Sala vinculada à rodada não encontrada.");
                 if (leitorSala.GetString(0) != "ATIVA")
                     throw new InvalidOperationException("A sala está inativa e não aceita novas participações.");
-                capacidade = leitorSala.GetInt16(1);
+                if (exigirSalaPublica && leitorSala.GetString(1) != "PUBLICA")
+                    throw new InvalidOperationException("A entrada voluntária só é permitida em sala pública.");
+                capacidade = leitorSala.GetInt16(2);
             }
 
             await using var contar = new NpgsqlCommand(
