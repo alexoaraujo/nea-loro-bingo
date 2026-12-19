@@ -156,7 +156,7 @@ Metas de usuários simultâneos, p95, disponibilidade, RTO/RPO e retenção não
 ## 7. Bloqueios de aceite remanescentes
 
 1. Homologação visual da matriz 3x9 e sua projeção 3x5 em dispositivos reais; equivalência visual com o legado não certificada.
-2. Tratamento de rodada sem vencedor após 90 bolas (o encerramento automático após CARTELA_CHEIA já está implementado).
+2. Homologação funcional de rodada sem vencedor após 90 bolas (encerramento automático e persistência implementados).
 3. Teste de concorrência distribuída e reconciliação após falha durante publicação SignalR.
 4. Relatório de reivindicações de ganhador, exportação de tentativas de marcação e fluxo formal de contestação.
 5. OIDC real, claims/roles do tenant, testes HTTP 401/403 e testes E2E de navegador.
