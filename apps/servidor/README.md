@@ -1,28 +1,46 @@
 # Servidor do NEA Loto Bingo Online
 
-Código inicial do domínio do servidor em .NET 10. O módulo não contém conexão com banco legado, nem dependência do projeto Neon `sorteio` ou do clone `dbbingo`.
+Código do servidor em .NET 10. Todo o conteúdo e as mensagens da aplicação devem permanecer em português do Brasil, preservando nomes técnicos de protocolos e bibliotecas.
 
-## Conteúdo implementado
+## Módulos
 
-- Sequência LOTO 90 com Fisher-Yates e `RandomNumberGenerator.GetInt32`.
-- Validação de cartela com 15 números únicos em três grupos de cinco.
-- Gerador inicial de cartelas com seleção sem reposição no intervalo 1..90.
-- Avaliador de máscaras de vitória configuráveis, sem assumir que Linha, Quina, Loto ou Bingo correspondem a regras específicas.
-- Serviço de sorteio que exige persistência antes de retornar o evento para publicação.
-- Máquina de estados de rodada com oito estados e validação explícita de transições e cancelamento autorizado.
+- `NeaLotoBingo.Dominio`: regras puras de sorteio LOTO 90, cartelas 15 posições, avaliação de padrões e máquina de estados.
+- `NeaLotoBingo.Persistencia.PostgreSQL`: persistência Npgsql, gravação atômica de bolas e chaves idempotentes, além da Outbox transacional.
+- `NeaLotoBingo.Dominio.Testes`: testes unitários do domínio.
+- `NeaLotoBingo.Persistencia.Testes`: testes de integração com PostgreSQL efêmero no GitHub Actions.
 
-## Limites importantes
+## Sorteio e persistência
 
-A política inicial de cartela seleciona 15 números uniformemente no intervalo 1..90, ordena e reparte em três grupos consecutivos de cinco. É uma regra técnica provisória, não uma alegação de equivalência com o legado. A distribuição poderá ser substituída por outra política sem alterar a entidade Cartela15.
+O motor usa Fisher-Yates e `RandomNumberGenerator.GetInt32`. A persistência bloqueia a linha da rodada com `SELECT ... FOR UPDATE`, valida estado, sequência e unicidade do número, grava a bola, a chave idempotente e a mensagem `BOLA_SORTEADA` na Outbox dentro da mesma transação. O evento só é retornado após o commit.
 
-A interface `IRepositorioSorteio` é apenas um contrato. Ainda não existe implementação PostgreSQL, transação serializada, controle de estado da rodada, outbox ou publicação SignalR. Portanto, o serviço de sorteio ainda não está pronto para uso concorrente em produção. A constraint única por rodada/número e a idempotência precisam ser aplicadas na implementação persistente.
+A persistência usa `READ COMMITTED` com bloqueio explícito da rodada. O teste concorrente verifica 24 solicitações para a mesma rodada. A entrega da Outbox é pelo menos uma vez; o consumidor deverá deduplicar por identificador de mensagem.
 
-## Executar testes
+## Migrações
+
+- `001_fundacao_sorteio.sql`: rodadas, bolas sorteadas e chaves idempotentes.
+- `002_outbox_transacional.sql`: mensagens transacionais.
+- `003_reserva_outbox.sql`: reserva temporária de mensagens por publicador.
+
+As migrations ainda não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
+
+## Testes
 
 Com SDK .NET 10 instalado:
 
 ```bash
 dotnet test apps/servidor/NeaLotoBingo.Dominio.Testes/NeaLotoBingo.Dominio.Testes.csproj
+NEA_TEST_DATABASE_URL="Host=localhost;Database=nea_loto_bingo_teste;Username=postgres;Password=postgres" dotnet test apps/servidor/NeaLotoBingo.Persistencia.Testes/NeaLotoBingo.Persistencia.Testes.csproj
 ```
 
-Os testes foram escritos, mas ainda não executados nesta entrega.
+O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários e integração contra PostgreSQL efêmero.
+
+## Limites atuais
+
+- Não existe ainda publicador SignalR consumindo a Outbox.
+- Não existe API REST de comandos de rodada, nem autenticação OIDC/RBAC.
+- Ainda faltam política de retentativa com backoff, dead-letter, métricas e alertas.
+- Não foi executada migração no banco Neon novo.
+- A cartela gerada por seleção de 15 números é política provisória, sem equivalência certificada ao legado.
+- Os padrões de vitória continuam configuráveis e aguardam homologação funcional.
+
+**PRODUCTION: HOLD.** A aprovação do CI não certifica integração com Neon, segurança ponta a ponta, operação ou homologação.
