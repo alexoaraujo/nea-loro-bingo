@@ -225,7 +225,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             rodadaId, 0, 100, CancellationToken.None);
         Assert.Equal(4, todos.Count);
         Assert.Equal(Enumerable.Range(1, 4), todos.Select(x => x.Sequencia));
-        var eventoBola = Assert.Single(todos.Where(x => x.TipoEvento == "BOLA_SORTEADA"));
+        var eventoBola = Assert.Single(todos, x => x.TipoEvento == "BOLA_SORTEADA");
         Assert.Equal(bola.EventoId, eventoBola.EventoId);
         Assert.Equal(72, eventoBola.NumeroBola);
         Assert.Equal(1, eventoBola.SequenciaBola);
