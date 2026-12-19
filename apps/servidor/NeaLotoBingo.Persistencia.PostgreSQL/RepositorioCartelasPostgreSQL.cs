@@ -1,0 +1,152 @@
+using NeaLotoBingo.Dominio.Cartelas;
+using Npgsql;
+using NpgsqlTypes;
+
+namespace NeaLotoBingo.Persistencia.PostgreSQL;
+
+/// <summary>
+/// Persiste a distribuição de cartelas sem permitir atribuição a usuário não participante
+/// ou alteração do conjunto de cartelas após o início da rodada.
+/// </summary>
+public sealed class RepositorioCartelasPostgreSQL(NpgsqlDataSource fonteDados)
+{
+    public async Task DistribuirAsync(
+        CartelaDistribuida cartela,
+        CancellationToken cancelamento = default)
+    {
+        ArgumentNullException.ThrowIfNull(cartela);
+
+        await using var conexao = await fonteDados.OpenConnectionAsync(cancelamento);
+        await using var transacao = await conexao.BeginTransactionAsync(cancelamento);
+
+        await using (var comandoRodada = new NpgsqlCommand(
+            """
+            SELECT estado
+              FROM rodadas
+             WHERE id = @rodada_id
+             FOR UPDATE
+            """, conexao, transacao))
+        {
+            comandoRodada.Parameters.AddWithValue("rodada_id", NpgsqlDbType.Uuid, cartela.RodadaId);
+            var estado = await comandoRodada.ExecuteScalarAsync(cancelamento);
+            if (estado is null)
+                throw new KeyNotFoundException("Rodada não encontrada.");
+            if (estado is not string estadoTexto || estadoTexto is not ("RASCUNHO" or "PRONTA"))
+                throw new InvalidOperationException("A distribuição de cartelas só é permitida antes da abertura da rodada.");
+        }
+
+        await using (var comandoParticipante = new NpgsqlCommand(
+            """
+            SELECT 1
+              FROM participantes_rodada
+             WHERE rodada_id = @rodada_id
+               AND usuario_sub = @usuario_sub
+               AND revogado_em_utc IS NULL
+             FOR UPDATE
+            """, conexao, transacao))
+        {
+            comandoParticipante.Parameters.AddWithValue("rodada_id", NpgsqlDbType.Uuid, cartela.RodadaId);
+            comandoParticipante.Parameters.AddWithValue("usuario_sub", NpgsqlDbType.Varchar, cartela.UsuarioSub);
+            if (await comandoParticipante.ExecuteScalarAsync(cancelamento) is null)
+                throw new UnauthorizedAccessException("O usuário não possui participação ativa nesta rodada.");
+        }
+
+        await using (var comandoCartela = new NpgsqlCommand(
+            """
+            INSERT INTO cartelas (id, rodada_id, usuario_sub, ordem, estado, criada_em_utc)
+            VALUES (@id, @rodada_id, @usuario_sub, @ordem, 'ATIVA', @criada_em_utc)
+            """, conexao, transacao))
+        {
+            comandoCartela.Parameters.AddWithValue("id", NpgsqlDbType.Uuid, cartela.Id);
+            comandoCartela.Parameters.AddWithValue("rodada_id", NpgsqlDbType.Uuid, cartela.RodadaId);
+            comandoCartela.Parameters.AddWithValue("usuario_sub", NpgsqlDbType.Varchar, cartela.UsuarioSub);
+            comandoCartela.Parameters.AddWithValue("ordem", NpgsqlDbType.Smallint, cartela.Ordem);
+            comandoCartela.Parameters.AddWithValue("criada_em_utc", NpgsqlDbType.TimestampTz, cartela.CriadaEmUtc);
+            await comandoCartela.ExecuteNonQueryAsync(cancelamento);
+        }
+
+        await using (var comandoNumero = new NpgsqlCommand(
+            """
+            INSERT INTO cartela_numeros (cartela_id, posicao, numero)
+            VALUES (@cartela_id, @posicao, @numero)
+            """, conexao, transacao))
+        {
+            var parametroCartela = comandoNumero.Parameters.Add("cartela_id", NpgsqlDbType.Uuid);
+            var parametroPosicao = comandoNumero.Parameters.Add("posicao", NpgsqlDbType.Smallint);
+            var parametroNumero = comandoNumero.Parameters.Add("numero", NpgsqlDbType.Smallint);
+            parametroCartela.Value = cartela.Id;
+
+            for (short posicao = 0; posicao < Cartela15.QuantidadePosicoes; posicao++)
+            {
+                parametroPosicao.Value = posicao;
+                parametroNumero.Value = checked((short)cartela.Cartela.Numeros[posicao]);
+                await comandoNumero.ExecuteNonQueryAsync(cancelamento);
+            }
+        }
+
+        await transacao.CommitAsync(cancelamento);
+    }
+
+    public async Task<IReadOnlyList<CartelaDistribuida>> ListarDoUsuarioAsync(
+        Guid rodadaId,
+        string usuarioSub,
+        CancellationToken cancelamento = default)
+    {
+        if (rodadaId == Guid.Empty) throw new ArgumentException("Identificador da rodada inválido.", nameof(rodadaId));
+        if (string.IsNullOrWhiteSpace(usuarioSub)) throw new ArgumentException("Identificador do usuário obrigatório.", nameof(usuarioSub));
+
+        await using var conexao = await fonteDados.OpenConnectionAsync(cancelamento);
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT c.id, c.ordem, c.criada_em_utc,
+                   n.posicao, n.numero
+              FROM cartelas c
+              JOIN cartela_numeros n ON n.cartela_id = c.id
+             WHERE c.rodada_id = @rodada_id
+               AND c.usuario_sub = @usuario_sub
+               AND c.estado = 'ATIVA'
+             ORDER BY c.ordem, n.posicao
+            """, conexao);
+
+        comando.Parameters.AddWithValue("rodada_id", NpgsqlDbType.Uuid, rodadaId);
+        comando.Parameters.AddWithValue("usuario_sub", NpgsqlDbType.Varchar, usuarioSub.Trim());
+
+        var cartelas = new List<CartelaDistribuida>();
+        Guid? idAtual = null;
+        short ordemAtual = 0;
+        DateTimeOffset criadaAtual = default;
+        var numeros = new List<int>(Cartela15.QuantidadePosicoes);
+
+        async Task FinalizarAtualAsync()
+        {
+            if (idAtual is null) return;
+            if (numeros.Count != Cartela15.QuantidadePosicoes)
+                throw new InvalidOperationException("Cartela persistida com quantidade de posições inválida.");
+            cartelas.Add(CartelaDistribuida.Criar(
+                idAtual.Value, rodadaId, usuarioSub, ordemAtual, numeros, criadaAtual));
+            await Task.CompletedTask;
+        }
+
+        await using var leitor = await comando.ExecuteReaderAsync(cancelamento);
+        while (await leitor.ReadAsync(cancelamento))
+        {
+            var id = leitor.GetGuid(0);
+            if (idAtual != id)
+            {
+                await FinalizarAtualAsync();
+                numeros.Clear();
+                idAtual = id;
+                ordemAtual = leitor.GetInt16(1);
+                criadaAtual = leitor.GetFieldValue<DateTimeOffset>(2);
+            }
+
+            var posicao = leitor.GetInt16(3);
+            if (posicao != numeros.Count)
+                throw new InvalidOperationException("Sequência de posições da cartela inconsistente.");
+            numeros.Add(leitor.GetInt16(4));
+        }
+
+        await FinalizarAtualAsync();
+        return cartelas;
+    }
+}
