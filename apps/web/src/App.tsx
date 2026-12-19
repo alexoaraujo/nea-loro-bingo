@@ -7,6 +7,7 @@ import { obterChavePosicao, obterLinhasCompactas } from "./utilitarios/cartela";
 
 const autoridade = import.meta.env.VITE_OIDC_AUTHORITY;
 const clienteOidc = import.meta.env.VITE_OIDC_CLIENT_ID;
+const audienciaOidc = import.meta.env.VITE_OIDC_AUDIENCE;
 const redirecionamento = import.meta.env.VITE_OIDC_REDIRECT_URI
   ?? window.location.origin;
 
@@ -17,14 +18,14 @@ const nomesEtapas: Record<string, string> = {
 };
 
 export default function Aplicacao() {
-  if (!autoridade || !clienteOidc) {
+  if (!autoridade || !clienteOidc || !audienciaOidc) {
     return (
       <main className="pagina-central">
         <section className="cartao aviso-configuracao">
           <div className="marca">NEA <span>LOTO BINGO</span></div>
           <h1>Configuração de identidade pendente</h1>
           <p>O painel web está preparado, mas precisa das variáveis OIDC para autenticar jogadores.</p>
-          <p className="texto-tecnico">Configure VITE_OIDC_AUTHORITY e VITE_OIDC_CLIENT_ID no ambiente de execução.</p>
+          <p className="texto-tecnico">Configure VITE_OIDC_AUTHORITY, VITE_OIDC_CLIENT_ID e VITE_OIDC_AUDIENCE no ambiente de execução.</p>
         </section>
       </main>
     );
@@ -36,6 +37,7 @@ export default function Aplicacao() {
       client_id={clienteOidc}
       redirect_uri={redirecionamento}
       scope="openid profile"
+      extraQueryParams={{ audience: audienciaOidc }}
       onSigninCallback={() => {
         window.history.replaceState({}, document.title, window.location.pathname);
       }}
