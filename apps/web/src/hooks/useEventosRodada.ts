@@ -77,21 +77,35 @@ export function useEventosRodada(token: string | undefined, rodadaId: string) {
       if (ativo) setConectado(false);
     });
 
-    void novaConexao.start()
-      .then(async () => {
+    let temporizador: number | undefined;
+
+    const iniciar = async () => {
+      if (!ativo || novaConexao.state !== HubConnectionState.Disconnected) return;
+      try {
+        await novaConexao.start();
         if (!ativo) return;
         setConectado(novaConexao.state === HubConnectionState.Connected);
+        setErro(null);
         await recuperar();
-      })
-      .catch((falha: unknown) => {
-        if (ativo) {
-          setConectado(false);
-          setErro(falha instanceof Error ? falha.message : "Falha ao conectar ao painel em tempo real.");
-        }
-      });
+      } catch (falha: unknown) {
+        if (!ativo) return;
+        setConectado(false);
+        setErro(falha instanceof Error ? falha.message : "Falha ao conectar ao painel em tempo real.");
+        temporizador = window.setTimeout(() => void iniciar(), 5000);
+      }
+    };
+
+    novaConexao.onclose(() => {
+      if (!ativo) return;
+      setConectado(false);
+      temporizador = window.setTimeout(() => void iniciar(), 5000);
+    });
+
+    void iniciar();
 
     return () => {
       ativo = false;
+      if (temporizador !== undefined) window.clearTimeout(temporizador);
       conexao.current = null;
       void novaConexao.stop();
     };
