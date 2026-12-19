@@ -39,11 +39,14 @@ A política global de fallback exige usuário autenticado. Rotas públicas devem
 - `GET /api/v1/prontidao`: público; verifica conectividade PostgreSQL.
 - `GET /api/v1/identidade`: autenticado; retorna identificador `sub`, nome e papéis do token.
 - `POST /api/v1/rodadas/{rodadaId}/participantes`: somente administrador/operador; associa o `sub` informado a uma rodada existente e registra quem fez a associação.
+- `GET /api/v1/rodadas/{rodadaId}/eventos?aposSequencia=0&limite=100`: recupera eventos persistidos; jogador precisa estar associado à rodada; administrador, operador e auditor têm leitura privilegiada.
 - `/hubs/bingo`: SignalR autenticado; o identificador SignalR do cliente é derivado exclusivamente do claim OIDC `sub`.
 
 ## Autorização de destinatários SignalR
 
 A migration `005_participantes_rodada.sql` cria `participantes_rodada`, com chave composta rodada/usuário e trilha de associação e revogação. O repositório oferece associação idempotente, revogação e consulta de participantes ativos.
+
+A trilha `eventos_rodada` reúne transições e bolas sorteadas em sequência única e crescente por rodada. O endpoint de recuperação pagina por `aposSequencia`, permitindo que o cliente recupere eventos perdidos após reconexão. A bola mantém também sua sequência própria de sorteio.
 
 O publicador da Outbox consulta a lista de participantes ativos no PostgreSQL para cada mensagem e envia por `Clients.Users`. Não usa grupo público por rodada nem aceita que o cliente escolha a própria audiência. A consulta de destinatários é refeita a cada evento; uma revogação impede entregas consultadas depois da revogação. Uma mensagem já em trânsito no instante da revogação pode completar sua entrega.
 
@@ -64,6 +67,6 @@ O cadastro e a atribuição de papéis devem ser feitos no provedor OIDC ou por 
 - Ainda faltam testes automatizados de 401/403, emissor/audiência incorretos, token expirado, assinatura inválida, Hub e handshake.
 - A autorização por propriedade de cartela ainda será aplicada nos serviços/consultas.
 - A migration 005 ainda não foi aplicada ao Neon; o CI utiliza PostgreSQL descartável.
-- O publicador SignalR e a consulta dinâmica de destinatários foram implementados; CI da versão final e testes de transporte/reconexão ainda precisam ser concluídos.
+- O publicador SignalR, consulta dinâmica de destinatários e endpoint de replay foram implementados; CI da versão final e testes de transporte/reconexão ainda precisam ser concluídos.
 
 **Estado: implementação inicial; homologação de identidade, banco e transporte pendente. Produção: HOLD.**
