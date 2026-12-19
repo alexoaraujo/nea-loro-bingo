@@ -94,6 +94,42 @@ public sealed class RegrasBasicasTests
         Assert.Single(CatalogoPadroesTradicionais.Obter(EtapaPremiacaoTradicional.CartelaCheia));
     }
 
+
+    [Fact]
+    public void ApuracaoReconheceTodosOsGanhadoresDoMesmoCorte()
+    {
+        var rodadaId = Guid.NewGuid();
+        var matriz = GeradorCartela15.GerarCartela90();
+        var cartelas = new[]
+        {
+            CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, "jogador-1", 1, matriz, DateTimeOffset.UtcNow),
+            CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, "jogador-2", 1, matriz, DateTimeOffset.UtcNow)
+        };
+
+        var ganhadores = ApuradorTradicional.Apurar(
+            cartelas, matriz.Compacta3x5.ObterGrupo(0));
+
+        Assert.Equal(2, ganhadores.Count);
+        Assert.All(ganhadores, ganhador =>
+            Assert.Equal(EtapaPremiacaoTradicional.UmaLinha, ganhador.Etapa));
+        Assert.Equal(2, ganhadores.Select(ganhador => ganhador.CartelaId).Distinct().Count());
+    }
+
+    [Fact]
+    public void ApuracaoIgnoraEtapasJaEncerradas()
+    {
+        var rodadaId = Guid.NewGuid();
+        var matriz = GeradorCartela15.GerarCartela90();
+        var cartela = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, "jogador-1", 1, matriz, DateTimeOffset.UtcNow);
+
+        var ganhadores = ApuradorTradicional.Apurar(
+            [cartela], matriz.Compacta3x5.ObterGrupo(0),
+            new HashSet<EtapaPremiacaoTradicional> { EtapaPremiacaoTradicional.UmaLinha });
+
+        Assert.Empty(ganhadores);
+    }
+
     [Fact]
     public void CartelaRejeitaNumeroDuplicado()
     {
