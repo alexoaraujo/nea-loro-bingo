@@ -25,9 +25,10 @@ A API valida tokens JWT por OIDC com validação de emissor, audiência, assinat
 - `POST /api/v1/rodadas/{rodadaId}/participantes`: administrador/operador associa um jogador à rodada.
 - `POST /api/v1/rodadas/{rodadaId}/participantes/revogacoes`: administrador/operador revoga a participação.\n- `POST /api/v1/rodadas/{rodadaId}/cartelas`: operador distribui cartela gerada no servidor para participante ativo, antes da abertura.\n- `GET /api/v1/rodadas/{rodadaId}/minhas-cartelas`: jogador consulta somente suas próprias cartelas.
 - `PUT /api/v1/jogadores/meu-perfil`: cria/atualiza o nome público do jogador autenticado.\n- `GET /api/v1/jogadores/meu-perfil`: consulta o próprio perfil pelo claim `sub`.
+- `GET /api/v1/rodadas/{rodadaId}/premiacoes`: jogador participante consulta etapas tradicionais e ganhadores simultâneos.
 - `GET /api/v1/rodadas/{rodadaId}/eventos?aposSequencia=0&limite=100`: recupera a trilha persistida após a sequência informada; respeita participação e papéis privilegiados.
 
-A trilha `eventos_rodada` registra em sequência única transições e bolas sorteadas. O endpoint de recuperação permite buscar eventos perdidos por cursor após reconexão. O publicador da Outbox consulta participantes ativos no PostgreSQL e entrega eventos com `Clients.Users`, sem grupo público de rodada. A revogação impede novas entregas consultadas após sua gravação; uma mensagem já em trânsito pode completar. Quando não há participantes, a mensagem permanece pendente e é tentada novamente. As marcações das cartelas são calculadas no servidor por junção entre as posições da cartela e as bolas persistidas da mesma rodada; não são aceitas marcações enviadas pelo navegador. A entrega é pelo menos uma vez; clientes devem deduplicar pelo identificador do evento e reconciliar sequências. O tenant OIDC real e os testes com tokens reais ainda permanecem pendentes. Consulte [Identidade, autorização e comunicação em tempo real](../../docs/online/IDENTIDADE-E-AUTORIZACAO-OIDC.md).
+A trilha `eventos_rodada` registra em sequência única transições e bolas sorteadas. O endpoint de recuperação permite buscar eventos perdidos por cursor após reconexão. O publicador da Outbox consulta participantes ativos no PostgreSQL e entrega eventos com `Clients.Users`, sem grupo público de rodada. A apuração tradicional (uma linha, duas linhas e cartela cheia) ocorre na mesma transação da bola. Todos os cartões vencedores no mesmo corte são persistidos e publicados pela Outbox antes da confirmação de entrega. A revogação impede novas entregas consultadas após sua gravação; uma mensagem já em trânsito pode completar. Quando não há participantes, a mensagem permanece pendente e é tentada novamente. As marcações das cartelas são calculadas no servidor por junção entre as posições da cartela e as bolas persistidas da mesma rodada; não são aceitas marcações enviadas pelo navegador. A entrega é pelo menos uma vez; clientes devem deduplicar pelo identificador do evento e reconciliar sequências. O tenant OIDC real e os testes com tokens reais ainda permanecem pendentes. Consulte [Identidade, autorização e comunicação em tempo real](../../docs/online/IDENTIDADE-E-AUTORIZACAO-OIDC.md).
 
 ## Migrações
 
@@ -35,7 +36,8 @@ A trilha `eventos_rodada` registra em sequência única transições e bolas sor
 - `002_outbox_transacional.sql`: mensagens transacionais.
 - `003_reserva_outbox.sql`: reserva temporária de mensagens por publicador.
 - `004_auditoria_rodada.sql`: eventos sequenciais e auditáveis de rodada.
-- `005_participantes_rodada.sql`: associação e revogação auditável de participantes.\n- `006_jogadores_cartelas.sql`: perfis básicos de jogadores, cartelas e 15 posições normalizadas.
+- `005_participantes_rodada.sql`: associação e revogação auditável de participantes.\n- `006_jogadores_cartelas.sql`: perfis básicos de jogadores e cartelas 3x9 com coordenadas, projetadas em 3x5.
+- `007_apuracao_tradicional.sql`: etapas de premiação e ganhadores simultâneos.
 
 As migrations ainda não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
 
