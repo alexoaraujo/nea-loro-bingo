@@ -61,3 +61,12 @@ Idioma: português do Brasil
 - Total: **64/64**.
 - O teste confirma que a inativação bloqueada por rodada ativa não deixa evento de auditoria residual (rollback integral); quando permitida, registra uma única transição com o ator autenticado.
 - Runs 230 e 231 falharam por incompatibilidade temporária na atualização da assinatura do método. Foram corrigidos antes do run 232; run 232 e run 234 passaram.
+
+
+### Consulta da auditoria e autorização — run 239
+
+- Run **50545345634**: **SUCCESS**.
+- PostgreSQL: 33/33; domínio: 25/25; API HTTP: 7/7.
+- Total: **65/65**.
+- O novo endpoint de consulta de eventos de sala foi compilado e o teste HTTP confirmou que Jogador recebe 403.
+- O teste de integração consulta a trilha persistida e confirma ator e estados anterior/novo.
