@@ -82,9 +82,20 @@ public sealed class CartelasTests
     public void Cartela90RejeitaNumeroForaDaFaixaDaColuna()
     {
         var posicoes = CriarCartelaValida();
-        posicoes[0] = posicoes[0] with { Numero = 10 };
+        posicoes[0] = posicoes[0] with { Numero = 12 };
 
         Assert.Throws<ArgumentException>(() => new Cartela90(posicoes));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(91)]
+    public void Cartela90RejeitaNumeroForaDoUniverso(int numero)
+    {
+        var posicoes = CriarCartelaValida();
+        posicoes[0] = posicoes[0] with { Numero = numero };
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Cartela90(posicoes));
     }
 
     [Fact]
