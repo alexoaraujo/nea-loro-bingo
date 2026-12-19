@@ -443,3 +443,45 @@ O lote foi reduzido para cinco mensagens e a reserva ampliada para dez minutos. 
 - A falha das runs 64–67 foi causada pela asserção global do teste Outbox e foi corrigida; não se deve ocultar as execuções FAILURE do histórico.
 
 Runs **50537466433** (run 69) e **50537475073** (run 70): **SUCCESS**, incluindo o isolamento do teste de retry da Outbox e a compilação do contrato de revogação. Runs **50537485394** (run 71), **50537501810** (run 72) e **50537524077** (run 73) ainda estão em andamento, validando o endpoint de revogação e a remoção dos avisos xUnit. Registrar o resultado final após conclusão.
+
+
+## 17. Módulo inicial de jogadores e cartelas — implementação em validação
+
+### Escopo implementado na branch de trabalho
+
+- Migration `006_jogadores_cartelas.sql`: tabelas `jogadores`, `cartelas` e `cartela_numeros`, com chaves, restrições de faixa, posição, unicidade e vínculo com participante da rodada.
+- Domínio `CartelaDistribuida`: identifica cartela, rodada, usuário proprietário, ordem e instante de criação; reutiliza a validação de 15 números distintos entre 1 e 90.
+- `RepositorioCartelasPostgreSQL`: bloqueia a rodada com `FOR UPDATE`, só distribui em `RASCUNHO` ou `PRONTA`, exige participante ativo e grava cartela e suas 15 posições na mesma transação.
+- `POST /api/v1/rodadas/{rodadaId}/cartelas`: protegido pela política `Operador`; o servidor gera os números e não aceita números definidos pelo cliente.
+- `GET /api/v1/rodadas/{rodadaId}/minhas-cartelas`: protegido pela política `Jogador`; usa exclusivamente o claim `sub` para filtrar a propriedade.
+- Testes de domínio do vínculo cartela/rodada/jogador.
+- Testes PostgreSQL para distribuição, consulta por proprietário, isolamento entre usuários, participante revogado e bloqueio de distribuição após abertura da rodada.
+
+### Decisões e limites
+
+- A distribuição é permitida somente antes da abertura da rodada. O bloqueio da linha da rodada serializa distribuição com transições concorrentes que também respeitem o bloqueio.
+- A associação à rodada é uma pré-condição; cartela não pode ser criada para usuário não participante ou participante revogado.
+- A geração atual permanece provisória: 15 números aleatórios distintos de 1..90, ordenados e divididos em três grupos consecutivos de cinco. Não equivale a uma matriz tradicional por dezenas/colunas.
+- Marcação e apuração ainda não foram adicionadas ao módulo de cartelas. As marcações serão derivadas das bolas persistidas e validadas pelo servidor; não confiar em estado visual enviado pelo cliente.
+- A tabela `jogadores` foi criada como base para perfil, mas o fluxo de perfil/nome de exibição ainda precisa de endpoint e política próprios.
+- Limites de quantidade de cartelas por jogador permanecem configuráveis e não foram inventados como regra oficial.
+- A migration 006 não foi aplicada ao Neon. O CI executa migrations em PostgreSQL descartável.
+
+### Incidente e validação
+
+- Run **50537822796** (run 78), commit `bf3c4075...`: **FAILURE** na compilação da API. A etapa de domínio e persistência compilou; o build da API falhou após inclusão das rotas. A causa reproduzida no código foi parâmetro/variável não utilizado no tratamento de exceção, com `TreatWarningsAsErrors=true`.
+- Correção aplicada no commit `51beb09a...`: remoção do parâmetro não utilizado e ajuste da assinatura da rota.
+- Runs 79 e 80 e run 81, que inclui os testes de integração de cartelas, foram disparadas; seus resultados devem ser registrados após conclusão.
+- Não declarar módulo aprovado até o CI do commit final concluir com sucesso e incluir os testes PostgreSQL.
+
+### Próximas atividades
+
+1. Confirmar runs 79–81 e corrigir qualquer falha de build/teste antes de avançar.
+2. Acrescentar endpoint e persistência de perfil do jogador, sem guardar credenciais.
+3. Implementar leitura de cartelas e marcações automáticas derivadas da trilha de bolas.
+4. Implementar reivindicação manual como comando idempotente, validado integralmente no servidor.
+5. Criar testes de concorrência de distribuição, duplicidade de ordem e corrida com revogação/abertura da rodada.
+6. Criar testes HTTP 401/403 e ownership; testar SignalR e reconexão.
+7. Revisar privilégios mínimos e triggers/constraints de integridade antes da aplicação de migrations no Neon.
+
+**Estado atual:** código inicial de jogadores/cartelas implementado na branch isolada; CI em andamento após uma falha de compilação já corrigida. **PRODUCTION: HOLD.**
