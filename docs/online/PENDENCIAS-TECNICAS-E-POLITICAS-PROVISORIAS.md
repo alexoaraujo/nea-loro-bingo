@@ -975,7 +975,7 @@ O teste executa as 90 bolas sem cartelas, confirma estado CONCLUIDA, zero ganhad
 - Branch `main` preservada; nenhuma integração foi realizada.
 - Nenhuma Pull Request aberta.
 - A API do GitHub informa que a branch de trabalho não está protegida (`protected=false`). Configurar regras de proteção/CI obrigatório antes de qualquer integração.
-- O CI do servidor run 239 aprovou 33 PostgreSQL + 25 domínio + 7 HTTP = 65/65 testes; o CI web run 60 aprovou 3/3 testes e build com 66 módulos. Run 240, com teste adicional de idempotência da auditoria de sala, está em execução.
+- O CI do servidor run 239 aprovou 33 PostgreSQL + 25 domínio + 7 HTTP = 65/65 testes; o CI web run 60 aprovou 3/3 testes e build com 66 módulos. Run 240 também aprovou 65/65, incluindo teste de idempotência da auditoria de sala.
 
 **PRODUCTION: HOLD.** Não iniciar implantação pública ou promover código para `main` sem homologação integrada, OIDC real, banco Neon preparado, backup/restauração e aceite dos testes pendentes.
 
@@ -1046,3 +1046,6 @@ A migration 011 será exercitada no PostgreSQL efêmero do CI. Ela **não foi ap
 
 
 - Run 239 (**50545345634**) confirmou **65/65** testes: 33 PostgreSQL, 25 domínio e 7 HTTP. A consulta de auditoria de sala e a política 403 para Jogador passaram.
+
+
+- Run 240 (**50545458529**) terminou **SUCCESS**: PostgreSQL 33/33, domínio 25/25 e API HTTP 7/7 = **65/65**. O teste adicional confirmou que repetir a atribuição do mesmo estado da sala não duplica evento de auditoria.
