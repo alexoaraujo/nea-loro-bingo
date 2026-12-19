@@ -1040,3 +1040,6 @@ A migration 011 será exercitada no PostgreSQL efêmero do CI. Ela **não foi ap
 - Consulta retorna ator, estado anterior, estado novo e data; limite validado entre 1 e 200; ordenação mais recente primeiro.
 - Teste HTTP adicionado para confirmar que Jogador recebe 403.
 - Execução do CI que contém este novo teste e a migration 011 ainda pendente de conclusão.
+
+
+- Run 234 (**50545250419**) aprovou 33 testes PostgreSQL + 25 de domínio + 6 HTTP = **64/64**, incluindo migration 011 e teste de rollback da auditoria.
