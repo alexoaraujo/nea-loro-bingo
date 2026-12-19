@@ -31,6 +31,7 @@ A API valida tokens JWT por OIDC com validação de emissor, audiência, assinat
 - `GET /api/v1/jogadores/meu-perfil`: consulta o próprio perfil pelo claim `sub`.
 - `GET /api/v1/rodadas/{rodadaId}/premiacoes`: jogador participante consulta etapas tradicionais e ganhadores simultâneos.
 - `GET /api/v1/painel-publico/rodadas/{rodadaId}`: painel anônimo de sala pública, sem `sub`, IDs de usuários ou referências de operador.
+- `GET /api/v1/auditoria/rodadas/{rodadaId}/marcacoes-manuais`: consulta restrita a Auditor/Administrador, com até 500 solicitações e sem chaves de idempotência.
 - `POST /api/v1/rodadas/{rodadaId}/cartelas/{cartelaId}/marcacoes`: registra solicitação manual; o servidor valida propriedade, participação, número da cartela e bola já sorteada.
 - `POST /api/v1/salas`, `GET /api/v1/salas`, `GET /api/v1/salas/{salaId}/rodadas`: criação e listagem de salas/rodadas por visibilidade.
 - `POST /api/v1/salas/{salaId}/rodadas`: operador cria rodada em sala ativa.
