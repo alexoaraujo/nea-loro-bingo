@@ -14,7 +14,25 @@ public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
     private readonly NpgsqlDataSource _fonteDados =
         fonteDados ?? throw new ArgumentNullException(nameof(fonteDados));
 
-    public async Task<Guid> CriarAsync(
+    public Task<Guid> CriarAsync(
+        string atorReferencia,
+        DateTimeOffset agoraUtc,
+        CancellationToken cancellationToken) =>
+        CriarInternoAsync(null, atorReferencia, agoraUtc, cancellationToken);
+
+    public Task<Guid> CriarNaSalaAsync(
+        Guid salaId,
+        string atorReferencia,
+        DateTimeOffset agoraUtc,
+        CancellationToken cancellationToken)
+    {
+        if (salaId == Guid.Empty)
+            throw new ArgumentException("O identificador da sala é obrigatório.", nameof(salaId));
+        return CriarInternoAsync(salaId, atorReferencia, agoraUtc, cancellationToken);
+    }
+
+    private async Task<Guid> CriarInternoAsync(
+        Guid? salaId,
         string atorReferencia,
         DateTimeOffset agoraUtc,
         CancellationToken cancellationToken)
@@ -28,12 +46,24 @@ public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
         await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
         await using var transacao = await conexao.BeginTransactionAsync(cancellationToken);
 
+        if (salaId.HasValue)
+        {
+            await using var comandoSala = new NpgsqlCommand(
+                "SELECT estado FROM salas WHERE id = @sala_id FOR UPDATE", conexao, transacao);
+            comandoSala.Parameters.AddWithValue("sala_id", salaId.Value);
+            var estadoSala = await comandoSala.ExecuteScalarAsync(cancellationToken) as string
+                ?? throw new KeyNotFoundException("Sala não encontrada.");
+            if (estadoSala != "ATIVA")
+                throw new InvalidOperationException("Não é possível criar rodada em sala inativa.");
+        }
+
         await using (var comando = new NpgsqlCommand("""
-            INSERT INTO rodadas (id, estado, criada_em_utc, atualizada_em_utc)
-            VALUES (@id, @estado, @agora, @agora)
+            INSERT INTO rodadas (id, sala_id, estado, criada_em_utc, atualizada_em_utc)
+            VALUES (@id, @sala_id, @estado, @agora, @agora)
             """, conexao, transacao))
         {
             comando.Parameters.AddWithValue("id", rodadaId);
+            comando.Parameters.AddWithValue("sala_id", (object?)salaId ?? DBNull.Value);
             comando.Parameters.AddWithValue("estado", estado);
             comando.Parameters.AddWithValue("agora", agoraUtc);
             await comando.ExecuteNonQueryAsync(cancellationToken);
