@@ -6,7 +6,8 @@ import type {
   IdentidadeApi,
   SalaApi,
   RodadaSalaApi,
-  BolaSorteadaApi
+  BolaSorteadaApi,
+  MarcacaoManualAuditoriaApi
 } from "../modelos";
 
 const baseApi = import.meta.env.VITE_API_URL ?? "";
@@ -188,4 +189,15 @@ export async function obterPainelPublico(rodadaId: string) {
       : `Falha ao consultar painel público (HTTP ${resposta.status}).`);
   }
   return await resposta.json() as import("../modelos").PainelPublicoApi;
+}
+
+export async function obterAuditoriaMarcacoes(
+  token: string,
+  rodadaId: string
+): Promise<MarcacaoManualAuditoriaApi[]> {
+  const resposta = await requisitar<{ registros: MarcacaoManualAuditoriaApi[] }>(
+    `/api/v1/auditoria/rodadas/${encodeURIComponent(rodadaId)}/marcacoes-manuais?limite=200`,
+    token
+  );
+  return resposta.registros;
 }
