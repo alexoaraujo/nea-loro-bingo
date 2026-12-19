@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using NeaLotoBingo.Dominio.Cartelas;
 using NeaLotoBingo.Persistencia.PostgreSQL;
+using Npgsql;
 
 namespace NeaLotoBingo.Api.Cartelas;
 
@@ -51,6 +52,10 @@ public static class RotasCartelas
             catch (InvalidOperationException erro)
             {
                 return Results.Conflict(new { mensagem = erro.Message });
+            }
+            catch (PostgresException erro) when (erro.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                return Results.Conflict(new { mensagem = "Já existe uma cartela com essa ordem para o jogador nesta rodada." });
             }
         })
         .RequireAuthorization("Operador")
