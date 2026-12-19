@@ -362,7 +362,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _cartelas.DistribuirAsync(cartela, CancellationToken.None));
     }
-\n    private async Task<Guid> CriarRodadaAsync(string estado)
+
+    private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
         await using var conexao = await _fonteDados.OpenConnectionAsync();
