@@ -41,7 +41,7 @@ Os arquivos `.ui` em `src/*/ui/` podem ser abertos e editados no Qt Designer.
 - Origem adicional do Gerencial: https://github.com/alexoaraujo/loto/tree/loto/Gerencial
 - Este repositório: https://github.com/alexoaraujo/nea-loro-bingo
 
-## Fidelidade e segurança
+## Documentação oficial em português do Brasil\n\nA regra de idioma e o índice dos documentos da plataforma on-line estão em [docs/online/INDICE-DOCUMENTACAO-PT-BR.md](docs/online/INDICE-DOCUMENTACAO-PT-BR.md). Toda documentação nova, interface, mensagem e manual deve seguir pt-BR.\n\n## Fidelidade e segurança
 
 - Executáveis, DLLs e OCXs originais são preservados.
 - Nenhuma operação de sorteio, movimentação financeira ou conexão de produção é executada pelas interfaces ainda não certificadas.
