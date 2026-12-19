@@ -19,8 +19,9 @@ export function PainelSalasJogador({
     void obterSalas(token)
       .then((lista) => {
         if (!ativo) return;
-        setSalas(lista);
-        if (lista.length > 0) setSalaId(lista[0].id);
+        const publicas = lista.filter((sala) => sala.tipoAcesso === "PUBLICA" && sala.estado === "ATIVA");
+        setSalas(publicas);
+        if (publicas.length > 0) setSalaId(publicas[0].id);
       })
       .catch((falha: unknown) => {
         if (ativo) setErro(falha instanceof Error ? falha.message : "Não foi possível listar salas públicas.");
