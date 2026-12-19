@@ -961,3 +961,8 @@ O teste distribui uma cartela, sorteia seus 15 números e confirma um ganhador d
 - Total: **58/58 aprovados**.
 
 O teste executa as 90 bolas sem cartelas, confirma estado CONCLUIDA, zero ganhadores e rejeição da tentativa de uma 91ª bola. A mesma rotina registra os eventos de finalização/conclusão e a mensagem Outbox na transação da 90ª bola.
+
+### Painel público após conclusão sem ganhador — run 59
+
+- Run **50543313435** (run 59): **SUCCESS**, 3/3 testes web e build Vite com 66 módulos.
+- O painel público agora distingue etapa concluída, rodada cancelada e etapa sem ganhador após o limite de 90 bolas.
