@@ -52,3 +52,12 @@ Idioma: português do Brasil
 ## Decisão operacional
 
 **PRODUCTION: HOLD.** Nenhuma implantação, promoção para `main`, aplicação de migration no Neon ou conexão com bancos legados está autorizada por este relatório.
+
+
+### Execução de CI após a migration 011 — run 234
+
+- Run **50545250419**: **SUCCESS**.
+- PostgreSQL: 33/33; domínio: 25/25; API HTTP: 6/6.
+- Total: **64/64**.
+- O teste confirma que a inativação bloqueada por rodada ativa não deixa evento de auditoria residual (rollback integral); quando permitida, registra uma única transição com o ator autenticado.
+- Runs 230 e 231 falharam por incompatibilidade temporária na atualização da assinatura do método. Foram corrigidos antes do run 232; run 232 e run 234 passaram.
