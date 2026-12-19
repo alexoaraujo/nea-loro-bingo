@@ -64,6 +64,10 @@ public sealed class PublicadorOutboxSignalR(
         {
             using var documento = JsonDocument.Parse(mensagem.ConteudoJson);
             var conteudo = documento.RootElement.Clone();
+            var eventoId = conteudo.TryGetProperty("evento_id", out var identificadorEvento)
+                && identificadorEvento.TryGetGuid(out var guidEvento)
+                    ? guidEvento
+                    : mensagem.Id;
 
             var destinatarios = await participacoes.ObterUsuariosAtivosAsync(
                 mensagem.AgregadoId, cancellationToken);
@@ -79,7 +83,8 @@ public sealed class PublicadorOutboxSignalR(
             await hub.Clients.Users(destinatarios)
                 .SendAsync("EventoRodada", new
                 {
-                    eventoId = mensagem.Id,
+                    eventoId,
+                    mensagemOutboxId = mensagem.Id,
                     rodadaId = mensagem.AgregadoId,
                     tipoEvento = mensagem.TipoEvento,
                     criadoEmUtc = mensagem.CriadaEmUtc,
