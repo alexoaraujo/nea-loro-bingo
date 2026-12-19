@@ -593,7 +593,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await using (var leitor = await comandoContagem.ExecuteReaderAsync())
         {
             while (await leitor.ReadAsync())
-                contagens[leitor.GetString(0)] = leitor.GetInt32(1);
+                contagens[leitor.GetString(0)] = Convert.ToInt32(leitor.GetInt64(1));
         }
 
         Assert.Equal(1, contagens["UMA_LINHA"]);
