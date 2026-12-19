@@ -46,7 +46,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | TEC-007 | Interface React/PWA | Painéis de jogador, operador, auditor e público implementados | E2E navegador, acessibilidade, instalação PWA e dispositivos reais |
 | TEC-008 | OIDC e RBAC | Validação JWT/OIDC e papéis Administrador, Operador, Jogador e Auditor implementados | Login real do provedor, sessão, revogação e E2E |
 | TEC-009 | Auditoria e integridade | Eventos de rodada, alterações de estado de salas, marcações manuais e reivindicações persistidos; consulta de auditoria de sala restrita a Auditor/Administrador | Exportação, cadeia de hashes, trilha completa de ações administrativas e verificação independente |
-| TEC-010 | Testes integrados | CI PostgreSQL, domínio, frontend e 6 testes HTTP de autenticação/autorização aprovados; concorrência de capacidade e apuração cobertas | Ampliar testes HTTP dos fluxos de negócio, WebSocket, recuperação e segurança |
+| TEC-010 | Testes integrados | CI PostgreSQL, domínio, frontend e 7 testes HTTP de autenticação/autorização aprovados; concorrência de capacidade e apuração cobertas | Ampliar testes HTTP dos fluxos de negócio, WebSocket, recuperação e segurança |
 | TEC-011 | Observabilidade e operação | Health/readiness e logs básicos implementados | Métricas, tracing, alertas, backup/restore e runbooks |
 | TEC-012 | Homologação multiplataforma | Layouts responsivos e PWA implementados | Testes em Windows, Linux, macOS, Android, iOS, tablets e TVs |
 
@@ -1039,7 +1039,10 @@ A migration 011 será exercitada no PostgreSQL efêmero do CI. Ela **não foi ap
 - Criado `GET /api/v1/auditoria/salas/{salaId}/eventos`, protegido pela política `Auditor` (Administrador também permitido).
 - Consulta retorna ator, estado anterior, estado novo e data; limite validado entre 1 e 200; ordenação mais recente primeiro.
 - Teste HTTP adicionado para confirmar que Jogador recebe 403.
-- Execução do CI que contém este novo teste e a migration 011 ainda pendente de conclusão.
+- Run 239 (`50545345634`) aprovou: PostgreSQL 33/33, domínio 25/25 e API HTTP 7/7 = **65/65**. A migration 011, consulta da auditoria e restrição de acesso foram compiladas/testadas.
 
 
 - Run 234 (**50545250419**) aprovou 33 testes PostgreSQL + 25 de domínio + 6 HTTP = **64/64**, incluindo migration 011 e teste de rollback da auditoria.
+
+
+- Run 239 (**50545345634**) confirmou **65/65** testes: 33 PostgreSQL, 25 domínio e 7 HTTP. A consulta de auditoria de sala e a política 403 para Jogador passaram.
