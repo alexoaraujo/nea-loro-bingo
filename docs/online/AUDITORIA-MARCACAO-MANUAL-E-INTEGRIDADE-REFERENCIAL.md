@@ -72,3 +72,16 @@ O runner de integração aplica migrations em ordem alfabética e copia `*.sql` 
 ## 8. Resultado
 
 A aplicação já validava a rodada no caminho normal; a nova FK composta fecha a lacuna de integridade no banco. O teste de integração verifica a tentativa de associação cruzada. A correção aguarda CI.
+
+
+## 9. Falha inicial do CI e correção
+
+As execuções 246 e 247 falharam porque o runner reaplica os arquivos SQL em uma base PostgreSQL compartilhada pelos casos de teste. A migration 012 removia a FK antiga, mas tentava criar novamente `fk_marcacao_manual_bola_rodada` sem removê-la quando já existia.
+
+Causa raiz: idempotência incompleta da migration, não erro na chave estrangeira composta nem no teste de referência cruzada.
+
+Correção aplicada:
+- a migration 012 agora remove tanto `fk_marcacao_manual_bola` quanto `fk_marcacao_manual_bola_rodada` antes de criar a FK composta;
+- a operação pode ser repetida sem colisão de nome.
+
+Execução 248, commit `399f3004067a7ad3eaa0e5097f8e34726adb26d3`: **QUEUED** nesta atualização. A aprovação depende de confirmar todas as suítes e o teste SQLSTATE 23503.
