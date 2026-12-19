@@ -106,6 +106,35 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
                 await comando.ExecuteNonQueryAsync(cancellationToken);
             }
 
+            var estadoNovoEvento = estado == "ABERTA" ? "SORTEANDO" : estado;
+            int sequenciaEvento;
+            await using (var comando = new NpgsqlCommand(
+                "SELECT COALESCE(MAX(sequencia), 0) + 1 FROM eventos_rodada WHERE rodada_id = @rodada_id",
+                conexao, transacao))
+            {
+                comando.Parameters.AddWithValue("rodada_id", rodadaId);
+                sequenciaEvento = Convert.ToInt32(await comando.ExecuteScalarAsync(cancellationToken));
+            }
+
+            await using (var comando = new NpgsqlCommand("""
+                INSERT INTO eventos_rodada
+                    (id, rodada_id, sequencia, tipo_evento, estado_anterior,
+                     estado_novo, motivo, ator_referencia, ocorrido_em_utc)
+                VALUES
+                    (@id, @rodada_id, @sequencia, 'BOLA_SORTEADA', @estado_anterior,
+                     @estado_novo, @motivo, 'sistema:sorteio', @ocorrido)
+                """, conexao, transacao))
+            {
+                comando.Parameters.AddWithValue("id", eventoId);
+                comando.Parameters.AddWithValue("rodada_id", rodadaId);
+                comando.Parameters.AddWithValue("sequencia", sequenciaEvento);
+                comando.Parameters.AddWithValue("estado_anterior", estado);
+                comando.Parameters.AddWithValue("estado_novo", estadoNovoEvento);
+                comando.Parameters.AddWithValue("motivo", $"Bola {numero} sorteada.");
+                comando.Parameters.AddWithValue("ocorrido", ocorridoEmUtc);
+                await comando.ExecuteNonQueryAsync(cancellationToken);
+            }
+
             var conteudoEvento = JsonSerializer.Serialize(new
             {
                 evento_id = eventoId,
