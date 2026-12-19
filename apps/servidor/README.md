@@ -9,6 +9,7 @@ Código inicial do domínio do servidor em .NET 10. O módulo não contém conex
 - Gerador inicial de cartelas com seleção sem reposição no intervalo 1..90.
 - Avaliador de máscaras de vitória configuráveis, sem assumir que Linha, Quina, Loto ou Bingo correspondem a regras específicas.
 - Serviço de sorteio que exige persistência antes de retornar o evento para publicação.
+- Máquina de estados de rodada com oito estados e validação explícita de transições e cancelamento autorizado.
 
 ## Limites importantes
 
