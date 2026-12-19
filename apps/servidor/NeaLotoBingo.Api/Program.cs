@@ -10,6 +10,7 @@ using NeaLotoBingo.Api.Cartelas;
 using NeaLotoBingo.Api.Jogadores;
 using NeaLotoBingo.Api.Apuracao;
 using NeaLotoBingo.Api.Salas;
+using NeaLotoBingo.Api.PainelPublico;
 using NeaLotoBingo.Api.Sorteio;
 using NeaLotoBingo.Dominio.Sorteio;
 using NeaLotoBingo.Persistencia.PostgreSQL;
@@ -29,6 +30,7 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
     construtor.Services.AddSingleton<RepositorioApuracaoPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioSalasPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioMarcacoesManuaisPostgreSQL>();
+    construtor.Services.AddSingleton<RepositorioPainelPublicoPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioRodadaPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioSorteioPostgreSQL>();
     construtor.Services.AddSingleton<IRepositorioSorteio>(provedor => provedor.GetRequiredService<RepositorioSorteioPostgreSQL>());
@@ -177,6 +179,7 @@ aplicacao.MapHub<HubBingo>("/hubs/bingo")
 
 aplicacao.MapRotasCartelas();
 aplicacao.MapRotasMarcacoesManuais();
+aplicacao.MapRotasPainelPublico();
 aplicacao.MapRotasJogadores();
 aplicacao.MapRotasApuracao();
 aplicacao.MapRotasSalas();
