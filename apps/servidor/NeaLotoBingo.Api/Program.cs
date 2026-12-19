@@ -32,6 +32,7 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
     construtor.Services.AddSingleton<RepositorioSalasPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioMarcacoesManuaisPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioPainelPublicoPostgreSQL>();
+    construtor.Services.AddSingleton<RepositorioReivindicacoesGanhadorPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioRodadaPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioSorteioPostgreSQL>();
     construtor.Services.AddSingleton<IRepositorioSorteio>(provedor => provedor.GetRequiredService<RepositorioSorteioPostgreSQL>());
@@ -184,6 +185,7 @@ aplicacao.MapRotasPainelPublico();
 aplicacao.MapRotasAuditoria();
 aplicacao.MapRotasJogadores();
 aplicacao.MapRotasApuracao();
+aplicacao.MapRotasReivindicacoesGanhador();
 aplicacao.MapRotasSalas();
 aplicacao.MapRotasSorteio();
 
