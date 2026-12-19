@@ -44,7 +44,13 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var replay = await _repositorio.PersistirProximaBolaAsync(
             rodadaId, 12, chave, DateTimeOffset.UtcNow, CancellationToken.None);
 
-        Assert.Equal(primeiro, replay);
+        Assert.Equal(primeiro.EventoId, replay.EventoId);
+        Assert.Equal(primeiro.RodadaId, replay.RodadaId);
+        Assert.Equal(primeiro.Sequencia, replay.Sequencia);
+        Assert.Equal(primeiro.Numero, replay.Numero);
+        // PostgreSQL TIMESTAMPTZ armazena precisão de microssegundos;
+        // a comparação de identidade do evento não depende dos ticks do relógio local.
+        Assert.Equal(primeiro.OcorridoEmUtc.ToUnixTimeMilliseconds(), replay.OcorridoEmUtc.ToUnixTimeMilliseconds());
         Assert.Equal(1, await ContarBolasAsync(rodadaId));
         Assert.Equal("SORTEANDO", await ObterEstadoAsync(rodadaId));
     }
