@@ -50,3 +50,10 @@ pytest -q
 ```
 
 Os testes verificam XML Qt Designer, carregamento via QUiLoader, presença dos controles recuperados e bloqueio das operações ainda não reconstruídas.
+
+
+## Modelo isolado de ciclo de vida (novo)
+
+`src/sorteio_desktop/lifecycle.py` contém uma máquina de estados determinística para testar a orquestração da interface: DRAFT → READY → RUNNING ↔ PAUSED, com saídas CANCELLED ou FINISHED. Ela rejeita transições inválidas e mantém um histórico imutável de eventos.
+
+**Importante:** essa máquina é uma política explícita da nova aplicação para testes e não uma tradução certificada do fluxo VB6. Não contém algoritmo aleatório, timer, persistência, COM, ADO ou SQL. Os botões da tela continuam desabilitados até a reconstrução dos eventos originais.
