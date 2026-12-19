@@ -95,7 +95,7 @@ public sealed class RepositorioReivindicacoesGanhadorPostgreSQL(NpgsqlDataSource
             localizarGanhador.Parameters.AddWithValue("usuario", usuarioSub);
             localizarGanhador.Parameters.AddWithValue("etapa", etapaCodigo);
             var valor = await localizarGanhador.ExecuteScalarAsync(cancelamento);
-            if (valor is not null and not DBNull)
+            if (valor is not null && valor is not DBNull)
                 sequenciaBola = Convert.ToInt16(valor);
         }
 
