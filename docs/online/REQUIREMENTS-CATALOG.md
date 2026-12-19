@@ -142,19 +142,23 @@ Metas quantitativas (SLO, usuários simultâneos, p95, RTO/RPO, retenção) não
 - Aplicativos nativos separados antes de validar PWA e requisitos de loja/notificações.
 - Importação de dados pessoais/financeiros reais para desenvolvimento.
 
-## 6. Requisitos de modalidade — decisões bloqueadoras
+## 6. Baseline funcional aprovada para o MVP — modalidade e estrutura da cartela
 
-Antes de implementar gerador de cartela, marcação e validação de ganhador, aprovar:
-1. Modalidade(s) suportadas no MVP.
-2. Faixa numérica e quantidade de bolas por rodada.
-3. Geometria da cartela (linhas, colunas, células livres e quantidade de números).
-4. Distribuição de números por coluna/linha e regras de geração.
-5. Padrões vencedores e códigos.
-6. Se padrões podem coexistir na mesma rodada.
-7. Empate, simultaneidade e ordem de reivindicações.
-8. Encerramento automático/manual e limite de bolas.
-9. Política de pausa, cancelamento e retomada.
-10. Critério de validação e contestação.
+**Decisões do responsável pelo produto, registradas em 2026-12-19:**
+- Modalidade exclusiva do MVP: **LOTO de 90 bolas**, com universo numérico de 1 a 90 e sem repetição dentro da rodada.
+- Estrutura da cartela: **15 posições numéricas, organizadas em três grupos de cinco**.
+- A baseline aprova a modalidade e a estrutura/agrupamento; não aprova ainda a distribuição numérica por posição, a geometria visual exata, nem padrões vencedores.
+- A implementação deve versionar essas regras e não inferir colunas, faixas por grupo, células livres ou ordem visual sem evidência/aprovação adicional.
+
+Continuam bloqueando a implementação do gerador/validador:
+1. Distribuição de números por posição/grupo e algoritmo de geração de cartela.
+2. Geometria visual final e semântica de cada grupo.
+3. Padrões vencedores e códigos oficiais; reconciliar Linha/Bingo com CadJogada e demais fontes.
+4. Se padrões podem coexistir na mesma rodada e qual a precedência.
+5. Empate, simultaneidade e ordem de reivindicações.
+6. Encerramento automático/manual e limite de bolas aplicável.
+7. Política de pausa, cancelamento e retomada.
+8. Critério de validação e contestação.
 
 ## 7. Critérios de aceite da Fase 01
 
@@ -169,4 +173,4 @@ A Fase 01 somente será ACCEPTED quando:
 - matriz de rastreabilidade requisito → módulo → teste → evidência publicada;
 - riscos P0 resolvidos ou formalmente aceitos.
 
-Estado atual: **PARTIAL**. Este catálogo organiza a baseline, mas as regras de cartela, padrões e transições ainda precisam de confirmação.
+Estado atual: **PARTIAL**. Modalidade LOTO 90 e estrutura 15 posições/3 grupos de cinco aprovadas. Distribuição dos números, padrões vencedores, empate e transições ainda precisam de confirmação.
