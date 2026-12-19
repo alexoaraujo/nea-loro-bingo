@@ -22,10 +22,10 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 |---|---|---|---|
 | PEND-001 | Distribuição numérica da cartela | Gerador tradicional 3x9 implementado; 15 números, cinco por linha, colunas por faixa e CSPRNG | Homologação visual e estatística ampliada |
 | PEND-002 | Geometria da cartela | 3x9 e projeção compacta 3x5 implementadas sobre a mesma cartela | Testes visuais em dispositivos reais e equivalência com legado não certificada |
-| PEND-003 | Padrões e premiação | Uma linha, duas linhas e cartela cheia com apuração transacional | Tratamento de rodada sem vencedor após 90 bolas |
+| PEND-003 | Padrões e premiação | Uma linha, duas linhas e cartela cheia com apuração transacional; sem vencedor após 90 bolas encerra a rodada | Homologação funcional e testes de estresse |
 | PEND-004 | Validação de vitória | Máscaras completas verificadas pelo servidor; quatro marcas não geram vitória | Nenhuma alteração de autoridade do servidor; homologação funcional |
 | PEND-005 | Empates e múltiplos ganhadores | Todos os cartões válidos no mesmo corte são persistidos | Teste de estresse distribuído e homologação |
-| PEND-006 | Encerramento da rodada | Cartela cheia conclui automaticamente; transições e cancelamento autorizados persistidos | Política de encerramento sem vencedor após 90 bolas |
+| PEND-006 | Encerramento da rodada | Cartela cheia conclui automaticamente; 90 bolas sem cartela cheia também concluem a rodada; transições e cancelamento autorizados persistidos | Homologação operacional e recuperação após falha |
 | PEND-007 | Reivindicação manual | Endpoint idempotente confirma somente ganhador já validado pelo motor; tentativas são auditadas | Fluxo formal de contestação e relatório/exportação |
 | PEND-008 | Distribuição de cartelas | Associação jogador/rodada, distribuição pelo operador, entrada pública e capacidade de sala implementadas | Teste E2E de ponta a ponta e regras de moderação |
 | PEND-009 | Identidade e OIDC | JWT/OIDC configurável, claims e políticas RBAC implementados | Provedor real, tenant, login/callback/logout e E2E 401/403 |
