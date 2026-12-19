@@ -17,7 +17,7 @@ Adotar inicialmente um **monólito modular cliente/servidor**, com fronteiras in
 | Backend | .NET 10 LTS / ASP.NET Core | API, DI, autorização, background workers e SignalR | Proposta |
 | Cliente web | React + TypeScript | UI responsiva e ecossistema multiplataforma | Proposta |
 | PWA | Service Worker + Web App Manifest | Instalação e experiência mobile compatível | Proposta |
-| Persistência | PostgreSQL | Transações, constraints, JSONB seletivo, índices e concorrência | Proposta |
+| Persistência | PostgreSQL 18 no Neon dedicado `nea-loto-bingo-online` | Transações, constraints, índices e concorrência; projeto isolado provisionado em Fase 01 | Banco provisionado; schema de domínio pendente |
 | ORM | EF Core + Npgsql | Migrations e persistência tipada; SQL explícito em pontos críticos | Proposta |
 | Tempo real | ASP.NET Core SignalR | Grupos por sala/rodada e reconexão | Proposta |
 | Identidade | OIDC/OAuth 2.1 Authorization Code + PKCE | Provedor externo e padrão aberto | Proposta; provedor pendente |
@@ -332,7 +332,15 @@ Testes estatísticos do RNG são auxiliares; não substituem revisão do uso de 
 - Aprovar modelo de identidade (UUID ou BIGINT).
 - Aprovar papéis e matriz de permissões.
 
-## 15. Resultado
+## 15. Banco Neon dedicado e isolamento do legado
+
+O projeto Neon exclusivo foi provisionado em 2026-12-19: `nea-loto-bingo-online` (`red-violet-87288642`), PostgreSQL 18, região `aws-sa-east-1`, branch `main` (`br-fragrant-bird-b6uvmxao`) e database `nea_loto_bingo`. Inspeção SQL read-only confirmou PostgreSQL 18.7, schema `public`, zero tabelas e zero views de aplicação.
+
+**Regra mandatória:** a aplicação, migrations, testes e operações do NEA não podem conectar ao SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. O legado é consultado apenas por evidências documentais/exportadas. Ver `NEW-NEON-DATABASE-BASELINE.md` e `DATABASE-COMPARISON-AND-NEW-MODEL.md`.
+
+A branch não pôde ser protegida porque o plano Neon atual não oferece proteção de branch. O banco segue sem schema de negócio; migrations ficam para a Fase 03, depois de revisão. O papel owner nunca será usado pela API.
+
+## 16. Resultado
 
 **Arquitetura lógica: documentada.**
 **Contratos REST/SignalR: propostos, não implementados.**
