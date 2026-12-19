@@ -649,3 +649,13 @@ A sequência completa das três etapas tradicionais (uma linha, duas linhas e ca
 - Total: **45/45 aprovados**.
 
 O teste executou as 15 bolas de uma única cartela em ordem por linha e confirmou encerramento de UMA_LINHA na sequência 5, DUAS_LINHAS na sequência 10 e CARTELA_CHEIA na sequência 15, com um ganhador persistido em cada etapa.
+
+
+### Revogação de participante aplicada à consulta e à apuração — CI
+
+- Run **50539545800** (run 143), commit testado `af8d4c4fa45290e54500be57e9efe8583b0fd726`: **SUCCESS**.
+- Integração PostgreSQL: **21/21 aprovados**.
+- Domínio: **25/25 aprovados**.
+- Total: **46/46 aprovados**.
+
+O teste adicional distribuiu cartelas a dois participantes, revogou um deles antes da abertura e confirmou que o participante revogado não consulta mais a cartela e não entra na apuração; o participante ativo permaneceu elegível. A consulta de cartelas e o apurador agora filtram a associação ativa no PostgreSQL; o endpoint de cartelas também verifica participação ativa antes de responder.
