@@ -795,6 +795,44 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 agora.AddSeconds(3), CancellationToken.None));
     }
 
+
+    [Fact]
+    public async Task EntradaVoluntariaExigeSalaPublicaEAntecedeAbertura()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var salaPublica = await _salas.CriarAsync(
+            "Sala de entrada", null, "PUBLICA", 5,
+            "oidc|operador", agora, CancellationToken.None);
+        var salaPrivada = await _salas.CriarAsync(
+            "Sala fechada", null, "PRIVADA", 5,
+            "oidc|operador", agora, CancellationToken.None);
+        var rodadaPublica = await _rodadas.CriarNaSalaAsync(
+            salaPublica.Id, "oidc|operador", agora.AddSeconds(1), CancellationToken.None);
+        var rodadaPrivada = await _rodadas.CriarNaSalaAsync(
+            salaPrivada.Id, "oidc|operador", agora.AddSeconds(2), CancellationToken.None);
+
+        await _participacoes.AssociarAsync(
+            rodadaPublica, "oidc|jogador-publico", "oidc|jogador-publico",
+            agora.AddSeconds(3), CancellationToken.None, exigirSalaPublica: true);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _participacoes.AssociarAsync(
+                rodadaPrivada, "oidc|jogador-privado", "oidc|jogador-privado",
+                agora.AddSeconds(4), CancellationToken.None, exigirSalaPublica: true));
+
+        await _rodadas.TransicionarAsync(
+            rodadaPublica, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador", false, agora.AddSeconds(5), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaPublica, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador", false, agora.AddSeconds(6), CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _participacoes.AssociarAsync(
+                rodadaPublica, "oidc|novo-jogador", "oidc|novo-jogador",
+                agora.AddSeconds(7), CancellationToken.None, exigirSalaPublica: true));
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
