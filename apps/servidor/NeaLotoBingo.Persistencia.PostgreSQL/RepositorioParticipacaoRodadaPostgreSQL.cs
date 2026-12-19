@@ -105,6 +105,7 @@ public sealed class RepositorioParticipacaoRodadaPostgreSQL(NpgsqlDataSource fon
                   FROM participantes_rodada p
                   JOIN rodadas r ON r.id = p.rodada_id
                  WHERE r.sala_id = @sala
+                   AND r.estado NOT IN ('CONCLUIDA', 'CANCELADA')
                    AND p.revogado_em_utc IS NULL
                    AND p.usuario_sub <> @usuario
                 """, conexao, transacao);
