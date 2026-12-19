@@ -26,6 +26,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     private RepositorioCartelasPostgreSQL _cartelas = null!;
     private RepositorioJogadoresPostgreSQL _jogadores = null!;
     private RepositorioApuracaoPostgreSQL _apuracao = null!;
+    private RepositorioSalasPostgreSQL _salas = null!;
 
     public async Task InitializeAsync()
     {
@@ -38,6 +39,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _cartelas = new RepositorioCartelasPostgreSQL(_fonteDados);
         _jogadores = new RepositorioJogadoresPostgreSQL(_fonteDados);
         _apuracao = new RepositorioApuracaoPostgreSQL(_fonteDados);
+        _salas = new RepositorioSalasPostgreSQL(_fonteDados);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
@@ -688,6 +690,45 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var cartelas = await _cartelas.ListarDoUsuarioAsync(
             rodadaId, jogadorSub, CancellationToken.None);
         Assert.Single(cartelas);
+    }
+
+
+    [Fact]
+    public async Task SalasPublicasEPrivadasRespeitamVisibilidadeERecebemRodadas()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var publica = await _salas.CriarAsync(
+            "Sala Aberta", "Sala para jogadores", "PUBLICA", 50,
+            "oidc|operador", agora, CancellationToken.None);
+        var privada = await _salas.CriarAsync(
+            "Sala Reservada", null, "PRIVADA", 20,
+            "oidc|operador", agora, CancellationToken.None);
+
+        var visiveisAoJogador = await _salas.ListarAsync(
+            incluirPrivadas: false, incluirInativas: false, CancellationToken.None);
+        Assert.Contains(visiveisAoJogador, sala => sala.Id == publica.Id);
+        Assert.DoesNotContain(visiveisAoJogador, sala => sala.Id == privada.Id);
+
+        var visiveisAoOperador = await _salas.ListarAsync(
+            incluirPrivadas: true, incluirInativas: false, CancellationToken.None);
+        Assert.Contains(visiveisAoOperador, sala => sala.Id == publica.Id);
+        Assert.Contains(visiveisAoOperador, sala => sala.Id == privada.Id);
+
+        var rodadaPublica = await _rodadas.CriarNaSalaAsync(
+            publica.Id, "oidc|operador", agora.AddSeconds(1), CancellationToken.None);
+        var rodadaPrivada = await _rodadas.CriarNaSalaAsync(
+            privada.Id, "oidc|operador", agora.AddSeconds(2), CancellationToken.None);
+
+        var rodadasPublicas = await _salas.ListarRodadasAsync(
+            publica.Id, incluirPrivadas: false, CancellationToken.None);
+        var rodadasPrivadasParaJogador = await _salas.ListarRodadasAsync(
+            privada.Id, incluirPrivadas: false, CancellationToken.None);
+        var rodadasPrivadasParaOperador = await _salas.ListarRodadasAsync(
+            privada.Id, incluirPrivadas: true, CancellationToken.None);
+
+        Assert.Contains(rodadasPublicas, rodada => rodada.Id == rodadaPublica);
+        Assert.Empty(rodadasPrivadasParaJogador);
+        Assert.Contains(rodadasPrivadasParaOperador, rodada => rodada.Id == rodadaPrivada);
     }
 
     private async Task<Guid> CriarRodadaAsync(string estado)
