@@ -158,3 +158,20 @@ export function distribuirCartela(
     body: JSON.stringify({ usuarioSub, ordem })
   });
 }
+
+export function solicitarMarcacaoManual(
+  token: string,
+  rodadaId: string,
+  cartelaId: string,
+  numero: number,
+  chaveIdempotencia: string
+): Promise<{ resultado: "ACEITA" | "REJEITADA"; motivo: string; numero: number }> {
+  return requisitar(
+    `/api/v1/rodadas/${encodeURIComponent(rodadaId)}/cartelas/${encodeURIComponent(cartelaId)}/marcacoes`,
+    token,
+    {
+      method: "POST",
+      body: JSON.stringify({ numero, chaveIdempotencia })
+    }
+  );
+}
