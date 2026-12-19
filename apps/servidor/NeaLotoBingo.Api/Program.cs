@@ -64,4 +64,4 @@ aplicacao.MapGet("/api/v1/prontidao", async (
 
 aplicacao.Run();
 
-public partial class Program;
+public partial class Program { }
