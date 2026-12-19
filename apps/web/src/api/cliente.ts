@@ -134,9 +134,9 @@ export function transicionarRodada(
   });
 }
 
-export function sortearProximaBola(token: string, rodadaId: string): Promise<BolaSorteadaApi> {
+export function sortearProximaBola(token: string, rodadaId: string, chaveIdempotencia: string): Promise<BolaSorteadaApi> {
   return requisitar(`/api/v1/rodadas/${encodeURIComponent(rodadaId)}/sorteio/proxima`, token, {
     method: "POST",
-    body: JSON.stringify({ chaveIdempotencia: crypto.randomUUID() })
+    body: JSON.stringify({ chaveIdempotencia })
   });
 }
