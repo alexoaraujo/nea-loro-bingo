@@ -181,15 +181,15 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             rodadaId, 64, Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow, CancellationToken.None);
 
         var primeiraReserva = await _outbox.ReservarLoteAsync(
-            "publicador-a", 1, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
-        var mensagem = Assert.Single(primeiraReserva);
+            "publicador-a", 200, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
+        var mensagem = Assert.Single(primeiraReserva.Where(x => x.AgregadoId == rodadaId));
 
         Assert.True(await _outbox.RegistrarFalhaAsync(
             mensagem.Id, "publicador-a", "falha simulada no teste", CancellationToken.None));
 
         var segundaReserva = await _outbox.ReservarLoteAsync(
-            "publicador-b", 1, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
-        var repetida = Assert.Single(segundaReserva);
+            "publicador-b", 200, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
+        var repetida = Assert.Single(segundaReserva.Where(x => x.Id == mensagem.Id));
         Assert.Equal(mensagem.Id, repetida.Id);
         Assert.Equal(2, repetida.Tentativas);
     }
