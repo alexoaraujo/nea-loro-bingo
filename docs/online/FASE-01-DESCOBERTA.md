@@ -129,3 +129,30 @@ Também foram detalhados os parâmetros de entrada e saída do binder `sp_SORTEI
 A documentação complementar está em [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md).
 
 **Efeito sobre o aceite:** os itens de distribuição de cartelas, máscaras vencedoras, empates, reivindicações e encerramento continuam pendentes. Esta descoberta amplia a rastreabilidade, mas não libera a implementação da apuração. Nenhum teste de aplicação ou operação de banco foi executado nesta atualização.
+
+
+## 13. Revisão de situação após a descoberta — 19/12/2026
+
+A seção 4 e o resultado da seção 10 registram corretamente o estado observado na data da descoberta. Eles não devem ser interpretados como descrição do estado atual da plataforma. Após a linha de base inicial, a branch `platform/online-foundation` recebeu implementação substancial do servidor .NET 10, persistência PostgreSQL, API REST, SignalR, aplicação React/PWA e testes automatizados.
+
+### Implementações posteriores verificadas no repositório
+
+- Domínio de sorteio LOTO 90 com CSPRNG, cartelas 3x9 e visão compacta 3x5.
+- Persistência transacional de bolas, eventos da rodada e Outbox.
+- Salas, participantes, jogadores, cartelas, marcações manuais auditáveis e apuração tradicional.
+- Encerramento automático por cartela cheia ou por 90 bolas sem cartela cheia.
+- API autenticada com políticas de papéis e Hub SignalR autenticado.
+- Recuperação de eventos por cursor e painéis web de jogador, operador, auditor e público.
+- Migrations 001–010 criadas e exercitadas no PostgreSQL descartável do CI.
+
+### Evidência de testes posterior à descoberta
+
+Na execução GitHub Actions do servidor **run 227** (ID `50544075269`), o CI terminou com sucesso: 33 testes de integração PostgreSQL, 25 testes de domínio e 6 testes HTTP, totalizando **64/64**. A execução web **run 59** (ID `50543313435`) terminou com sucesso, com 3/3 testes e build Vite.
+
+Esses resultados comprovam somente os testes executados no ambiente efêmero do CI. Não comprovam OIDC com tenant real, implantação, aplicação de migrations no Neon, SignalR em rede real, recuperação após falha de infraestrutura ou homologação multiplataforma.
+
+### Estado atual do Neon e limites
+
+A inspeção de leitura do projeto exclusivo `nea-loto-bingo-online`, branch `main`, banco `nea_loto_bingo`, continua mostrando somente o schema `public`, sem tabelas de aplicação e sem dados gravados. As migrations 001–010 **não foram aplicadas**. O SQL Server legado, o projeto Neon `sorteio` e o clone `dbbingo` permanecem fora do caminho de conexão da nova aplicação.
+
+**Resultado atualizado:** a descoberta documental permanece parcialmente concluída quanto às decisões funcionais e operacionais; a implementação posterior avançou substancialmente, mas homologação integrada e produção continuam bloqueadas. Consultar [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md) para o estado vivo.
