@@ -1,0 +1,131 @@
+using System.Security.Claims;
+using NeaLotoBingo.Persistencia.PostgreSQL;
+
+namespace NeaLotoBingo.Api.Salas;
+
+public sealed record CriarSalaRequest(
+    string Nome,
+    string? Descricao,
+    string TipoAcesso,
+    short CapacidadeJogadores);
+
+public static class RotasSalas
+{
+    public static IEndpointRouteBuilder MapRotasSalas(this IEndpointRouteBuilder rotas)
+    {
+        rotas.MapPost("/api/v1/salas", async (
+            CriarSalaRequest requisicao,
+            ClaimsPrincipal usuario,
+            IServiceProvider servicos,
+            CancellationToken cancelamento) =>
+        {
+            var criador = usuario.FindFirst("sub")?.Value;
+            if (string.IsNullOrWhiteSpace(criador))
+                return Results.Unauthorized();
+
+            var repositorio = servicos.GetService<RepositorioSalasPostgreSQL>();
+            if (repositorio is null)
+                return Results.Json(new { mensagem = "Persistência não configurada." },
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+
+            try
+            {
+                var sala = await repositorio.CriarAsync(
+                    requisicao.Nome, requisicao.Descricao,
+                    requisicao.TipoAcesso.Trim().ToUpperInvariant(),
+                    requisicao.CapacidadeJogadores, criador,
+                    DateTimeOffset.UtcNow, cancelamento);
+                return Results.Created("/api/v1/salas", sala);
+            }
+            catch (ArgumentException erro)
+            {
+                return Results.BadRequest(new { mensagem = erro.Message });
+            }
+        })
+        .RequireAuthorization("Operador")
+        .WithName("CriarSala")
+        .WithTags("Salas")
+        .WithSummary("Cria sala pública ou privada com capacidade limitada.");
+
+        rotas.MapGet("/api/v1/salas", async (
+            ClaimsPrincipal usuario,
+            IServiceProvider servicos,
+            CancellationToken cancelamento) =>
+        {
+            var repositorio = servicos.GetService<RepositorioSalasPostgreSQL>();
+            if (repositorio is null)
+                return Results.Json(new { mensagem = "Persistência não configurada." },
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+
+            var operador = usuario.IsInRole("administrador") || usuario.IsInRole("operador");
+            var salas = await repositorio.ListarAsync(
+                incluirPrivadas: operador,
+                incluirInativas: operador,
+                cancelamento);
+            return Results.Ok(new { quantidade = salas.Count, salas });
+        })
+        .RequireAuthorization("Jogador")
+        .WithName("ListarSalas")
+        .WithTags("Salas")
+        .WithSummary("Lista salas públicas ativas; operador também pode consultar salas privadas e inativas.");
+
+        rotas.MapGet("/api/v1/salas/{salaId:guid}/rodadas", async (
+            Guid salaId,
+            ClaimsPrincipal usuario,
+            IServiceProvider servicos,
+            CancellationToken cancelamento) =>
+        {
+            var repositorio = servicos.GetService<RepositorioSalasPostgreSQL>();
+            if (repositorio is null)
+                return Results.Json(new { mensagem = "Persistência não configurada." },
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+
+            var operador = usuario.IsInRole("administrador") || usuario.IsInRole("operador");
+            var rodadas = await repositorio.ListarRodadasAsync(salaId, operador, cancelamento);
+            return Results.Ok(new { salaId, quantidade = rodadas.Count, rodadas });
+        })
+        .RequireAuthorization("Jogador")
+        .WithName("ListarRodadasDaSala")
+        .WithTags("Salas")
+        .WithSummary("Lista rodadas da sala respeitando sua visibilidade.");
+
+        rotas.MapPost("/api/v1/salas/{salaId:guid}/rodadas", async (
+            Guid salaId,
+            ClaimsPrincipal usuario,
+            IServiceProvider servicos,
+            CancellationToken cancelamento) =>
+        {
+            var ator = usuario.FindFirst("sub")?.Value;
+            if (string.IsNullOrWhiteSpace(ator))
+                return Results.Unauthorized();
+
+            var repositorio = servicos.GetService<RepositorioRodadaPostgreSQL>();
+            if (repositorio is null)
+                return Results.Json(new { mensagem = "Persistência não configurada." },
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+
+            try
+            {
+                var rodadaId = await repositorio.CriarNaSalaAsync(
+                    salaId, ator, DateTimeOffset.UtcNow, cancelamento);
+                return Results.Created(
+                    $"/api/v1/salas/{salaId}/rodadas",
+                    new { rodadaId, salaId, estado = "RASCUNHO" });
+            }
+            catch (KeyNotFoundException)
+            {
+                return Results.NotFound();
+            }
+            catch (InvalidOperationException erro)
+            {
+                return Results.Conflict(new { mensagem = erro.Message });
+            }
+        })
+        .RequireAuthorization("Operador")
+        .WithName("CriarRodadaNaSala")
+        .WithTags("Salas")
+        .WithSummary("Cria rodada em sala ativa; somente administrador ou operador.");
+
+        return rotas;
+    }
+}
