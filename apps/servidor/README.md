@@ -6,7 +6,7 @@ Código do servidor em .NET 10. Todo o conteúdo e as mensagens da aplicação d
 
 - `NeaLotoBingo.Dominio`: regras puras de sorteio LOTO 90, cartelas 15 posições, avaliação de padrões e máquina de estados.
 - `NeaLotoBingo.Persistencia.PostgreSQL`: persistência Npgsql, gravação atômica de bolas e chaves idempotentes, Outbox transacional e trilha de eventos/transições de rodadas.
-- `NeaLotoBingo.Api`: base ASP.NET Core com verificações operacionais e OpenAPI restrito ao ambiente Development.
+- `NeaLotoBingo.Api`: API ASP.NET Core, OIDC/JWT, políticas RBAC, endpoint de identidade, Hub SignalR autenticado e verificações operacionais.
 - `NeaLotoBingo.Dominio.Testes`: testes unitários do domínio.
 - `NeaLotoBingo.Persistencia.Testes`: testes de integração com PostgreSQL efêmero no GitHub Actions.
 
@@ -15,6 +15,15 @@ Código do servidor em .NET 10. Todo o conteúdo e as mensagens da aplicação d
 O motor usa Fisher-Yates e `RandomNumberGenerator.GetInt32`. A persistência bloqueia a linha da rodada com `SELECT ... FOR UPDATE`, valida estado, sequência e unicidade do número, grava a bola, a chave idempotente e a mensagem `BOLA_SORTEADA` na Outbox dentro da mesma transação. O evento só é retornado após o commit.
 
 A persistência usa `READ COMMITTED` com bloqueio explícito da rodada. O teste concorrente verifica 24 solicitações para a mesma rodada. A entrega da Outbox é pelo menos uma vez; o consumidor deverá deduplicar por identificador de mensagem.
+
+## Identidade e tempo real
+
+A API valida tokens JWT por OIDC com validação de emissor, audiência, assinatura e expiração. A configuração é feita por `NEA_OIDC_AUTHORITY`, `NEA_OIDC_AUDIENCE` e `NEA_OIDC_ROLE_CLAIM_TYPE`. Os papéis previstos são `administrador`, `operador`, `jogador` e `auditor`. A política de fallback exige autenticação em novas rotas, salvo declaração explícita de acesso anônimo.
+
+- `GET /api/v1/identidade`: retorna identidade autenticada e papéis do token.
+- `/hubs/bingo`: Hub SignalR autenticado; associa a conexão ao grupo privado do próprio usuário.
+
+O Hub ainda não permite ingressar em salas/rodadas nem publica eventos de jogo. Isso aguarda autorização de propriedade e integração do publicador Outbox. A configuração do tenant OIDC e os testes com tokens reais também permanecem pendentes. Consulte [Identidade, autorização e comunicação em tempo real](../../docs/online/IDENTIDADE-E-AUTORIZACAO-OIDC.md).
 
 ## Migrações
 
@@ -38,9 +47,10 @@ O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes 
 
 ## Limites atuais
 
-- Não existe ainda publicador SignalR consumindo a Outbox.
-- A API contém apenas endpoints operacionais de saúde/prontidão; comandos de jogo aguardam OIDC/RBAC.
-- Ainda faltam política de retentativa com backoff, dead-letter, métricas e alertas.
+- OIDC está implementado na API, mas ainda não foi ligado a um tenant real nem validado com tokens de homologação.
+- O Hub SignalR está autenticado, mas ainda não autoriza ingresso em salas/rodadas e não transmite bolas.
+- O publicador SignalR da Outbox, backoff, dead-letter, métricas e alertas ainda faltam.
+- Testes automatizados específicos de 401/403, claims, Hub e reconexão ainda faltam.
 - Não foi executada migração no banco Neon novo.
 - A cartela gerada por seleção de 15 números é política provisória, sem equivalência certificada ao legado.
 - Os padrões de vitória continuam configuráveis e aguardam homologação funcional.
