@@ -29,8 +29,8 @@ public sealed class PublicadorOutboxSignalR(
             {
                 var lote = await _repositorio.ReservarLoteAsync(
                     _identificadorPublicador,
-                    limite: 50,
-                    duracaoReserva: TimeSpan.FromSeconds(45),
+                    limite: 5,
+                    duracaoReserva: TimeSpan.FromMinutes(10),
                     DateTimeOffset.UtcNow,
                     stoppingToken);
 
