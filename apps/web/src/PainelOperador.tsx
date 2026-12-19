@@ -4,6 +4,7 @@ import {
   associarParticipante,
   criarRodadaNaSala,
   criarSala,
+  distribuirCartela,
   obterRodadasSala,
   obterSalas,
   sortearProximaBola,
@@ -188,6 +189,7 @@ function CartaoRodadaOperador({
 }) {
   const [proximoEstado, setProximoEstado] = useState(proximosEstados[rodada.estado]?.[0] ?? "");
   const [usuarioSub, setUsuarioSub] = useState("");
+  const [ordemCartela, setOrdemCartela] = useState("1");
   const [chaveSorteio, setChaveSorteio] = useState<string | null>(null);
   const opcoes = proximosEstados[rodada.estado] ?? [];
 
@@ -223,10 +225,21 @@ function CartaoRodadaOperador({
     }
   }
 
+  async function distribuir() {
+    try {
+      const ordem = Number(ordemCartela);
+      await distribuirCartela(token, rodada.id, usuarioSub, ordem);
+      setOrdemCartela(String(ordem + 1));
+      aoInformar(`Cartela ${ordem} distribuída para o jogador.`);
+      aoErro(null);
+    } catch (falha) {
+      aoErro(falha instanceof Error ? falha.message : "Não foi possível distribuir a cartela.");
+    }
+  }
+
   async function associar() {
     try {
       await associarParticipante(token, rodada.id, usuarioSub);
-      setUsuarioSub("");
       aoInformar("Jogador associado à rodada.");
       aoErro(null);
     } catch (falha) {
@@ -260,6 +273,12 @@ function CartaoRodadaOperador({
         <input value={usuarioSub} onChange={(evento) => setUsuarioSub(evento.target.value)} placeholder="Identificador sub do jogador" required />
         <button className="botao pequeno secundario" type="submit">Associar jogador</button>
       </form>
+      {["RASCUNHO", "PRONTA"].includes(rodada.estado) && (
+        <div className="form-associar">
+          <input type="number" min="1" max="500" value={ordemCartela} onChange={(evento) => setOrdemCartela(evento.target.value)} aria-label="Ordem da cartela" />
+          <button className="botao pequeno secundario" disabled={!usuarioSub.trim()} onClick={() => void distribuir()}>Distribuir cartela</button>
+        </div>
+      )}
     </div>
   );
 }
