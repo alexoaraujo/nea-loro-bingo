@@ -294,3 +294,5 @@ select { min-width: 0; border: 1px solid var(--borda); border-radius: 9px; paddi
 
 .secao-auditoria-reivindicacoes { margin-top: 22px; }
 .secao-auditoria-reivindicacoes h3 { color: var(--azul); margin-bottom: 10px; }
+
+.estado.sem-ganhador { color: #7b4d0c; background: #fff2d8; }
