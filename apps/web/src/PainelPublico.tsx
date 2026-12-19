@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { obterPainelPublico } from "./api/cliente";
 import type { PainelPublicoApi } from "./modelos";
+import { obterMensagemSituacaoEtapa, obterSituacaoEtapaExibicao, obterTextoSituacaoEtapa } from "./utilitarios/etapa";
 
 const nomesEtapas: Record<string, string> = {
   UMA_LINHA: "Uma linha",
@@ -108,9 +109,9 @@ export function PainelPublico({ rodadaId }: { rodadaId: string }) {
             </div>
           </div>
           {(painel?.etapas ?? []).map((etapa) => {
-            const encerrada = etapa.estado === "ENCERRADA";
-            const semGanhador = painel?.estadoRodada === "CONCLUIDA" && !encerrada && etapa.ganhadores.length === 0;
-            const cancelada = painel?.estadoRodada === "CANCELADA";
+            const situacao = obterSituacaoEtapaExibicao(
+              etapa.estado, etapa.ganhadores.length, painel?.estadoRodada
+            );
             return (
               <article className="etapa-publica" key={etapa.codigo}>
                 <div className="etapa-cabecalho">
@@ -118,8 +119,12 @@ export function PainelPublico({ rodadaId }: { rodadaId: string }) {
                     <span className="rotulo">ETAPA {etapa.ordem}</span>
                     <h3>{nomesEtapas[etapa.codigo] ?? etapa.codigo}</h3>
                   </div>
-                  <span className={encerrada ? "estado encerrada" : semGanhador || cancelada ? "estado sem-ganhador" : "estado aberta"}>
-                    {encerrada ? "Concluída" : semGanhador ? "Sem ganhador" : cancelada ? "Cancelada" : "Em andamento"}
+                  <span className={
+                    situacao === "CONCLUIDA" ? "estado encerrada" :
+                    situacao === "SEM_GANHADOR" || situacao === "CANCELADA" ? "estado sem-ganhador" :
+                    "estado aberta"
+                  }>
+                    {obterTextoSituacaoEtapa(situacao)}
                   </span>
                 </div>
                 {etapa.ganhadores.length > 0 ? (
@@ -131,7 +136,7 @@ export function PainelPublico({ rodadaId }: { rodadaId: string }) {
                       </li>
                     ))}
                   </ul>
-                ) : <p className="texto-suave">{semGanhador ? "Não houve ganhador nesta etapa." : cancelada ? "Rodada cancelada." : "Aguardando ganhador."}</p>}
+                ) : <p className="texto-suave">{obterMensagemSituacaoEtapa(situacao)}</p>}
               </article>
             );
           })}
