@@ -1,16 +1,16 @@
-# Fase 01 — registro de decisões pendentes e premissas
+# Fase 01 — registro de decisões e rastreabilidade
 
 Projeto: NEA Loto Bingo Online
 Data: 2026-12-19
-Estado: **OPEN — requer validação do responsável pelo produto**
+Estado: **OPEN — decisões iniciais de modalidade e estrutura de cartela aprovadas; demais decisões pendentes**
 Production: **HOLD**
 
 ## 1. Premissas que podem orientar o desenho, mas não viram regra sem aceite
 
 | ID | Premissa provisória | Evidência | Tratamento |
 |---|---|---|---|
-| ASM-001 | Primeira modalidade candidata usa 90 números (1..90) | Sorteio.exe gera vetor 1..90 | Validar se será o MVP exclusivo |
-| ASM-002 | Controle de cartela legado tem 15 posições | TypeLib e chamador de ctrlCartela15 | Três grupos de cinco confirmados; distribuição por número pendente |
+| ASM-001 | LOTO de 90 bolas é a modalidade exclusiva do MVP; universo 1..90 | Decisão formal do responsável pelo produto em 2026-12-19; compatível com vetor legado 1..90 | **Substituída por DEC-GAME-001 aprovado** |
+| ASM-002 | Cartela do MVP possui 15 posições numéricas em três grupos de cinco | Decisão formal do responsável pelo produto em 2026-12-19; TypeLib confirma 15 posições e controle em grupos de cinco | **Substituída por DEC-CARD-001 aprovado**; distribuição numérica permanece pendente |
 | ASM-003 | Existem padrões chamados Linha e Bingo | Jogo_Ganhador.asp usa Cd_Jogada 10/11 | Confirmar CadJogada e regra completa |
 | ASM-004 | Cliente e servidor legados se comunicam por ADO/stored procedures | Bindings recuperados no VB6 | Corpos T-SQL ausentes; não copiar contratos sem revisão |
 | ASM-005 | A nova plataforma inicia com distribuição gratuita | Escopo de entretenimento e sem premissa financeira | Compra/pagamento fora do MVP até autorização explícita |
@@ -19,8 +19,8 @@ Production: **HOLD**
 
 | ID | Decisão necessária | Recomendação técnica provisória | Bloqueia |
 |---|---|---|---|
-| DEC-GAME-001 | Modalidade do MVP | Bingo 90 bolas legado-compatible | Engine, cartelas, padrões |
-| DEC-CARD-001 | Layout e distribuição da cartela | 15 posições em 3 grupos de 5 como template inicial; não gerar até validar faixas | Gerador e validador |
+| DEC-GAME-001 | Modalidade do MVP | LOTO de 90 bolas, universo 1..90, sem repetição na rodada | **APPROVED — responsável pelo produto, 2026-12-19**. Engine e cartelas podem adotar esta modalidade; padrões ainda pendentes |
+| DEC-CARD-001 | Estrutura da cartela do MVP | 15 posições numéricas organizadas em 3 grupos de 5; distribuição por posição/grupo não presumida | **APPROVED — responsável pelo produto, 2026-12-19** para estrutura; distribuição e geometria visual exata continuam pendentes |
 | DEC-PATTERN-001 | Padrões vencedores | Reconstituir Linha/Bingo via CadJogada e procedures/SQL | Marcação e ganhadores |
 | DEC-WIN-001 | Empates e múltiplos ganhadores | Registrar todos os vencedores válidos no mesmo evento de apuração; confirmar política | Finalização e prêmio |
 | DEC-ROUND-001 | Encerramento da rodada | Encerrar por regra versionada, nunca por contador presumido | Máquina de estados |
@@ -65,10 +65,15 @@ Production: **HOLD**
 
 ## 5. Gate de aprovação
 
-A Fase 01 não será marcada ACCEPTED enquanto DEC-GAME-001, DEC-CARD-001, DEC-PATTERN-001, DEC-WIN-001, DEC-ROUND-001 e DEC-ROUND-002 não tiverem resposta formal.
+DEC-GAME-001 e DEC-CARD-001 foram respondidas e aprovadas em 2026-12-19. A Fase 01 não será marcada ACCEPTED enquanto DEC-PATTERN-001, DEC-WIN-001, DEC-ROUND-001 e DEC-ROUND-002 não tiverem resposta formal. A distribuição numérica da cartela permanece um subitem bloqueador de DEC-CARD-001 e deve ser formalizada antes de implementar o gerador/validador.
 
 As demais decisões de identidade, hospedagem e SLO podem ser aprovadas no mesmo gate ou antes do início da Fase 02, desde que não se inicie deploy externo.
 
 ## 6. Registro de respostas
+
+| Data | Responsável | ID | Resposta | Justificativa/limite |
+|---|---|---|---|---|
+| 2026-12-19 | Responsável pelo produto | DEC-GAME-001 | Aprovado: LOTO de 90 bolas (1..90) para o MVP | Alinha o MVP ao fluxo legado de 90 números; não valida por si só todos os padrões legados |
+| 2026-12-19 | Responsável pelo produto | DEC-CARD-001 | Aprovado: 15 posições numéricas em três grupos de cinco | Confirma estrutura; não define distribuição numérica, geometria visual exata ou padrões vencedores |
 
 As respostas devem ser registradas por ID, com data, responsável e justificativa. Alterações posteriores criam nova versão de decisão e não sobrescrevem evidência histórica.
