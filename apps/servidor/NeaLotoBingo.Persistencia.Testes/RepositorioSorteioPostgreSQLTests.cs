@@ -1078,7 +1078,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             "SELECT estado FROM rodadas WHERE id = @rodada", conexao))
         {
             estado.Parameters.AddWithValue("rodada", rodadaId);
-            Assert.Equal("CONCLUIDA", await estado.ExecuteScalarAsync());
+            Assert.Equal("CONCLUIDA", (string?)await estado.ExecuteScalarAsync());
         }
 
         await using (var eventos = new NpgsqlCommand(
@@ -1090,7 +1090,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             """, conexao))
         {
             eventos.Parameters.AddWithValue("rodada", rodadaId);
-            Assert.Equal(2L, await eventos.ExecuteScalarAsync());
+            Assert.Equal(2L, Convert.ToInt64(await eventos.ExecuteScalarAsync()));
         }
 
         await using (var ganhadores = new NpgsqlCommand(
@@ -1102,7 +1102,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             """, conexao))
         {
             ganhadores.Parameters.AddWithValue("rodada", rodadaId);
-            Assert.Equal(1L, await ganhadores.ExecuteScalarAsync());
+            Assert.Equal(1L, Convert.ToInt64(await ganhadores.ExecuteScalarAsync()));
         }
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
