@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { AuthProvider, useAuth } from "react-oidc-context";
 import { WebStorageStateStore } from "oidc-client-ts";
-import { obterCartelas, obterIdentidade, obterPerfil, obterPremiacoes, salvarPerfil } from "./api/cliente";
+import { obterCartelas, obterIdentidade, obterPerfil, obterPremiacoes, salvarPerfil, solicitarMarcacaoManual } from "./api/cliente";
 import { PainelOperador } from "./PainelOperador";
 import { PainelSalasJogador } from "./PainelSalasJogador";
 import { useEventosRodada } from "./hooks/useEventosRodada";
@@ -345,7 +345,13 @@ function PainelJogador() {
             {!carregando && cartelas.length === 0 && <p className="texto-suave">Nenhuma cartela ativa foi encontrada para esta rodada.</p>}
             <div className="lista-cartelas">
               {cartelas.map((cartela) => (
-                <CartelaVisual cartela={cartela} layout={layout} key={cartela.distribuida.id} />
+                <CartelaVisual
+                  cartela={cartela}
+                  layout={layout}
+                  token={token}
+                  aoAtualizar={async () => setCartelas(await obterCartelas(token, rodadaId))}
+                  key={cartela.distribuida.id}
+                />
               ))}
             </div>
           </section>
@@ -390,10 +396,70 @@ function PainelJogador() {
   );
 }
 
-function CartelaVisual({ cartela, layout }: { cartela: CartelaApi; layout: "3x9" | "3x5" }) {
+function CartelaVisual({
+  cartela, layout, token, aoAtualizar
+}: {
+  cartela: CartelaApi;
+  layout: "3x9" | "3x5";
+  token: string;
+  aoAtualizar: () => Promise<void>;
+}) {
   const marcados = new Set(cartela.numerosMarcados);
   const matriz = cartela.distribuida.matriz.matriz3x9;
   const numeros = cartela.distribuida.cartela.numeros;
+  const [solicitando, setSolicitando] = useState<Set<number>>(new Set());
+  const [chaves, setChaves] = useState<Record<number, string>>({});
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  async function solicitar(numero: number) {
+    const chave = chaves[numero] ?? crypto.randomUUID();
+    setChaves((atuais) => ({ ...atuais, [numero]: chave }));
+    setSolicitando((atuais) => new Set(atuais).add(numero));
+    try {
+      const resultado = await solicitarMarcacaoManual(
+        token, cartela.distribuida.rodadaId, cartela.distribuida.id, numero, chave
+      );
+      setChaves((atuais) => {
+        const novas = { ...atuais };
+        delete novas[numero];
+        return novas;
+      });
+      if (resultado.resultado === "ACEITA") {
+        setFeedback(`Número ${numero}: marcação confirmada pelo servidor.`);
+        await aoAtualizar();
+      } else {
+        setFeedback(`Número ${numero}: solicitação rejeitada (${resultado.motivo}).`);
+      }
+    } catch (falha) {
+      setFeedback(falha instanceof Error ? falha.message : "Não foi possível validar a marcação.");
+    } finally {
+      setSolicitando((atuais) => {
+        const novas = new Set(atuais);
+        novas.delete(numero);
+        return novas;
+      });
+    }
+  }
+
+  function celula(numero: number | null, chave: string) {
+    if (numero === null) {
+      return <div key={chave} className="celula vazia" aria-hidden="true" />;
+    }
+    const marcada = marcados.has(numero);
+    return (
+      <button
+        key={chave}
+        type="button"
+        disabled={marcada || solicitando.has(numero)}
+        className={marcada ? "celula marcada" : "celula"}
+        onClick={() => void solicitar(numero)}
+        aria-label={marcada ? `Número ${numero} marcado` : `Solicitar validação manual do número ${numero}`}
+        title={marcada ? "Número já marcado pelo servidor" : "Solicitar validação manual ao servidor"}
+      >
+        {numero}
+      </button>
+    );
+  }
 
   return (
     <article className="cartela">
@@ -404,26 +470,22 @@ function CartelaVisual({ cartela, layout }: { cartela: CartelaApi; layout: "3x9"
       {layout === "3x9" ? (
         <div className="matriz-3x9" role="group" aria-label="Cartela tradicional 3 por 9">
           {matriz.flatMap((linha, indiceLinha) =>
-            linha.map((numero, indiceColuna) => (
-              <div
-                key={obterChavePosicao(indiceLinha, indiceColuna)}
-                className={numero === null ? "celula vazia" : marcados.has(numero) ? "celula marcada" : "celula"}
-              >
-                {numero ?? ""}
-              </div>
-            ))
+            linha.map((numero, indiceColuna) =>
+              celula(numero, obterChavePosicao(indiceLinha, indiceColuna))
+            )
           )}
         </div>
       ) : (
         <div className="matriz-3x5" role="group" aria-label="Cartela compacta 3 por 5">
-          {obterLinhasCompactas(numeros).map((linhaNumeros) =>
-            linhaNumeros.map((numero) => (
-              <div key={numero} className={marcados.has(numero) ? "celula marcada" : "celula"}>{numero}</div>
-            ))
+          {obterLinhasCompactas(numeros).flatMap((linhaNumeros, indiceLinha) =>
+            linhaNumeros.map((numero, indiceColuna) =>
+              celula(numero, obterChavePosicao(indiceLinha, indiceColuna))
+            )
           )}
         </div>
       )}
-      <p className="legenda-cartela">As duas apresentações representam a mesma cartela.</p>
+      {feedback && <p className="feedback-marcacao" role="status">{feedback}</p>}
+      <p className="legenda-cartela">As duas apresentações representam a mesma cartela. O servidor valida cada solicitação manual.</p>
     </article>
   );
 }
