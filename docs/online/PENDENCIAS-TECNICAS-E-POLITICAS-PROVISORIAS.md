@@ -933,3 +933,12 @@ O repositório de sorteio agora consulta a etapa CARTELA_CHEIA após a apuraçã
 - Total: **57/57 aprovados**.
 
 O teste distribui uma cartela, sorteia seus 15 números e confirma um ganhador de cartela cheia, eventos de finalização/conclusão, estado CONCLUIDA e rejeição de nova bola.
+
+
+### Auditoria de reivindicações — CI runs 216 e 55
+
+- Servidor run **50542903647** (run 216): **SUCCESS**, 32 PostgreSQL + 25 domínio = **57/57**.
+- Web run **50542965295** (run 55): **SUCCESS**, 3/3 testes e build Vite com 66 módulos.
+- A API de auditoria lista reivindicações confirmadas/rejeitadas sem chaves de idempotência.
+- O painel Auditor/Administrador consulta solicitações de marcação e reivindicações por rodada.
+- A cartela do jogador permite selecionar etapa e solicitar validação; o servidor não cria ganhadores, apenas confirma os já registrados pela apuração automática.
