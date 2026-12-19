@@ -985,3 +985,11 @@ O teste executa as 90 bolas sem cartelas, confirma estado CONCLUIDA, zero ganhad
 - Run **50543610770** (run 224): **FAIL** na compilação de `NeaLotoBingo.Api.Testes`; o arquivo não importava `Xunit`, portanto `Fact` e `IClassFixture` não eram resolvidos. Os testes PostgreSQL (33/33) e domínio (25/25) passaram antes dessa etapa.
 - Correção aplicada: `using Xunit;` adicionado.
 - Reexecução CI pendente; os seis testes HTTP não devem ser considerados aprovados até execução verde.
+
+
+### Segunda falha — inicialização do host nos testes HTTP
+
+- Run **50543746778** (run 225): testes PostgreSQL 33/33 e domínio 25/25 passaram; os seis testes HTTP falharam durante a inicialização do host com `Failure to infer one or more parameters`.
+- Causa: os testes não configuravam `NEA_DATABASE_URL`, então serviços de persistência usados na assinatura dos endpoints não estavam registrados no contêiner de DI.
+- Correção aplicada: a fábrica de testes registra `NpgsqlDataSource` e os repositórios necessários com uma connection string fictícia; nenhum teste de autorização abre conexão com o banco.
+- Reexecução CI pendente.
