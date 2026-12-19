@@ -84,8 +84,7 @@ Os três projetos serão preservados; a plataforma online será desenvolvida em 
 
 ## 7. Lacunas que bloqueiam implementação funcional
 
-- Regras completas da modalidade de bingo e seus limites numéricos.
-- Formato oficial da cartela e distribuição dos números por coluna/posição.
+- Distribuição dos números por posição/grupo e geometria visual final da cartela LOTO 90.
 - Catálogo de padrões vencedores e prioridade/convivência entre padrões.
 - Semântica de rodada: abertura, venda/distribuição, fechamento, sorteio, pausa, encerramento e cancelamento.
 - Regras de empate e validação de reivindicações de vitória.
@@ -106,7 +105,9 @@ As regras do legado devem ser extraídas e reconciliadas com documentação e ev
 - [x] Ausência de implementação online na árvore main documentada.
 - [x] Branch isolada criada a partir de main.
 - [ ] Inventário do repositório legado `alexoaraujo/sorteio` conciliado com os contratos de jogo.
-- [ ] Regras formais do bingo aprovadas.
+- [x] Modalidade do MVP aprovada: LOTO de 90 bolas (1..90), em 2026-12-19.
+- [x] Estrutura aprovada: cartela com 15 posições em três grupos de cinco, em 2026-12-19.
+- [ ] Distribuição numérica da cartela, geometria visual e padrões vencedores aprovados.
 - [ ] ADR de stack e deployment aprovado.
 - [ ] Threat model e modelo de dados revisados.
 
@@ -184,10 +185,16 @@ Os documentos são especificações propostas; não são implementação nem evi
 - [x] Threat model inicial documentado.
 - [x] Evidência específica do controle legado de cartela documentada.
 - [x] Registro de decisões pendentes e rastreabilidade inicial publicado.
-- [ ] Regras oficiais de modalidade/cartela/padrões aprovadas pelo responsável do produto.
+- [x] Modalidade LOTO 90 e estrutura de cartela 15 posições/3 grupos de cinco aprovadas pelo responsável do produto.
+- [ ] Distribuição numérica/visual da cartela, padrões vencedores, empates e transições aprovados.
 - [ ] Matriz de papéis e permissões aprovada.
 - [ ] ADRs de stack, OIDC, hospedagem, SLO, RTO/RPO e retenção aprovados.
 - [ ] Threat model revisado e aceito.
 - [ ] Matriz de rastreabilidade requisito → teste → evidência aprovada.
 
 **Status da Fase 01: PARTIAL.** O discovery documental e os artefatos de especificação estão publicados. A fase permanece aberta por decisões funcionais e operacionais que não podem ser inventadas pela equipe técnica.
+
+
+## 13. Decisões do produto recebidas — 2026-12-19
+
+O responsável pelo produto aprovou a modalidade **LOTO de 90 bolas (1..90)** para o MVP e a estrutura da cartela com **15 posições numéricas em três grupos de cinco**. Essas escolhas foram incorporadas ao `REQUIREMENTS-CATALOG.md` e ao `OPEN-DECISIONS-AND-TRACEABILITY.md`. Não se presume distribuição por coluna/faixa nem padrão vencedor a partir dessa aprovação. A Fase 01 permanece **PARTIAL**.
