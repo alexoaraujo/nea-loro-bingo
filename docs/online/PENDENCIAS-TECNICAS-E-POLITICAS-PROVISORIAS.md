@@ -1132,3 +1132,22 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 3. Cobrir cancelamento manual e recuperação de rodada interrompida.
 4. Homologar padrões de premiação e regra de rateio/benefício simbólico.
 5. Manter OIDC real, SignalR em navegador/dispositivo, backups e homologação multiplataforma como bloqueios de produção.
+
+
+## 14. Continuação — reivindicações, empates e ciclo de vida da rodada
+
+### AUD-04 — Empates e reivindicações
+- Revisado o fluxo de reivindicação: a API usa o `sub` do token; a cartela precisa pertencer ao jogador e estar ativa; a participação precisa estar ativa.
+- A reivindicação só confirma registro previamente criado pelo motor na tabela `ganhadores`; não cria nem altera ganhadores.
+- O endpoint exige a política `Jogador`; a leitura de auditoria exige `Auditor`.
+- O teste de empate simultâneo já verifica dois ganhadores na mesma bola.
+- Adicionado teste para impedir reivindicação por participante revogado e garantir que nenhuma reivindicação seja gravada.
+- Run **245**, ID **50555162344**, commit `d239ed8c3bae66e207fafc267c865a38df205cc4`: integração PostgreSQL e testes de domínio concluídos sem falha observada; compilação/testes HTTP ainda em execução nesta atualização.
+
+### AUD-05 — Ciclo de vida
+- Documentados estados e transições permitidas, bloqueio `FOR UPDATE`, trilha append-only e Outbox transacional.
+- Distribuição de cartelas bloqueada após a abertura.
+- Sorteio e transição da rodada usam bloqueio da mesma linha, serializando operações concorrentes.
+- Cancelamento exige confirmação explícita na interface e política `Operador` no servidor.
+- Pendente homologar se operador pode cancelar ou se a permissão deve ser exclusiva do administrador.
+- Pendente E2E com duas sessões, pausa/retomada, cancelamento concorrente e perda de conexão.
