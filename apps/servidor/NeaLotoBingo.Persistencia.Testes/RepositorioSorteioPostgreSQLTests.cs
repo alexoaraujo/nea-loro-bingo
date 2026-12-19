@@ -757,9 +757,13 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var rodadaId = await _rodadas.CriarNaSalaAsync(
             sala.Id, "oidc|operador", agora.AddSeconds(1), CancellationToken.None);
         await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador", false,
+            agora.AddSeconds(2), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
             rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Cancelada,
             "Cancelamento autorizado.", "oidc|operador", true,
-            agora.AddSeconds(2), CancellationToken.None);
+            agora.AddSeconds(3), CancellationToken.None);
 
         var atualizada = await _salas.AlterarEstadoAsync(
             sala.Id, "INATIVA", agora.AddSeconds(3), CancellationToken.None);
