@@ -21,11 +21,12 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 11. [Catálogo de interfaces e componentes do MVP](CATALOGO-INTERFACES-E-COMPONENTES-MVP.md)
 12. [Evidências legadas do controle de cartela](EVIDENCIAS-LEGADAS-CONTROLE-CARTELA.md)
 13. [Evidências legadas de cartela, sorteio e apuração](EVIDENCIAS-LEGADAS-CARTELA-SORTEIO-APURACAO.md)
+14. [AUD-01 — Auditoria da geração e estrutura das cartelas](AUDITORIA-GERACAO-E-ESTRUTURA-CARTELAS.md)
 14. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
-15. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
-16. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
-17. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
-18. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
+16. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
+17. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
+18. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
+19. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
 
 ## Regras de idioma e nomenclatura
 
@@ -39,7 +40,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 
 ## Situação atual
 
-A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação posterior na branch `platform/online-foundation` já inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, aplicação React/PWA, salas, rodadas, cartelas, apuração, auditoria inicial e testes automatizados. A última execução confirmada do CI do servidor aprovou 64/64 testes; o CI web aprovou 3/3 testes e build.
+A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação posterior na branch `platform/online-foundation` já inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, aplicação React/PWA, salas, rodadas, cartelas, apuração, auditoria inicial e testes automatizados. A última execução confirmada documentada do CI do servidor aprovou 65/65 testes; o CI web aprovou 3/3 testes e build.
 
 O Neon novo permanece isolado e sem migrations aplicadas. O OIDC real, testes de transporte SignalR, E2E de navegador, backup/restauração e homologação multiplataforma continuam pendentes. Não conectar ao banco SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. Produção permanece **BLOQUEADA**.
 
