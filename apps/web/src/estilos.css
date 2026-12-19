@@ -15,6 +15,7 @@ button { cursor: pointer; }
 
 :root {
   --azul: #102b45;
+  --texto: #17283a;
   --azul-claro: #1b5278;
   --dourado: #e7b94f;
   --fundo: #f3f6fa;
