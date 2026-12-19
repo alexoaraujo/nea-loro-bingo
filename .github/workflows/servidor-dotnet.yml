@@ -50,6 +50,9 @@ jobs:
       - name: Compilar persistência PostgreSQL
         run: dotnet build apps/servidor/NeaLotoBingo.Persistencia.PostgreSQL/NeaLotoBingo.Persistencia.PostgreSQL.csproj --configuration Release
 
+      - name: Compilar API ASP.NET Core
+        run: dotnet build apps/servidor/NeaLotoBingo.Api/NeaLotoBingo.Api.csproj --configuration Release
+
       - name: Compilar testes de integração PostgreSQL
         run: dotnet build apps/servidor/NeaLotoBingo.Persistencia.Testes/NeaLotoBingo.Persistencia.Testes.csproj --configuration Release
 
