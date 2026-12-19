@@ -951,3 +951,13 @@ O teste distribui uma cartela, sorteia seus 15 números e confirma um ganhador d
 - A migration 010 e a consulta de auditoria das reivindicações foram compiladas/testadas no PostgreSQL descartável.
 - O painel de auditoria mostra solicitações manuais e reivindicações, separadas por categoria.
 - O painel do jogador oferece reivindicação por etapa, mas o servidor só confirma ganhadores já persistidos pelo motor.
+
+
+### Encerramento sem ganhador após 90 bolas — run 219
+
+- Run **50543262080** (run 219): testes executados com **SUCCESS**.
+- Integração PostgreSQL: **33/33 aprovados**.
+- Domínio: **25/25 aprovados**.
+- Total: **58/58 aprovados**.
+
+O teste executa as 90 bolas sem cartelas, confirma estado CONCLUIDA, zero ganhadores e rejeição da tentativa de uma 91ª bola. A mesma rotina registra os eventos de finalização/conclusão e a mensagem Outbox na transação da 90ª bola.
