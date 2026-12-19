@@ -894,3 +894,12 @@ O cliente agora carrega a identidade antes de exibir módulos: Administrador/Ope
 - Total: **55/55 aprovados**.
 
 O teste dispara dez associações concorrentes em dez rodadas diferentes da mesma sala com capacidade cinco. Exatamente cinco associações são aceitas e cinco rejeitadas, comprovando o bloqueio da sala e a contagem global entre rodadas não terminais.
+
+
+## 31. Reivindicação manual de ganhador
+
+Migration 010 cria reivindicacoes_ganhador. O endpoint POST /api/v1/rodadas/{rodadaId}/cartelas/{cartelaId}/reivindicacoes valida que a cartela pertence ao jogador ativo e consulta a tabela oficial ganhadores. A reivindicação só é CONFIRMADA se a apuração automática já registrou aquela cartela naquela etapa. Caso contrário, registra REJEITADA com motivo (etapa não iniciada, etapa ainda aberta ou cartela não validada). A reivindicação não cria, altera nem remove ganhadores.
+
+A chave idempotente é única por rodada/jogador. O servidor serializa as solicitações por bloqueio da rodada e registra o resultado antes de responder.
+
+Pendências: endpoint/painel de auditoria das reivindicações, teste HTTP de autorização e teste concorrente com duas reivindicações iguais.
