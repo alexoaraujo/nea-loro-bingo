@@ -41,7 +41,14 @@ Os arquivos `.ui` em `src/*/ui/` podem ser abertos e editados no Qt Designer.
 - Origem adicional do Gerencial: https://github.com/alexoaraujo/loto/tree/loto/Gerencial
 - Este repositório: https://github.com/alexoaraujo/nea-loro-bingo
 
-## Documentação oficial em português do Brasil\n\nA regra de idioma e o índice dos documentos da plataforma on-line estão em [docs/online/INDICE-DOCUMENTACAO-PT-BR.md](docs/online/INDICE-DOCUMENTACAO-PT-BR.md). Toda documentação nova, interface, mensagem e manual deve seguir pt-BR.\n\n## Fidelidade e segurança
+## Documentação oficial em português do Brasil\n\nA regra de idioma e o índice dos documentos da plataforma on-line estão em [docs/online/INDICE-DOCUMENTACAO-PT-BR.md](docs/online/INDICE-DOCUMENTACAO-PT-BR.md). Toda documentação nova, interface, mensagem e manual deve seguir pt-BR.\n\n## Plataforma on-line
+
+- Servidor de domínio .NET 10: [apps/servidor](apps/servidor/README.md).
+- Pendências técnicas e políticas provisórias: [documento de pendências](docs/online/PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md).
+- O motor inicial, gerador de cartelas e avaliador de máscaras estão em implementação; a persistência PostgreSQL e o transporte SignalR ainda não estão concluídos.
+- A execução automatizada de testes .NET está configurada em `.github/workflows/servidor-dotnet.yml`; o primeiro disparo terminou antes de iniciar os passos do job e precisa de diagnóstico.
+
+## Fidelidade e segurança
 
 - Executáveis, DLLs e OCXs originais são preservados.
 - Nenhuma operação de sorteio, movimentação financeira ou conexão de produção é executada pelas interfaces ainda não certificadas.
