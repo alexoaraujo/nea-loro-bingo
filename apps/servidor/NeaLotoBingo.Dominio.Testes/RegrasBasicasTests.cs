@@ -27,6 +27,45 @@ public sealed class RegrasBasicasTests
         Assert.All(cartela.Numeros, numero => Assert.InRange(numero, 1, 90));
     }
 
+
+    [Fact]
+    public void Cartela90RespeitaMatrizTradicional3x9()
+    {
+        var cartela = GeradorCartela15.GerarCartela90();
+
+        Assert.Equal(15, cartela.Posicoes.Count);
+        Assert.Equal(3, cartela.Matriz3x9.Count);
+        Assert.All(cartela.Matriz3x9, linha =>
+        {
+            Assert.Equal(9, linha.Count);
+            Assert.Equal(5, linha.Count(numero => numero.HasValue));
+        });
+
+        for (var coluna = 0; coluna < 9; coluna++)
+        {
+            var faixa = Cartela90.ObterFaixaColuna(coluna);
+            var numeros = cartela.Posicoes.Where(posicao => posicao.Coluna == coluna)
+                .OrderBy(posicao => posicao.Linha).ToArray();
+            Assert.InRange(numeros.Length, 1, 3);
+            Assert.All(numeros, posicao => Assert.InRange(posicao.Numero, faixa.Inicio, faixa.Fim));
+            Assert.Equal(numeros.Select(posicao => posicao.Numero).Order(),
+                numeros.Select(posicao => posicao.Numero));
+        }
+    }
+
+    [Fact]
+    public void VisaoCompacta3x5PreservaAsMesmasLinhasDaMatriz3x9()
+    {
+        var cartela = GeradorCartela15.GerarCartela90();
+
+        for (var linha = 0; linha < 3; linha++)
+        {
+            var numerosMatriz = cartela.Matriz3x9[linha].Where(numero => numero.HasValue)
+                .Select(numero => numero!.Value);
+            Assert.Equal(numerosMatriz, cartela.Compacta3x5.ObterGrupo(linha));
+        }
+    }
+
     [Fact]
     public void CartelaRejeitaNumeroDuplicado()
     {
