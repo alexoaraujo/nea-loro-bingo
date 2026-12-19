@@ -67,19 +67,24 @@ public sealed class RepositorioCartelasPostgreSQL(NpgsqlDataSource fonteDados)
 
         await using (var comandoNumero = new NpgsqlCommand(
             """
-            INSERT INTO cartela_numeros (cartela_id, posicao, numero)
-            VALUES (@cartela_id, @posicao, @numero)
+            INSERT INTO cartela_numeros (cartela_id, posicao, linha, coluna, numero)
+            VALUES (@cartela_id, @posicao, @linha, @coluna, @numero)
             """, conexao, transacao))
         {
             var parametroCartela = comandoNumero.Parameters.Add("cartela_id", NpgsqlDbType.Uuid);
             var parametroPosicao = comandoNumero.Parameters.Add("posicao", NpgsqlDbType.Smallint);
+            var parametroLinha = comandoNumero.Parameters.Add("linha", NpgsqlDbType.Smallint);
+            var parametroColuna = comandoNumero.Parameters.Add("coluna", NpgsqlDbType.Smallint);
             var parametroNumero = comandoNumero.Parameters.Add("numero", NpgsqlDbType.Smallint);
             parametroCartela.Value = cartela.Id;
 
-            for (short posicao = 0; posicao < Cartela15.QuantidadePosicoes; posicao++)
+            short posicao = 0;
+            foreach (var item in cartela.Matriz.Posicoes)
             {
-                parametroPosicao.Value = posicao;
-                parametroNumero.Value = checked((short)cartela.Cartela.Numeros[posicao]);
+                parametroPosicao.Value = posicao++;
+                parametroLinha.Value = checked((short)item.Linha);
+                parametroColuna.Value = checked((short)item.Coluna);
+                parametroNumero.Value = checked((short)item.Numero);
                 await comandoNumero.ExecuteNonQueryAsync(cancelamento);
             }
         }
