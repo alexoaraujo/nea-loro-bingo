@@ -23,6 +23,9 @@ public static class RotasReivindicacoesGanhador
             if (string.IsNullOrWhiteSpace(sub))
                 return Results.Unauthorized();
 
+            if (string.IsNullOrWhiteSpace(requisicao.EtapaCodigo))
+                return Results.BadRequest(new { mensagem = "Informe a etapa de premiação." });
+
             try
             {
                 var resultado = await repositorio.SolicitarAsync(
