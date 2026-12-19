@@ -774,6 +774,27 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 sala.Id, "oidc|operador", agora.AddSeconds(4), CancellationToken.None));
     }
 
+
+    [Fact]
+    public async Task AssociacaoRespeitaCapacidadeMaximaDaSala()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var sala = await _salas.CriarAsync(
+            "Sala pequena", null, "PUBLICA", 1,
+            "oidc|operador", agora, CancellationToken.None);
+        var rodadaId = await _rodadas.CriarNaSalaAsync(
+            sala.Id, "oidc|operador", agora.AddSeconds(1), CancellationToken.None);
+
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|primeiro-jogador", "oidc|operador",
+            agora.AddSeconds(2), CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _participacoes.AssociarAsync(
+                rodadaId, "oidc|segundo-jogador", "oidc|operador",
+                agora.AddSeconds(3), CancellationToken.None));
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
