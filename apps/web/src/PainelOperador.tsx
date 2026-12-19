@@ -188,7 +188,12 @@ function CartaoRodadaOperador({
 }) {
   const [proximoEstado, setProximoEstado] = useState(proximosEstados[rodada.estado]?.[0] ?? "");
   const [usuarioSub, setUsuarioSub] = useState("");
+  const [chaveSorteio, setChaveSorteio] = useState<string | null>(null);
   const opcoes = proximosEstados[rodada.estado] ?? [];
+
+  useEffect(() => {
+    setProximoEstado(opcoes[0] ?? "");
+  }, [rodada.estado]);
 
   async function transicionar() {
     if (!proximoEstado) return;
@@ -206,7 +211,10 @@ function CartaoRodadaOperador({
 
   async function sortear() {
     try {
-      const bola = await sortearProximaBola(token, rodada.id);
+      const chave = chaveSorteio ?? crypto.randomUUID();
+      setChaveSorteio(chave);
+      const bola = await sortearProximaBola(token, rodada.id, chave);
+      setChaveSorteio(null);
       aoInformar(`Bola ${bola.numero} sorteada (sequência ${bola.sequencia}).`);
       aoErro(null);
       aoAtualizar();
