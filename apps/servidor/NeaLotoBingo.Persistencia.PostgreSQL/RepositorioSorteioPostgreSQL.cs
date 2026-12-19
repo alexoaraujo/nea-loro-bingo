@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using NeaLotoBingo.Dominio.Sorteio;
 using Npgsql;
 
@@ -101,6 +102,29 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
                 comando.Parameters.AddWithValue("rodada_id", rodadaId);
                 comando.Parameters.AddWithValue("chave", chaveIdempotencia);
                 comando.Parameters.AddWithValue("evento_id", eventoId);
+                comando.Parameters.AddWithValue("criada_em_utc", ocorridoEmUtc);
+                await comando.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            var conteudoEvento = JsonSerializer.Serialize(new
+            {
+                evento_id = eventoId,
+                rodada_id = rodadaId,
+                sequencia,
+                numero,
+                ocorrido_em_utc = ocorridoEmUtc
+            });
+
+            await using (var comando = new NpgsqlCommand("""
+                INSERT INTO outbox_mensagens
+                    (id, agregado_id, tipo_evento, conteudo_json, criada_em_utc)
+                VALUES
+                    (@id, @agregado_id, 'BOLA_SORTEADA', @conteudo_json, @criada_em_utc)
+                """, conexao, transacao))
+            {
+                comando.Parameters.AddWithValue("id", eventoId);
+                comando.Parameters.AddWithValue("agregado_id", rodadaId);
+                comando.Parameters.AddWithValue("conteudo_json", NpgsqlTypes.NpgsqlDbType.Jsonb, conteudoEvento);
                 comando.Parameters.AddWithValue("criada_em_utc", ocorridoEmUtc);
                 await comando.ExecuteNonQueryAsync(cancellationToken);
             }
