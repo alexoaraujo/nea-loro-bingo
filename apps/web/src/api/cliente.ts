@@ -7,7 +7,8 @@ import type {
   SalaApi,
   RodadaSalaApi,
   BolaSorteadaApi,
-  MarcacaoManualAuditoriaApi
+  MarcacaoManualAuditoriaApi,
+  ReivindicacaoGanhadorApi
 } from "../modelos";
 
 const baseApi = import.meta.env.VITE_API_URL ?? "";
@@ -200,4 +201,21 @@ export async function obterAuditoriaMarcacoes(
     token
   );
   return resposta.registros;
+}
+
+export function solicitarReivindicacaoGanhador(
+  token: string,
+  rodadaId: string,
+  cartelaId: string,
+  etapaCodigo: string,
+  chaveIdempotencia: string
+): Promise<ReivindicacaoGanhadorApi> {
+  return requisitar(
+    `/api/v1/rodadas/${encodeURIComponent(rodadaId)}/cartelas/${encodeURIComponent(cartelaId)}/reivindicacoes`,
+    token,
+    {
+      method: "POST",
+      body: JSON.stringify({ etapaCodigo, chaveIdempotencia })
+    }
+  );
 }
