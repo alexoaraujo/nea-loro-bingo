@@ -722,3 +722,29 @@ O teste confirmou visibilidade pública/privada, listagem de rodadas por sala e 
 - Entrada voluntária do jogador em sala pública ainda não foi implementada; a associação continua sendo feita por operador.
 - Atualização/inativação de sala e bloqueio de novas rodadas após inativação ainda pendentes.
 - Painel web ainda recebe o identificador da rodada manualmente e não consome catálogo de salas.
+
+
+## 24. Capacidade, estado de sala e ciclo operacional da rodada
+
+Complementos implementados:
+- Associação de participantes bloqueia a rodada e verifica a sala dentro da mesma transação; conta participantes ativos e rejeita excedente à capacidade configurada.
+- Sala só pode ser inativada quando todas as rodadas vinculadas estiverem CONCLUIDA ou CANCELADA; a operação bloqueia a linha da sala.
+- Nova rodada não pode ser criada em sala inativa.
+- `PUT /api/v1/salas/{salaId}/estado` ativa/inativa com política transacional.
+- `POST /api/v1/rodadas/{rodadaId}/transicoes` expõe máquina de estados protegida para operador.
+- `POST /api/v1/rodadas/{rodadaId}/sorteio/proxima` solicita bola por CSPRNG; a bola, trilha, apuração e Outbox são persistidas antes da resposta. A chave de idempotência é exigida pelo corpo da requisição.
+
+### Evidências de CI
+
+- Run **50540500571** (run 159): **SUCCESS**, 23 testes PostgreSQL + 25 domínio = **48/48**; validou compilação e ciclo de transição/sorteio.
+- Run **50540672959** (run 168), commit `75ca18af...`: **SUCCESS**, 26 testes PostgreSQL + 25 domínio = **51/51**.
+- Run 165 falhou porque o teste tentou cancelar uma rodada diretamente de RASCUNHO, transição proibida pela máquina de estados. O teste foi corrigido para passar por PRONTA antes de CANCELADA; run 166 e seguintes confirmaram a regra.
+
+O teste de capacidade usa sala com limite 1 e confirma que a segunda associação é rejeitada. Os testes de inativação confirmam bloqueio enquanto existe rodada não terminal e permitem inativação após cancelamento autorizado.
+
+### Pendências remanescentes
+
+- Não há entrada voluntária do jogador em sala pública; a associação ainda é feita por operador.
+- A interface do operador foi iniciada, mas não foi homologada com OIDC real nem testada em navegador E2E.
+- Regras de capacidade ainda precisam de teste de concorrência específico com várias associações simultâneas, além do bloqueio transacional já implementado.
+- O fluxo de encerramento automático após cartela cheia ainda não está implementado; o operador deve executar a transição final conforme política configurada.
