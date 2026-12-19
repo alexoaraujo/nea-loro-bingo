@@ -1176,3 +1176,12 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 3. Homologar tenant OIDC real e claims de papéis.
 4. Testar 401/403, Hub, revogação e recuperação.
 5. Definir MFA de administradores, retenção, backup independente e restauração.
+
+
+## 16. Continuação — integridade da marcação manual
+
+- Auditoria identificou que a FK de `solicitacoes_marcacao_manual.bola_id` verificava a bola por ID, mas não impunha que ela pertencesse à mesma rodada.
+- Criada migration aditiva `012_integridade_marcacao_manual.sql`, substituindo a FK simples por chave composta `(rodada_id, bola_id)` para `bolas_sorteadas(rodada_id, id)`.
+- Criado teste de integração `MarcacaoManualRejeitaReferenciaDeBolaDeOutraRodada`, que deve receber SQLSTATE 23503 ao tentar gravar uma bola de rodada diferente.
+- Atualizado índice pt-BR e plano de homologação Neon para incluir a migration 012.
+- **Pendente:** execução e aprovação do CI da migration e do teste. Não aplicar no Neon até o CI e a revisão de privilégios serem concluídos.
