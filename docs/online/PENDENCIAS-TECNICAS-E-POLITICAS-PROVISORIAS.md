@@ -966,3 +966,15 @@ O teste executa as 90 bolas sem cartelas, confirma estado CONCLUIDA, zero ganhad
 
 - Run **50543313435** (run 59): **SUCCESS**, 3/3 testes web e build Vite com 66 módulos.
 - O painel público agora distingue etapa concluída, rodada cancelada e etapa sem ganhador após o limite de 90 bolas.
+
+
+## 33. Governança do repositório e estado de integração
+
+- Branch de trabalho: `platform/online-foundation`.
+- HEAD documental consultado: `5c16266464838090513805e160f9fbb64b70c2ba` (documentos posteriores foram atualizados nesta branch).
+- Branch `main` preservada; nenhuma integração foi realizada.
+- Nenhuma Pull Request aberta.
+- A API do GitHub informa que a branch de trabalho não está protegida (`protected=false`). Configurar regras de proteção/CI obrigatório antes de qualquer integração.
+- O CI do servidor mais recente (run 219) aprovou 58/58 testes; o CI web mais recente (run 59) aprovou 3/3 testes e build com 66 módulos.
+
+**PRODUCTION: HOLD.** Não iniciar implantação pública ou promover código para `main` sem homologação integrada, OIDC real, banco Neon preparado, backup/restauração e aceite dos testes pendentes.
