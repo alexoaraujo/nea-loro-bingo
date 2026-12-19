@@ -978,3 +978,10 @@ O teste executa as 90 bolas sem cartelas, confirma estado CONCLUIDA, zero ganhad
 - O CI do servidor mais recente (run 219) aprovou 58/58 testes; o CI web mais recente (run 59) aprovou 3/3 testes e build com 66 módulos.
 
 **PRODUCTION: HOLD.** Não iniciar implantação pública ou promover código para `main` sem homologação integrada, OIDC real, banco Neon preparado, backup/restauração e aceite dos testes pendentes.
+
+
+### Registro de falha — projeto de testes HTTP
+
+- Run **50543610770** (run 224): **FAIL** na compilação de `NeaLotoBingo.Api.Testes`; o arquivo não importava `Xunit`, portanto `Fact` e `IClassFixture` não eram resolvidos. Os testes PostgreSQL (33/33) e domínio (25/25) passaram antes dessa etapa.
+- Correção aplicada: `using Xunit;` adicionado.
+- Reexecução CI pendente; os seis testes HTTP não devem ser considerados aprovados até execução verde.
