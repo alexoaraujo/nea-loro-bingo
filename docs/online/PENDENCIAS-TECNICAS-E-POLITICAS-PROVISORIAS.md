@@ -603,3 +603,29 @@ O resultado confirma somente o commit 228715af. Alterações posteriores para in
 - Total: **41/41 aprovados**.
 
 O teste de marcação agora confirma que a mesma bola persistida aparece marcada tanto no índice da projeção 3x5 quanto na coordenada linha/coluna da matriz 3x9. O commit também atualiza a descrição da distribuição. A validação ainda não cobre a interface web real.
+
+
+## 21. Apuração tradicional transacional e ganhadores simultâneos
+
+Implementação adicionada:
+- Migration 007: tabelas `etapas_premiacao_rodada` e `ganhadores`, com chaves estrangeiras para rodada, cartela, participante e bola; unicidade impede duplicidade de uma cartela na mesma etapa.
+- `ApuradorTradicionalPostgreSQL`: executa dentro da mesma transação da bola sorteada, inicializa etapas, consulta cartelas e bolas persistidas, calcula vencedores e fecha cada etapa no primeiro corte vencedor.
+- Todos os cartões que completam a etapa no mesmo corte são gravados como ganhadores; não há desempate artificial por ordem de consulta.
+- Evento `ETAPA_PREMIACAO_CONCLUIDA` e mensagem Outbox são gravados na mesma transação. O timestamp de Outbox é ordenado após o evento da bola, preservando a ordem de publicação.
+- Dados pessoais de `usuario_sub` permanecem no banco e não são enviados no payload SignalR; o evento público contém os identificadores das cartelas vencedoras.
+- `RepositorioApuracaoPostgreSQL` e `GET /api/v1/rodadas/{rodadaId}/premiacoes`: consulta autenticada por jogador participante, com nome público e todas as etapas/ganhadores.
+
+### Resultado CI da apuração transacional
+
+- Run **50539243561** (run 129), commit testado `91ad136a502df88379af194f183ba77c01b224d8`: **SUCCESS**.
+- Build da persistência, API e testes: sucesso.
+- Migrations 001–007 no PostgreSQL 18 efêmero: sucesso.
+- Integração PostgreSQL: **19/19 aprovados**.
+- Domínio: **25/25 aprovados**.
+- Total: **44/44 aprovados**.
+
+O teste de integração comprovou dois jogadores com cartelas equivalentes vencendo a etapa UMA_LINHA no mesmo quinto sorteio; ambos foram gravados, a etapa foi encerrada na sequência 5 e a mensagem da etapa ficou ordenada após a mensagem da bola. A repetição da mesma chave idempotente não duplicou o resultado.
+
+Falhas preservadas: run 121 detectou constraint composta não idempotente; runs 122–128 identificaram a correção incompleta do bloco DO na migration 007 (erro SQL perto de `$`). O bloco foi substituído por índice único `IF NOT EXISTS`; run 129 confirmou o funcionamento.
+
+Pendências: validar sequência das três etapas em integração (uma linha, duas linhas e cartela cheia), endpoint de consulta das premiações no CI do commit final, tela de painel público, regras de encerramento/pausa, e testes HTTP 401/403. **PRODUCTION: HOLD.**
