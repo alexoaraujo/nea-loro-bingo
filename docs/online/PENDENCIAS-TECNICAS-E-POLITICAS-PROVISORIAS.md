@@ -217,3 +217,28 @@ Foram adicionados dois testes de integração:
 - falha de publicação, liberação da reserva e nova tentativa por outro publicador, com contador incrementado.
 
 A suíte de integração passa a conter seis testes previstos. A contagem só será confirmada após o CI concluir no commit que inclui esses testes.
+
+
+## 16. API ASP.NET Core — base operacional
+
+Criado o projeto `apps/servidor/NeaLotoBingo.Api` (.NET 10) com:
+- `GET /api/v1/saude`: liveness HTTP sem expor informações internas;
+- `GET /api/v1/prontidao`: readiness que valida conectividade PostgreSQL e retorna 503 quando a configuração/conexão está ausente;
+- documento OpenAPI habilitado somente no ambiente Development;
+- configuração de banco por `NEA_DATABASE_URL`, sem armazenar segredo no código.
+
+Ainda não existem endpoints de comando de rodada, cartelas, ganhadores ou administração. Eles não serão expostos anonimamente: devem aguardar autenticação/autorização OIDC/RBAC e validação de contratos.
+
+### Dependência OpenAPI e segurança
+
+O primeiro build da API detectou `NU1903`: a dependência transitiva `Microsoft.OpenApi 2.0.0` estava sinalizada por vulnerabilidade de alta severidade GHSA-v5pm-xwqc-g5wc. O advisory informa que a linha 2.x está corrigida a partir da versão 2.7.5. Foi fixada referência direta à versão 2.7.5 para evitar restaurar a versão vulnerável. A confirmação depende do build subsequente. Fonte: https://github.com/advisories/GHSA-v5pm-xwqc-g5wc
+
+## 17. Auditoria persistida das transições de rodada
+
+Adicionados:
+- `Migrations/004_auditoria_rodada.sql`
+- `RepositorioRodadaPostgreSQL.cs`
+
+A criação de rodada começa em RASCUNHO e grava evento inicial. As transições usam bloqueio `FOR UPDATE`, validam a máquina de estados de domínio e registram o evento sequencial em `eventos_rodada`, além de uma mensagem Outbox, na mesma transação. A trilha é append-only pela implementação do repositório; restrições de privilégios PostgreSQL e política de retenção ainda serão configuradas.
+
+Testes de integração adicionados para transições válidas e rejeição de saltos de estado sem alteração da trilha. A nova suíte deve chegar a oito testes PostgreSQL, mas o total só será considerado confirmado após CI.
