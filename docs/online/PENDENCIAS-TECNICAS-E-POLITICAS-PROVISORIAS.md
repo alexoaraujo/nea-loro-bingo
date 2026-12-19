@@ -578,3 +578,17 @@ O domínio recebeu Cartela90, PosicaoCartela90, geração CSPRNG com validação
 A API de distribuição passa a retornar a matriz 3x9 e a visão compacta 3x5. A persistência passa a gravar as coordenadas para reconstruir ambas as apresentações. A implementação ainda depende da confirmação do CI após a correção SQL; a falha detectada na validação de coluna ambígua foi registrada e corrigida no commit 228715af.
 
 Permanecem pendentes: interface visual 3x9/3x5, persistência de apurações por etapa, ganhadores simultâneos, política de encerramento e homologação funcional das regras tradicionais. **PRODUCTION: HOLD.**
+
+
+### Resultado CI da matriz 3x9 e premiação tradicional
+
+- Run **50538694216** (run 114), commit testado `228715af92be149285b7e301340dee4454724b19`: **SUCCESS**.
+- Persistência PostgreSQL, API e testes: compilação aprovada.
+- Migrations 001–006 aplicadas no PostgreSQL 18 descartável; triggers diferidos da cartela 3x9 executados durante os testes.
+- Integração PostgreSQL: **18 aprovados, 0 reprovados, 0 ignorados**.
+- Domínio: **23 aprovados, 0 reprovados, 0 ignorados**.
+- Total: **41/41 aprovados**.
+
+A run 114 validou geração da matriz tradicional 3x9, cinco números por linha, um a três por coluna, faixas numéricas, projeção 3x5, persistência das coordenadas e catálogo/avaliação das etapas tradicionais. A falha da run 109 (18 testes: 16 aprovados e 2 reprovados) identificou ambiguidade SQL no nome da coluna `coluna`; correção qualificada por `g.coluna` aplicada no commit `228715af` e confirmada pela run 114. As falhas anteriores 102–108 de compilação por assinatura antiga da rota e testes ainda não atualizados foram preservadas no histórico.
+
+O resultado confirma somente o commit 228715af. Alterações posteriores para incluir posição marcada 3x9 e ajustes de descrição exigem nova execução CI.
