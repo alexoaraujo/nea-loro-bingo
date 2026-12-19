@@ -37,9 +37,10 @@ Não usar PASS para documentação proposta ou testes não executados.
 ## Gates obrigatórios
 
 ### Gate de regra de jogo
-Não implementar validação de cartela/ganhador enquanto não estiverem aprovados:
-- modalidade e faixa numérica;
-- formato e distribuição de números na cartela;
+**Já aprovados em 2026-12-19:** modalidade LOTO de 90 bolas (1..90) e estrutura de cartela com 15 posições em três grupos de cinco.
+
+Não implementar geração/validação final de cartela ou ganhador enquanto não estiverem aprovados:
+- distribuição numérica por posição/grupo e geometria visual final da cartela;
 - padrões vencedores;
 - regra de empate e múltiplos ganhadores;
 - semântica de encerramento e cancelamento.
@@ -94,7 +95,7 @@ Production permanece HOLD até:
 
 ## Próxima sequência autorizada
 
-1. Fechar as regras funcionais pendentes de modalidade, cartela, padrões vencedores, empate e encerramento.
+1. Fechar as regras funcionais pendentes de distribuição numérica/geometria da cartela, padrões vencedores, empate e encerramento.
 2. Aprovar a matriz de papéis e permissões, provedor OIDC, hospedagem, SLO, RTO/RPO e retenção.
 3. Concluir threat model e matriz de rastreabilidade requisito → teste → evidência.
 4. Aprovar formalmente os ADRs e fechar Fase 01.
