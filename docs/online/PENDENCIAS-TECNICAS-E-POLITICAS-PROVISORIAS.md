@@ -790,3 +790,12 @@ A entrada voluntária foi testada em sala pública antes da abertura, rejeitada 
 ## 27. Estado Neon confirmado
 
 Consulta somente leitura em 19/12/2026 confirmou o projeto `red-violet-87288642`, branch `br-fragrant-bird-b6uvmxao`, PostgreSQL 18, banco `nea_loto_bingo`, estado READY, estrutura pública vazia e zero bytes escritos. Migrations 001–008 e papéis de aplicação permanecem não aplicados/não criados. O plano está em `PLANO-HOMOLOGACAO-NEON.md`. A aplicação de migrations no Neon aguarda autorização operacional específica; o CI segue usando PostgreSQL efêmero.
+
+
+## 28. Marcação manual auditável
+
+Migration 009 cria solicitacoes_marcacao_manual com resultado, motivo, bola/sequência quando aceita, chave idempotente e vínculos com cartela e participante. O endpoint POST /api/v1/rodadas/{rodadaId}/cartelas/{cartelaId}/marcacoes valida a propriedade da cartela, participação ativa, presença do número na cartela e existência da bola persistida. Solicitações inválidas são registradas como REJEITADA; solicitações válidas são ACEITA. A marcação visual continua derivada das bolas sorteadas e nunca é alterada diretamente pelo cliente.
+
+O painel do jogador permite solicitar validação manual de um número; em caso de aceite, consulta novamente as marcações calculadas pelo servidor. A chave de idempotência é preservada durante uma falha de rede.
+
+Pendências: homologar endpoint HTTP com OIDC real, aplicar migration 009 em ambiente Neon de homologação após autorização, limitar taxa de solicitações e expor relatório de tentativas rejeitadas no painel de auditoria.
