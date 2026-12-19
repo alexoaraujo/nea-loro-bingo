@@ -1,101 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>mdiLOTOGer</class>
- <widget class="QMainWindow" name="mdiLOTOGer">
-  <property name="windowTitle"><string>Loto Virtual — Gerencial</string></property>
-  <property name="minimumSize"><size><width>1100</width><height>720</height></size></property>
+ <class>GerencialMainWindow</class>
+ <widget class="QMainWindow" name="GerencialMainWindow">
+  <property name="windowTitle"><string>Gerencial — estrutura provisória</string></property>
+  <property name="minimumSize"><size><width>1000</width><height>680</height></size></property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="rootLayout">
-    <item>
-     <layout class="QHBoxLayout" name="toolbarLayout">
-      <item><widget class="QPushButton" name="cmdRefresh"><property name="text"><string>Atualizar</string></property><property name="toolTip"><string>cmdRefresh</string></property><property name="enabled"><bool>false</bool></property></widget></item>
-      <item><widget class="QPushButton" name="cmdSenha"><property name="text"><string>Senha</string></property><property name="toolTip"><string>cmdSenha</string></property><property name="enabled"><bool>false</bool></property></widget></item>
-      <item><widget class="QPushButton" name="cmdSOBRESIS"><property name="text"><string>Sobre o sistema</string></property><property name="toolTip"><string>cmdSOBRESIS</string></property><property name="enabled"><bool>false</bool></property></widget></item>
-      <item><widget class="QPushButton" name="cmdImprimir"><property name="text"><string>Imprimir</string></property><property name="toolTip"><string>cmdImprimir</string></property><property name="enabled"><bool>false</bool></property></widget></item>
-      <item><spacer name="toolbarSpacer"><property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
-      <item><widget class="QPushButton" name="cmdSair"><property name="text"><string>Sair</string></property></widget></item>
-     </layout>
-    </item>
-    <item>
-     <layout class="QHBoxLayout" name="workspaceLayout">
-      <item>
-       <widget class="QTreeWidget" name="lstbar">
-        <property name="minimumWidth"><number>245</number></property>
-        <property name="maximumWidth"><number>300</number></property>
-        <property name="headerHidden"><bool>true</bool></property>
-        <column><property name="text"><string>Menu</string></property></column>
-        <item><property name="text"><string>CADASTROS</string></property>
-         <item><property name="text"><string>LOCALIZAR</string></property></item>
-         <item><property name="text"><string>JOGADOR</string></property></item>
-         <item><property name="text"><string>DADOSJOGADOR</string></property></item>
-         <item><property name="text"><string>OCORRENCIAS</string></property></item>
-         <item><property name="text"><string>INDICACAO</string></property></item>
-         <item><property name="text"><string>CADOCOR</string></property></item>
-         <item><property name="text"><string>CADFRANQUIA</string></property></item>
-         <item><property name="text"><string>ContasBancarias</string></property></item>
-        </item>
-        <item><property name="text"><string>FINAN</string></property>
-         <item><property name="text"><string>TRANSFINAN</string></property></item>
-         <item><property name="text"><string>EXTRATO</string></property></item>
-         <item><property name="text"><string>PREMIACAO</string></property></item>
-         <item><property name="text"><string>PREMIOSGANHOS</string></property></item>
-         <item><property name="text"><string>BAIXATRANSFINAN</string></property></item>
-         <item><property name="text"><string>TRANSFINANGERAL</string></property></item>
-         <item><property name="text"><string>BAIXARSALDO</string></property></item>
-         <item><property name="text"><string>ESTTRANSFINAN</string></property></item>
-         <item><property name="text"><string>CAIXA</string></property></item>
-        </item>
-        <item><property name="text"><string>PROGRAMACAO</string></property>
-         <item><property name="text"><string>DEFPROG</string></property></item>
-         <item><property name="text"><string>LIBPROG</string></property></item>
-         <item><property name="text"><string>ESTORNARPROGRAMACAO</string></property></item>
-         <item><property name="text"><string>CANCELARODADA</string></property></item>
-        </item>
-        <item><property name="text"><string>RELATORIOS</string></property>
-         <item><property name="text"><string>ImpResumoRodada</string></property></item>
-         <item><property name="text"><string>ImpResumoDiario</string></property></item>
-         <item><property name="text"><string>ImpCadastro</string></property></item>
-         <item><property name="text"><string>ImpPesqFormaPagto</string></property></item>
-         <item><property name="text"><string>ImpPesqHorarios</string></property></item>
-        </item>
-        <item><property name="text"><string>TOPBOLA</string></property>
-         <item><property name="text"><string>TopBolaDiario</string></property></item>
-         <item><property name="text"><string>TopBolaPeriodo</string></property></item>
-        </item>
-        <item><property name="text"><string>CONSULTAS</string></property>
-         <item><property name="text"><string>LOCALIZAR</string></property></item>
-         <item><property name="text"><string>JOGADOR</string></property></item>
-         <item><property name="text"><string>FRMCONTACARTELAS</string></property></item>
-        </item>
-        <item><property name="text"><string>EMAIL</string></property>
-         <item><property name="text"><string>ENVIAREMAIL</string></property></item>
-         <item><property name="text"><string>CANCEMAIL</string></property></item>
-         <item><property name="text"><string>EnviarEMailDev</string></property></item>
-         <item><property name="text"><string>EmailInvalido</string></property></item>
-        </item>
-        <item><property name="text"><string>UTILIDADES</string></property>
-         <item><property name="text"><string>PREMIOS</string></property></item>
-         <item><property name="text"><string>MsgPagPrinc</string></property></item>
-         <item><property name="text"><string>Novidades</string></property></item>
-         <item><property name="text"><string>BONIFICACAO</string></property></item>
-         <item><property name="text"><string>PROMOCOES</string></property></item>
-        </item>
-       </widget>
-      </item>
-      <item>
-       <layout class="QVBoxLayout" name="mdiColumnLayout">
-        <item><widget class="QLabel" name="lblTitle"><property name="text"><string>GERENCIAL</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property><property name="styleSheet"><string notr="true">font-size: 22pt; font-weight: 700; padding: 12px;</string></property></widget></item>
-        <item><widget class="QLabel" name="lblReconstructionStatus"><property name="text"><string>Navegação reconstruída a partir dos grupos e itens identificados no MDIForm. Os módulos ainda não estão conectados.</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property><property name="wordWrap"><bool>true</bool></property></widget></item>
-        <item><widget class="QMdiArea" name="mdiWorkspace"><property name="minimumSize"><size><width>600</width><height>400</height></size></property></widget></item>
-        <item><widget class="QLabel" name="lblEvidence"><property name="text"><string>Gerencial.bas contém 96 objetos. A recuperação das geometrias .frm/.frx e dos contratos de cada evento continua em andamento.</string></property><property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property><property name="wordWrap"><bool>true</bool></property></widget></item>
-       </layout>
-      </item>
-     </layout>
-    </item>
-   </layout>
+    <item><widget class="QLabel" name="headerLabel"><property name="text"><string>GERENCIAL — NAVEGAÇÃO PROVISÓRIA</string></property><property name="styleSheet"><string>font-size: 18pt; font-weight: 700; padding: 12px; background: #183653; color: white;</string></property></widget></item>
+    <item><layout class="QHBoxLayout" name="bodyLayout">
+     <item><widget class="QListWidget" name="moduleList"><item><property name="text"><string>Visão geral</string></property></item><item><property name="text"><string>Rodadas e ganhadores</string></property></item><item><property name="text"><string>Jogadores</string></property></item><item><property name="text"><string>Transações financeiras</string></property></item><item><property name="text"><string>Contas e franquias</string></property></item><item><property name="text"><string>Usuários</string></property></item><property name="minimumWidth"><number>230</number></property></widget></item>
+     <item><widget class="QFrame" name="contentPanel"><property name="frameShape"><enum>QFrame::Shape::StyledPanel</enum></property><layout class="QVBoxLayout" name="contentLayout">
+      <item><widget class="QLabel" name="moduleTitle"><property name="text"><string>Visão geral</string></property><property name="styleSheet"><string>font-size: 16pt; font-weight: 700;</string></property></widget></item>
+      <item><widget class="QLabel" name="evidenceNotice"><property name="text"><string>Casca provisória baseada em módulos e relacionamentos encontrados no código descompilado. Formulários originais não disponíveis na fonte consultada.</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+      <item><widget class="QLabel" name="disabledNotice"><property name="text"><string>SEM CONEXÃO — consultas, gravações e operações financeiras não estão implementadas.</string></property><property name="styleSheet"><string>font-weight: 700; color: #8a4b08; padding: 10px; background: #fff4d6;</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+      <item><spacer name="verticalSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint"><size><width>20</width><height>40</height></size></property></spacer></item>
+     </layout></widget></item>
+    </layout></item>
+    <item><widget class="QLabel" name="statusLabel"><property name="text"><string>Modo de auditoria visual — nenhuma ação de negócio está ativa</string></property></widget></item>
+   </layout></item>
   </widget>
+  <widget class="QMenuBar" name="menubar"><property name="geometry"><rect><x>0</x><y>0</y><width>1000</width><height>22</height></rect></property></widget>
   <widget class="QStatusBar" name="statusbar"/>
  </widget>
- <resources/>
- <connections/>
+ <resources/><connections/>
 </ui>
