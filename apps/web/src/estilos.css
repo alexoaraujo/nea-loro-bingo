@@ -277,3 +277,14 @@ select { min-width: 0; border: 1px solid var(--borda); border-radius: 9px; paddi
   .publico-grade .grade-90 { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
   .publico-grade .grade-90 span { font-size: .72rem; }
 }
+
+
+.painel-auditoria { margin-bottom: 18px; }
+.tabela-auditoria { margin-top: 16px; overflow-x: auto; border: 1px solid var(--borda); border-radius: 10px; }
+.tabela-auditoria table { width: 100%; border-collapse: collapse; font-size: .78rem; white-space: nowrap; }
+.tabela-auditoria th, .tabela-auditoria td { padding: 10px 12px; border-bottom: 1px solid var(--borda); text-align: left; }
+.tabela-auditoria th { color: var(--azul); background: #edf2f6; font-weight: 850; }
+.tabela-auditoria td { color: #40556a; }
+.resultado-aceito, .resultado-rejeitado { display: inline-block; padding: 4px 7px; border-radius: 6px; font-size: .68rem; font-weight: 900; }
+.resultado-aceito { color: #126c4b; background: #e5f5ee; }
+.resultado-rejeitado { color: #8b2424; background: #fff0f0; }
