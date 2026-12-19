@@ -89,3 +89,28 @@ O responsável pelo produto determinou que o banco legado não será utilizado e
 A aplicação não pode conectar ao SQL Server legado, projeto Neon `sorteio` ou clone `dbbingo`. A auditoria legada permanece restrita a documentação e artefatos exportados. ADR-009 registra o banco dedicado; ADR-010 registra o modelo novo; ADR-011 registra o catálogo UX/componentes.
 
 A Fase 03 deverá criar papéis separados (owner, migrator, runtime e audit reader), aplicar migrations somente no projeto dedicado e provar que runtime não tem DDL. O plano Neon atual não permite proteger branch; essa limitação foi registrada.
+
+
+## 9. Revisão das evidências de cartela e apuração — 2026-12-19
+
+A evidência detalhada está em [LEGACY-CARD-DRAW-WINNING-RULES-EVIDENCE.md](LEGACY-CARD-DRAW-WINNING-RULES-EVIDENCE.md).
+
+Atualizações de interpretação:
+- O Fisher–Yates VB6 com `Randomize/Rnd` foi identificado estaticamente, mas não atende ao requisito CSPRNG do novo motor; não reutilizar código legado.
+- O controle ActiveX percorre três grupos de cinco posições; isso confirma a estrutura 3×5, não a distribuição numérica nem o layout final em dispositivos.
+- O estado “armado” do controle é realce visual. Não pode disparar vitória nem ser mapeado automaticamente para `PATTERN_LINE`.
+- `Cd_Jogada=10/11` com rótulos Linha/Bingo foi encontrado na página ASP específica. Máscaras, geometria, progressão, coexistência, prioridade e empate continuam desconhecidos.
+- O cliente chama `sp_SORTEIO`, mas o corpo T-SQL não foi recuperado. Persistência e atomicidade legadas permanecem não comprovadas.
+
+### Decisões ainda bloqueadoras
+
+| ID | Pergunta | Estado após evidência | Próxima evidência/aceite |
+|---|---|---|---|
+| DEC-CARD-003 | Como os 90 números são distribuídos nas 15 posições e nos 3 grupos? | OPEN | Contrato de geração recuperado ou regra nova aprovada, com exemplos e propriedades |
+| DEC-CARD-004 | Qual a geometria visual final? | OPEN | Aprovar 3 grupos/linhas, ordem de leitura, acessibilidade e renderizações |
+| DEC-PATTERN-001 | Quais posições formam Linha e Bingo? | OPEN | Máscaras/algoritmo de apuração e casos positivos/negativos aprovados |
+| DEC-PATTERN-002 | Há progressão, coexistência ou precedência entre padrões? | OPEN | Regra de produto versionada |
+| DEC-WIN-001 | Como resolver empate e múltiplos ganhadores? | OPEN | Política de simultaneidade e reivindicações concorrentes aprovada |
+| DEC-ROUND-003 | O que acontece se todas as 90 bolas forem sorteadas sem padrão válido? | OPEN | Regra de encerramento/cancelamento aprovada |
+
+Nenhuma dessas regras deve ser inferida do estado visual do ActiveX ou dos códigos legados sem corpo de procedure.
