@@ -876,3 +876,11 @@ Pendências: exportação CSV/PDF, paginação por cursor, filtros por jogador/p
 - Total: **54/54 aprovados**.
 
 A consulta de auditoria está protegida pela política Auditor; o relatório não expõe a chave de idempotência. A autorização HTTP negativa para papéis sem permissão e a exportação/paginação avançada continuam pendentes.
+
+### Revalidação de segregação de papéis no frontend — run 45
+
+- Run **50542269011** (run 45), commit `4fad9c7e...`: **SUCCESS**.
+- Vitest: **3/3 aprovados**.
+- Build TypeScript/Vite: sucesso, **66 módulos transformados**.
+
+O cliente agora carrega a identidade antes de exibir módulos: Administrador/Operador acessam o painel operacional; Administrador/Auditor acessam auditoria; Jogador/Operador/Administrador acessam o painel de jogador. O catálogo de jogador filtra somente salas públicas ativas. O hook SignalR e as chamadas de cartelas não são iniciados para um perfil somente Auditor.
