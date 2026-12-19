@@ -164,7 +164,13 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
                 conexao, transacao, rodadaId, eventoId, sequencia,
                 numero, ocorridoEmUtc, cancellationToken);
 
-            if (estado == "ABERTA")
+            if (await CartelaCheiaEncerradaAsync(
+                conexao, transacao, rodadaId, cancellationToken))
+            {
+                await ConcluirRodadaPorCartelaCheiaAsync(
+                    conexao, transacao, rodadaId, ocorridoEmUtc, cancellationToken);
+            }
+            else if (estado == "ABERTA")
             {
                 await using var comando = new NpgsqlCommand(
                     "UPDATE rodadas SET estado = 'SORTEANDO', atualizada_em_utc = @agora WHERE id = @rodada_id",
@@ -182,6 +188,105 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
             await transacao.RollbackAsync(cancellationToken);
             throw;
         }
+    }
+
+
+    private static async Task<bool> CartelaCheiaEncerradaAsync(
+        NpgsqlConnection conexao,
+        NpgsqlTransaction transacao,
+        Guid rodadaId,
+        CancellationToken cancellationToken)
+    {
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT EXISTS (
+                SELECT 1
+                  FROM etapas_premiacao_rodada
+                 WHERE rodada_id = @rodada_id
+                   AND etapa_codigo = 'CARTELA_CHEIA'
+                   AND estado = 'ENCERRADA'
+            )
+            """, conexao, transacao);
+        comando.Parameters.AddWithValue("rodada_id", rodadaId);
+        return (bool)(await comando.ExecuteScalarAsync(cancellationToken) ?? false);
+    }
+
+    private static async Task ConcluirRodadaPorCartelaCheiaAsync(
+        NpgsqlConnection conexao,
+        NpgsqlTransaction transacao,
+        Guid rodadaId,
+        DateTimeOffset ocorridoEmUtc,
+        CancellationToken cancellationToken)
+    {
+        int primeiraSequencia;
+        await using (var comando = new NpgsqlCommand(
+            "SELECT COALESCE(MAX(sequencia), 0) + 1 FROM eventos_rodada WHERE rodada_id = @rodada_id",
+            conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            primeiraSequencia = Convert.ToInt32(await comando.ExecuteScalarAsync(cancellationToken));
+        }
+
+        var eventoFinalizando = Guid.NewGuid();
+        var eventoConcluida = Guid.NewGuid();
+        await using (var comando = new NpgsqlCommand(
+            """
+            INSERT INTO eventos_rodada
+                (id, rodada_id, sequencia, tipo_evento, estado_anterior,
+                 estado_novo, motivo, ator_referencia, ocorrido_em_utc)
+            VALUES
+                (@id_finalizando, @rodada_id, @seq_finalizando,
+                 'RODADA_FINALIZANDO', 'SORTEANDO', 'FINALIZANDO',
+                 'Cartela cheia validada pelo motor de apuração.', 'sistema:apuracao', @ocorrido),
+                (@id_concluida, @rodada_id, @seq_concluida,
+                 'RODADA_CONCLUIDA', 'FINALIZANDO', 'CONCLUIDA',
+                 'Rodada concluída automaticamente após cartela cheia.', 'sistema:apuracao', @ocorrido)
+            """, conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("id_finalizando", eventoFinalizando);
+            comando.Parameters.AddWithValue("id_concluida", eventoConcluida);
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            comando.Parameters.AddWithValue("seq_finalizando", primeiraSequencia);
+            comando.Parameters.AddWithValue("seq_concluida", primeiraSequencia + 1);
+            comando.Parameters.AddWithValue("ocorrido", ocorridoEmUtc);
+            await comando.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var comando = new NpgsqlCommand(
+            """
+            UPDATE rodadas
+               SET estado = 'CONCLUIDA', atualizada_em_utc = @agora
+             WHERE id = @rodada_id
+               AND estado IN ('ABERTA', 'SORTEANDO')
+            """, conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("agora", ocorridoEmUtc);
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            if (await comando.ExecuteNonQueryAsync(cancellationToken) != 1)
+                throw new InvalidOperationException("Não foi possível concluir a rodada após cartela cheia.");
+        }
+
+        var conteudo = JsonSerializer.Serialize(new
+        {
+            evento_id = eventoConcluida,
+            rodada_id = rodadaId,
+            sequencia_evento = primeiraSequencia + 1,
+            tipo_evento = "RODADA_CONCLUIDA",
+            estado = "CONCLUIDA",
+            motivo = "CARTELA_CHEIA"
+        });
+        await using var outbox = new NpgsqlCommand(
+            """
+            INSERT INTO outbox_mensagens
+                (id, agregado_id, tipo_evento, conteudo_json, criada_em_utc)
+            VALUES
+                (@id, @rodada_id, 'RODADA_CONCLUIDA', @conteudo, @criada)
+            """, conexao, transacao);
+        outbox.Parameters.AddWithValue("id", eventoConcluida);
+        outbox.Parameters.AddWithValue("rodada_id", rodadaId);
+        outbox.Parameters.AddWithValue("conteudo", NpgsqlTypes.NpgsqlDbType.Jsonb, conteudo);
+        outbox.Parameters.AddWithValue("criada", ocorridoEmUtc.AddTicks(100));
+        await outbox.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task<EventoBolaSorteada?> ObterPorChaveAsync(
