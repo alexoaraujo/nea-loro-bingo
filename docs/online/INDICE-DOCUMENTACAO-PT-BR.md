@@ -6,6 +6,8 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 
 ## Documentos oficiais da Fase 01
 
+- [Relatório de revisão e correções](RELATORIO-REVISAO-E-CORRECOES.md)
+
 1. [Fase 01 — Descoberta e auditoria inicial](FASE-01-DESCOBERTA.md)
 2. [Catálogo de requisitos](CATALOGO-DE-REQUISITOS.md)
 3. [Processos e estados da rodada](PROCESSOS-E-ESTADOS-DA-RODADA.md)
