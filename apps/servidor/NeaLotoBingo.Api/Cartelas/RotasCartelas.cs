@@ -21,7 +21,7 @@ public static class RotasCartelas
 
             var cartela = CartelaDistribuida.Criar(
                 Guid.NewGuid(), rodadaId, requisicao.UsuarioSub, requisicao.Ordem,
-                GeradorCartela15.Gerar().Numeros, DateTimeOffset.UtcNow);
+                GeradorCartela15.GerarCartela90(), DateTimeOffset.UtcNow);
 
             try
             {
@@ -35,6 +35,7 @@ public static class RotasCartelas
                         cartela.UsuarioSub,
                         cartela.Ordem,
                         numeros = cartela.Cartela.Numeros,
+                        matriz3x9 = cartela.Matriz.Matriz3x9,
                         grupos = Enumerable.Range(0, Cartela15.QuantidadeGrupos)
                             .Select(indice => cartela.Cartela.ObterGrupo(indice))
                     });
