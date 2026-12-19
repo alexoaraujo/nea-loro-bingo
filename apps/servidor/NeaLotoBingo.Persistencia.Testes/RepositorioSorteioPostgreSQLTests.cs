@@ -230,6 +230,28 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ListaDeDestinatariosExcluiParticipantesRevogados()
+    {
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        var agora = DateTimeOffset.UtcNow;
+
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|jogador-ativo", "oidc|operador",
+            agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|jogador-revogado", "oidc|operador",
+            agora, CancellationToken.None);
+        await _participacoes.RevogarAsync(
+            rodadaId, "oidc|jogador-revogado", "oidc|operador",
+            agora.AddSeconds(1), CancellationToken.None);
+
+        var destinatarios = await _participacoes.ObterUsuariosAtivosAsync(
+            rodadaId, CancellationToken.None);
+
+        Assert.Equal(new[] { "oidc|jogador-ativo" }, destinatarios);
+    }
+
+    [Fact]
     public async Task AssociacaoRejeitaRodadaInexistente()
     {
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
