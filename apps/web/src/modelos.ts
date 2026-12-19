@@ -1,0 +1,68 @@
+export interface PerfilJogador {
+  usuarioSub: string;
+  nomeExibicao: string;
+  criadoEmUtc: string;
+  atualizadoEmUtc: string;
+}
+
+export interface PosicaoCartela {
+  linha: number;
+  coluna: number;
+  numero: number;
+}
+
+export interface CartelaApi {
+  distribuida: {
+    id: string;
+    rodadaId: string;
+    usuarioSub: string;
+    ordem: number;
+    matriz: {
+      matriz3x9: (number | null)[][];
+      posicoes: PosicaoCartela[];
+      compacta3x5: { numeros: number[] };
+    };
+    cartela: { numeros: number[] };
+  };
+  numerosMarcados: number[];
+  posicoesMarcadas: number[];
+  posicoesMarcadas3x9: PosicaoCartela[];
+}
+
+export interface GanhadorResumo {
+  cartelaId: string;
+  nomeExibicao: string;
+  sequenciaBola: number;
+  validadoEmUtc: string;
+}
+
+export interface EtapaPremiacao {
+  codigo: "UMA_LINHA" | "DUAS_LINHAS" | "CARTELA_CHEIA" | string;
+  ordem: number;
+  estado: "ABERTA" | "ENCERRADA" | string;
+  sequenciaBola: number | null;
+  encerradaEmUtc: string | null;
+  ganhadores: GanhadorResumo[];
+}
+
+export interface EventoRodada {
+  eventoId: string;
+  rodadaId: string;
+  sequencia: number;
+  tipoEvento: string;
+  estadoAnterior: string | null;
+  estadoNovo: string;
+  motivo: string;
+  atorReferencia: string;
+  ocorridoEmUtc: string;
+  numeroBola: number | null;
+  sequenciaBola: number | null;
+}
+
+export interface RespostaEventos {
+  rodadaId: string;
+  aposSequencia: number;
+  quantidade: number;
+  ultimaSequencia: number;
+  eventos: EventoRodada[];
+}
