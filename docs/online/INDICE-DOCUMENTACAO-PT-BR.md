@@ -54,3 +54,5 @@ O banco Neon novo permanece isolado, sem migrações de domínio. Não conectar 
 - [Gerencial — inventário de evidências](../../projects/gerencial/docs/inventario-de-evidencias.md)
 
 Os nomes originais de bibliotecas, controles, classes VB6, procedures, protocolos e APIs permanecem literais quando necessários à rastreabilidade técnica. Os textos explicativos são apresentados em português do Brasil.
+
+- [Plano de homologação do banco Neon](PLANO-HOMOLOGACAO-NEON.md)
