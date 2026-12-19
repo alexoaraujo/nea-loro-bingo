@@ -9,12 +9,13 @@ Código do servidor em .NET 10. Todo o conteúdo e as mensagens da aplicação d
 - `NeaLotoBingo.Api`: API ASP.NET Core, OIDC/JWT, políticas RBAC, endpoint de identidade, Hub SignalR autenticado e verificações operacionais.
 - `NeaLotoBingo.Dominio.Testes`: testes unitários do domínio.
 - `NeaLotoBingo.Persistencia.Testes`: testes de integração com PostgreSQL efêmero no GitHub Actions.
+- `NeaLotoBingo.Api.Testes`: testes HTTP de autenticação, acesso anônimo e separação de papéis.
 
 ## Sorteio e persistência
 
 A cartela tradicional possui matriz 3x9, cinco números por linha, um a três números por coluna nas faixas 1–9, 10–19, 20–29, 30–39, 40–49, 50–59, 60–69, 70–79 e 80–90. A apresentação 3x5 é derivada das mesmas posições por linha. O gerador usa fonte criptograficamente segura (`RandomNumberGenerator`). O catálogo tradicional reconhece uma linha, duas linhas e cartela cheia. A persistência bloqueia a linha da rodada com `SELECT ... FOR UPDATE`, valida estado, sequência e unicidade do número, grava a bola, a chave idempotente e a mensagem `BOLA_SORTEADA` na Outbox dentro da mesma transação. O evento só é retornado após o commit.
 
-A persistência usa `READ COMMITTED` com bloqueio explícito da rodada. O teste concorrente verifica 24 solicitações para a mesma rodada. A entrega da Outbox é pelo menos uma vez; o consumidor deverá deduplicar por identificador de mensagem.
+A persistência usa `READ COMMITTED` com bloqueio explícito da rodada. Os testes concorrentes verificam 24 solicitações na mesma rodada e dez associações em rodadas distintas de uma sala com capacidade cinco. A entrega da Outbox é pelo menos uma vez; o consumidor deverá deduplicar por identificador de mensagem.
 
 ## Identidade e tempo real
 
@@ -66,21 +67,23 @@ Com SDK .NET 10 instalado:
 ```bash
 dotnet test apps/servidor/NeaLotoBingo.Dominio.Testes/NeaLotoBingo.Dominio.Testes.csproj
 NEA_TEST_DATABASE_URL="Host=localhost;Database=nea_loto_bingo_teste;Username=postgres;Password=postgres" dotnet test apps/servidor/NeaLotoBingo.Persistencia.Testes/NeaLotoBingo.Persistencia.Testes.csproj
+dotnet test apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj
 ```
 
-O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários e integração contra PostgreSQL efêmero.
+O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: 33 PostgreSQL + 25 domínio + 6 HTTP = 64/64.
 
 ## Limites atuais
 
-- OIDC está implementado na API, mas ainda não foi ligado a um tenant real nem validado com tokens de homologação.
-- O Hub SignalR está autenticado; a Outbox publica bolas e etapas aos participantes ativos por usuário. Ainda não há grupos por sala e os testes reais de transporte/reconexão estão pendentes.
-- O publicador SignalR e backoff limitado estão implementados; dead-letter, métricas, alertas e testes de transporte/reconexão ainda faltam.
-- Testes automatizados específicos de 401/403, claims, Hub e reconexão ainda faltam.
-- Não foi executada migração no banco Neon novo.
-- A cartela segue a matriz tradicional 3x9 com projeção compacta 3x5; a equivalência visual com o legado não foi certificada.
-- Distribuição e consulta de cartelas, marcação automática pelo servidor e apuração tradicional transacional estão implementadas; reivindicação manual auditada e homologação funcional ainda pendentes.
-- Salas públicas/privadas, listagem, criação de rodadas, inativação segura e limite transacional de participantes estão implementados; entrada voluntária do jogador ainda pendente.
-- Perfil de jogador e persistência de nome público foram adicionados; homologação HTTP e regras de moderação do nome permanecem pendentes.
-- As etapas tradicionais de premiação (uma linha, duas linhas e cartela cheia) estão implementadas e testadas; o encerramento automático da rodada após cartela cheia aguarda política final.
+- OIDC/JWT e RBAC estão implementados e seis testes HTTP verificam 401/403 e acesso anônimo/autenticado. Ainda não há tenant OIDC real, login/callback/logout E2E ou validação com tokens reais.
+- O Hub SignalR está autenticado; a Outbox publica bolas e etapas aos participantes ativos. Testes reais de transporte, reconexão, perda de rede e deduplicação no navegador permanecem pendentes; ainda não há grupos por sala.
+- Outbox transacional, reserva, tentativas e backoff limitado estão implementados. Dead-letter, métricas, alertas e operação em falhas prolongadas ainda faltam.
+- As migrations 001–010 foram testadas no PostgreSQL descartável, mas ainda não foram aplicadas ao Neon novo. Os papéis mínimos do Neon ainda não foram criados.
+- A cartela 3x9 e sua projeção 3x5 estão implementadas; a equivalência visual com o legado não foi certificada e exige teste em dispositivos reais.
+- Distribuição, consulta e marcação automática estão implementadas. Solicitação manual é auditada e validada pelo servidor; reivindicação de prêmio só confirma ganhador já apurado automaticamente.
+- Salas públicas/privadas, entrada voluntária, capacidade transacional, criação de rodadas e inativação segura estão implementadas.
+- A apuração tradicional de uma linha, duas linhas e cartela cheia é transacional. A rodada encerra automaticamente após cartela cheia ou após 90 bolas sem ganhador.
+- Painéis de jogador, operador, auditor e exibição pública estão implementados; testes E2E de navegador, acessibilidade e validação em TV/dispositivos reais permanecem pendentes.
+- Exportação de auditoria, cadeia de hashes, relatórios gerenciais, moderação avançada e fluxo formal de contestação ainda faltam.
+- Backup/restauração, observabilidade avançada, SLO, RTO/RPO e homologação multiplataforma permanecem pendentes.
 
 **PRODUCTION: HOLD.** A aprovação do CI não certifica integração com Neon, segurança ponta a ponta, operação ou homologação.
