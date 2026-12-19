@@ -186,3 +186,10 @@ Estado atual: **PARTIAL**. Modalidade LOTO 90 e estrutura 15 posições/3 grupos
 - Modelo proposto normaliza cartelas como `cards` + `card_positions` (15 posições, três grupos de cinco), sem colunas posicionais `Bola01..Bola16`.
 - Catálogo de códigos novos, estados propostos e componentes de UI está documentado em `DATABASE-COMPARISON-AND-NEW-MODEL.md` e `MVP-UI-COMPONENT-CATALOG.md`.
 - Migrations de domínio não foram aplicadas; aguardam Fase 03 e aprovação das regras de distribuição e apuração.
+
+
+## 8. Esclarecimento de descoberta — marcação versus apuração (2026-12-19)
+
+A inspeção do controle legado `ctrlCartela15.ocx` confirma um estado de realce visual por grupo de cinco; o estado “armado” após quatro/cinco marcas não é um padrão vencedor. Os requisitos FR-MARK-001 e FR-PATTERN-001 são independentes: marcações derivam dos eventos de bola; a apuração avalia máscaras versionadas no servidor. Nenhuma UI, cor, animação ou indicador de cartela pode declarar ganhador sem validação autoritativa.
+
+A página ASP legada apresenta rótulos Linha/Bingo para códigos 10/11, mas não revela máscaras nem regra completa. FR-PATTERN-001 e FR-WIN-003 permanecem PENDENTES. O documento [LEGACY-CARD-DRAW-WINNING-RULES-EVIDENCE.md](LEGACY-CARD-DRAW-WINNING-RULES-EVIDENCE.md) registra a proveniência e as limitações.
