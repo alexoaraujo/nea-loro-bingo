@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using NeaLotoBingo.Api.TempoReal;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
+using NeaLotoBingo.Persistencia.PostgreSQL;
 using Npgsql;
 
 namespace NeaLotoBingo.Api.Servicos;
@@ -13,6 +14,7 @@ namespace NeaLotoBingo.Api.Servicos;
 public sealed class PublicadorOutboxSignalR(
     NpgsqlDataSource fonteDados,
     IHubContext<HubBingo> hub,
+    RepositorioParticipacaoRodadaPostgreSQL participacoes,
     ILogger<PublicadorOutboxSignalR> logger) : BackgroundService
 {
     private readonly RepositorioOutboxPostgreSQL _repositorio = new(fonteDados);
@@ -63,7 +65,18 @@ public sealed class PublicadorOutboxSignalR(
             using var documento = JsonDocument.Parse(mensagem.ConteudoJson);
             var conteudo = documento.RootElement.Clone();
 
-            await hub.Clients.Group($"rodada:{mensagem.AgregadoId:D}")
+            var destinatarios = await participacoes.ObterUsuariosAtivosAsync(
+                mensagem.AgregadoId, cancellationToken);
+            if (destinatarios.Count == 0)
+            {
+                await _repositorio.RegistrarFalhaAsync(
+                    mensagem.Id, _identificadorPublicador,
+                    "Aguardando participantes ativos na rodada.", cancellationToken);
+                await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
+                return;
+            }
+
+            await hub.Clients.Users(destinatarios)
                 .SendAsync("EventoRodada", new
                 {
                     eventoId = mensagem.Id,
