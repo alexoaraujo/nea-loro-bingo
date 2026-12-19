@@ -18,37 +18,37 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 
 ## 2. Pendências funcionais
 
-| ID | Pendência | Política provisória de desenvolvimento | Tratamento |
+| ID | Tema | Estado real | Pendência remanescente |
 |---|---|---|---|
-| PEND-001 | Distribuição numérica da cartela | Gerar matriz lógica tradicional 3x9 com 15 números, cinco por linha, um a três por coluna nas faixas 1–9, 10–19, …, 80–90; visão 3x5 compacta derivada das mesmas posições | Implementado por gerador substituível; homologação posterior |
-| PEND-002 | Geometria visual final da cartela | 3x9 é a matriz lógica tradicional; 3x5 é projeção compacta da mesma cartela, sem duplicar a cartela | Implementar componente responsivo com layout configurável |
-| PEND-003 | Padrões Linha, Quina, Loto e Bingo | Premiação tradicional em uma linha, duas linhas e cartela cheia; máscaras por linha da mesma cartela | Catálogo e avaliador tradicional implementados; persistência de apuração pendente |
-| PEND-004 | Quantidade mínima de marcas para reivindicação | Não inferir vitória a partir de quatro marcas ou realce visual | Servidor valida máscara completa configurada |
-| PEND-005 | Empates e múltiplos ganhadores | Aceitar todos os cartões válidos cuja etapa seja completada no mesmo evento de corte | Apuração simultânea por etapa, com persistência determinística pendente |
-| PEND-006 | Encerramento da rodada | Encerrar após regra/padrão configurado ou cancelamento autorizado; impedir novas bolas após conclusão | Máquina de estados de domínio implementada; persistência concorrente e auditoria pendentes |
-| PEND-007 | Reivindicação manual | Tratar solicitação do cliente apenas como pedido; revalidar no servidor | Implementar endpoint/command idempotente |
-| PEND-008 | Distribuição de cartelas por jogador | Uma cartela pertence a uma atribuição explícita de rodada e jogador | Implementar modelo; limites comerciais não fazem parte do MVP |
-| PEND-009 | Identidade e provedor OIDC | Abstrair provedor por configuração; exigir OIDC antes de liberar contas reais | Implementar autorização independente do provedor |
-| PEND-010 | Hospedagem e topologia | Manter servidor persistente compatível com WebSocket/SignalR | Preparar aplicação sem fixar fornecedor |
+| PEND-001 | Distribuição numérica da cartela | Gerador tradicional 3x9 implementado; 15 números, cinco por linha, colunas por faixa e CSPRNG | Homologação visual e estatística ampliada |
+| PEND-002 | Geometria da cartela | 3x9 e projeção compacta 3x5 implementadas sobre a mesma cartela | Testes visuais em dispositivos reais e equivalência com legado não certificada |
+| PEND-003 | Padrões e premiação | Uma linha, duas linhas e cartela cheia com apuração transacional | Tratamento de rodada sem vencedor após 90 bolas |
+| PEND-004 | Validação de vitória | Máscaras completas verificadas pelo servidor; quatro marcas não geram vitória | Nenhuma alteração de autoridade do servidor; homologação funcional |
+| PEND-005 | Empates e múltiplos ganhadores | Todos os cartões válidos no mesmo corte são persistidos | Teste de estresse distribuído e homologação |
+| PEND-006 | Encerramento da rodada | Cartela cheia conclui automaticamente; transições e cancelamento autorizados persistidos | Política de encerramento sem vencedor após 90 bolas |
+| PEND-007 | Reivindicação manual | Endpoint idempotente confirma somente ganhador já validado pelo motor; tentativas são auditadas | Fluxo formal de contestação e relatório/exportação |
+| PEND-008 | Distribuição de cartelas | Associação jogador/rodada, distribuição pelo operador, entrada pública e capacidade de sala implementadas | Teste E2E de ponta a ponta e regras de moderação |
+| PEND-009 | Identidade e OIDC | JWT/OIDC configurável, claims e políticas RBAC implementados | Provedor real, tenant, login/callback/logout e E2E 401/403 |
+| PEND-010 | Hospedagem | API e SignalR implementados | Hospedagem persistente, domínio, TLS, CORS e operação |
 | PEND-011 | Compra, venda, créditos e dinheiro | Fora do MVP de entretenimento | Não implementar sem nova decisão explícita |
-| PEND-012 | E-mail e notificações externas | Fora do caminho crítico; outbox primeiro | Implementar abstração e deixar adaptador desativado |
+| PEND-012 | E-mail e notificações externas | Outbox disponível; integrações externas fora do caminho crítico | Adaptadores permanecem desativados |
 
 ## 3. Pendências técnicas de implementação
 
-| ID | Item | Critério de conclusão |
-|---|---|---|
-| TEC-001 | Implementação PostgreSQL de `IRepositorioSorteio` | Implementação inicial criada e compilada; testes de integração/concorrência com PostgreSQL em execução no CI |
-| TEC-002 | Migrations e papéis do Neon novo | Migration SQL inicial criada, ainda não aplicada; revisar e aplicar somente em `nea_loto_bingo` e criar papéis mínimos |
-| TEC-003 | Máquina de estados da rodada | Domínio e persistência transacional de transições implementados; CI PostgreSQL aprovado; privilégios append-only, ator autenticado e testes de recuperação pendentes |
-| TEC-004 | Outbox transacional | **Persistência e reserva implementadas**; publicador SignalR, backoff, dead-letter e métricas pendentes |
-| TEC-005 | SignalR e recuperação de eventos | Reconexão, cursor de sequência e deduplicação testados |
-| TEC-006 | API REST | Contratos, validação, autenticação, autorização e OpenAPI |
-| TEC-007 | Interface React/TypeScript/PWA | Telas de operador, jogador, painel e auditoria |
-| TEC-008 | OIDC e RBAC | Login real, sessão, papéis e revogação testados |
-| TEC-009 | Auditoria e integridade | Encadeamento/verificação de eventos e trilha de administração |
-| TEC-010 | Testes integrados | PostgreSQL real descartável, concorrência, WebSocket e recuperação |
-| TEC-011 | Observabilidade e operação | Logs estruturados, métricas, tracing, health checks e backup/restore |
-| TEC-012 | Homologação multiplataforma | Navegadores, Android/iOS e painéis compatíveis |
+| ID | Item | Estado real | Critério remanescente |
+|---|---|---|---|
+| TEC-001 | Persistência PostgreSQL | Sorteio, rodadas, salas, participantes, cartelas, apuração e auditoria implementados | Testes adicionais de falha/recuperação e homologação Neon |
+| TEC-002 | Migrations e papéis Neon | Migrations 001–010 criadas e testadas no PostgreSQL descartável; Neon novo permanece vazio | Aplicar migrations após autorização operacional; criar e revisar papéis mínimos |
+| TEC-003 | Máquina de estados | Transições transacionais e eventos imutáveis implementados; encerramento automático por cartela cheia | Privilégios append-only, proteção contra alteração direta e trilha administrativa |
+| TEC-004 | Outbox transacional | Persistência, reserva, tentativas e publicação SignalR implementadas | Dead-letter, métricas, alertas e teste de falha prolongada |
+| TEC-005 | SignalR e recuperação | Hub autenticado, publicação privada por usuário e replay REST por cursor implementados | Testes reais de transporte, reconexão, perda de rede e deduplicação no navegador |
+| TEC-006 | API REST | Rotas de identidade, salas, rodadas, participantes, cartelas, sorteio, apuração, painel público e auditoria implementadas | Testes HTTP abrangentes, limites, rate limiting e contratos versionados |
+| TEC-007 | Interface React/PWA | Painéis de jogador, operador, auditor e público implementados | E2E navegador, acessibilidade, instalação PWA e dispositivos reais |
+| TEC-008 | OIDC e RBAC | Validação JWT/OIDC e papéis Administrador, Operador, Jogador e Auditor implementados | Login real do provedor, sessão, revogação e E2E |
+| TEC-009 | Auditoria e integridade | Eventos de rodada, marcações manuais, reivindicações e consultas restritas implementados | Exportação, cadeia de hashes, trilha de administração e verificação independente |
+| TEC-010 | Testes integrados | CI PostgreSQL e frontend aprovados; concorrência de capacidade e apuração cobertas | Testes HTTP, WebSocket, recuperação e segurança ampliados |
+| TEC-011 | Observabilidade e operação | Health/readiness e logs básicos implementados | Métricas, tracing, alertas, backup/restore e runbooks |
+| TEC-012 | Homologação multiplataforma | Layouts responsivos e PWA implementados | Testes em Windows, Linux, macOS, Android, iOS, tablets e TVs |
 
 ## 4. Restrições de dados e segurança
 
