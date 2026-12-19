@@ -45,7 +45,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | TEC-006 | API REST | Rotas de identidade, salas, rodadas, participantes, cartelas, sorteio, apuração, painel público e auditoria implementadas | Testes HTTP abrangentes, limites, rate limiting e contratos versionados |
 | TEC-007 | Interface React/PWA | Painéis de jogador, operador, auditor e público implementados | E2E navegador, acessibilidade, instalação PWA e dispositivos reais |
 | TEC-008 | OIDC e RBAC | Validação JWT/OIDC e papéis Administrador, Operador, Jogador e Auditor implementados | Login real do provedor, sessão, revogação e E2E |
-| TEC-009 | Auditoria e integridade | Eventos de rodada, marcações manuais, reivindicações e consultas restritas implementados | Exportação, cadeia de hashes, trilha de administração e verificação independente |
+| TEC-009 | Auditoria e integridade | Eventos de rodada, alterações de estado de salas, marcações manuais e reivindicações persistidos com ator/estado/data; consultas restritas implementadas | Exportação, cadeia de hashes, trilha completa de ações administrativas e verificação independente |
 | TEC-010 | Testes integrados | CI PostgreSQL, domínio, frontend e 6 testes HTTP de autenticação/autorização aprovados; concorrência de capacidade e apuração cobertas | Ampliar testes HTTP dos fluxos de negócio, WebSocket, recuperação e segurança |
 | TEC-011 | Observabilidade e operação | Health/readiness e logs básicos implementados | Métricas, tracing, alertas, backup/restore e runbooks |
 | TEC-012 | Homologação multiplataforma | Layouts responsivos e PWA implementados | Testes em Windows, Linux, macOS, Android, iOS, tablets e TVs |
@@ -1020,7 +1020,15 @@ Os seis testes HTTP verificam: saúde pública (200), identidade anônima (401),
 - Acrescentada à Fase 01 uma atualização com as evidências atuais de implementação e CI; os trechos históricos foram preservados e datados.
 - As falhas antigas dos runs 224 e 225 foram marcadas como corrigidas pelos runs 226 e 227.
 - Inspeção read-only do Neon em 19/12/2026: projeto `red-violet-87288642`, branch `br-fragrant-bird-b6uvmxao`, banco `nea_loto_bingo`; somente schema `public`, sem tabelas de aplicação, sem escrita observada.
+- Revisão de auditoria encontrou alteração de estado de sala sem registrar o operador. Corrigido com migration `011_auditoria_salas.sql`, captura obrigatória do claim `sub` na API e gravação atômica em `eventos_sala`.
 - Revisão do código identificou que a aplicação atualiza o painel público por polling de 3 segundos; não há Hub público. O publicador SignalR entrega eventos aos usuários ativos e o replay REST permanece necessário.
 - A inspeção da branch confirmou `protected=false`; proteção da branch permanece pendente.
 
 **Limite desta revisão:** não foram aplicadas migrations no Neon, não foi executado teste com tenant OIDC real, nem teste de transporte SignalR em navegador/dispositivo real. Não há certificação de produção.
+
+
+### Correção de auditoria de salas — migration 011
+
+A revisão identificou que a alteração de estado de sala não registrava a identidade do operador nem o estado anterior/novo. A correção adiciona a tabela `eventos_sala`, com restrições para estados válidos e transição efetiva, e índice por sala/data. A rota exige o claim `sub` e o repositório grava o evento de auditoria na mesma transação da alteração. A falha em impedir a inativação por rodada ativa provoca rollback também do evento, evitando auditoria de operação não realizada.
+
+A migration 011 será exercitada no PostgreSQL efêmero do CI. Ela **não foi aplicada ao Neon**.
