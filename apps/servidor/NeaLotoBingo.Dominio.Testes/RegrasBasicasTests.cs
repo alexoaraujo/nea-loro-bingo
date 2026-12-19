@@ -1,6 +1,5 @@
 using NeaLotoBingo.Dominio.Apuracao;
 using NeaLotoBingo.Dominio.Cartelas;
-using NeaLotoBingo.Dominio.Apuracao;
 using NeaLotoBingo.Dominio.Sorteio;
 
 namespace NeaLotoBingo.Dominio.Testes;
