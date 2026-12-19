@@ -109,8 +109,8 @@ export function PainelPublico({ rodadaId }: { rodadaId: string }) {
           </div>
           {(painel?.etapas ?? []).map((etapa) => {
             const encerrada = etapa.estado === "ENCERRADA";
-            const semGanhador = painel.estadoRodada === "CONCLUIDA" && !encerrada && etapa.ganhadores.length === 0;
-            const cancelada = painel.estadoRodada === "CANCELADA";
+            const semGanhador = painel?.estadoRodada === "CONCLUIDA" && !encerrada && etapa.ganhadores.length === 0;
+            const cancelada = painel?.estadoRodada === "CANCELADA";
             return (
               <article className="etapa-publica" key={etapa.codigo}>
                 <div className="etapa-cabecalho">
