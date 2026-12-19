@@ -850,3 +850,13 @@ Pendências: teste de integração da rota HTTP anônima, rate limit/antiabuso, 
 - Run **50541910504** (run 36), commit `e24256ee...`: **SUCCESS** — 3/3 testes web e build Vite com 65 módulos.
 
 A atualização do painel do jogador também foi corrigida: após cada novo evento recuperado, o cliente consulta novamente cartelas e premiações, para que as marcações automáticas apareçam sem depender de clique manual. O painel público usa a URL base configurada e atualiza a cada 3 segundos.
+
+
+## 30. Consulta de auditoria de marcações manuais
+
+- Repositório possui consulta limitada (até 500) de solicitações manuais por rodada, ordenadas da mais recente.
+- `GET /api/v1/auditoria/rodadas/{rodadaId}/marcacoes-manuais` exige papel Auditor (ou Administrador, conforme política) e retorna jogador, cartela, número, resultado, motivo, bola e data; não expõe chave de idempotência.
+- Painel web restrito a Administrador/Auditor permite consultar os registros por rodada.
+- Teste PostgreSQL verifica que o relatório retorna 1 ACEITA e 2 REJEITADAS para os três cenários auditados.
+
+Pendências: exportação CSV/PDF, paginação por cursor, filtros por jogador/período, trilha de auditoria de associação/revogação de participantes e teste HTTP de autorização negativa (Jogador/Operador não podem consultar).
