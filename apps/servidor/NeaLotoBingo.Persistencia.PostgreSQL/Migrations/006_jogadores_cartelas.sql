@@ -76,12 +76,12 @@ BEGIN
     END IF;
 
     IF EXISTS (
-        SELECT coluna
+        SELECT g.coluna
           FROM generate_series(0, 8) AS g(coluna)
           LEFT JOIN cartela_numeros n
             ON n.cartela_id = p_cartela_id
-           AND n.coluna = coluna
-         GROUP BY coluna
+           AND n.coluna = g.coluna
+         GROUP BY g.coluna
         HAVING COUNT(n.numero) NOT BETWEEN 1 AND 3
     ) THEN
         RAISE EXCEPTION 'Cada coluna da cartela deve conter de um a três números.'
