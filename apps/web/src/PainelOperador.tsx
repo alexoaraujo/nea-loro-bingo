@@ -1,0 +1,257 @@
+import { type FormEvent, useEffect, useState } from "react";
+import {
+  alterarEstadoSala,
+  associarParticipante,
+  criarRodadaNaSala,
+  criarSala,
+  obterRodadasSala,
+  obterSalas,
+  sortearProximaBola,
+  transicionarRodada
+} from "./api/cliente";
+import type { RodadaSalaApi, SalaApi } from "./modelos";
+
+interface PropriedadesPainelOperador {
+  token: string;
+  aoAbrirRodada: (rodadaId: string) => void;
+}
+
+const proximosEstados: Record<string, string[]> = {
+  RASCUNHO: ["PRONTA"],
+  PRONTA: ["ABERTA", "CANCELADA"],
+  ABERTA: ["PAUSADA", "SORTEANDO", "CANCELADA"],
+  PAUSADA: ["ABERTA", "CANCELADA"],
+  SORTEANDO: ["PAUSADA", "FINALIZANDO", "CANCELADA"],
+  FINALIZANDO: ["CONCLUIDA"],
+  CONCLUIDA: [],
+  CANCELADA: []
+};
+
+export function PainelOperador({ token, aoAbrirRodada }: PropriedadesPainelOperador) {
+  const [salas, setSalas] = useState<SalaApi[]>([]);
+  const [rodadas, setRodadas] = useState<Record<string, RodadaSalaApi[]>>({});
+  const [nome, setNome] = useState("");
+  const [descricao, setDescricao] = useState("");
+  const [tipoAcesso, setTipoAcesso] = useState("PUBLICA");
+  const [capacidade, setCapacidade] = useState("90");
+  const [erro, setErro] = useState<string | null>(null);
+  const [mensagem, setMensagem] = useState<string | null>(null);
+
+  async function carregarSalas() {
+    try {
+      setSalas(await obterSalas(token));
+      setErro(null);
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : "Não foi possível listar as salas.");
+    }
+  }
+
+  useEffect(() => {
+    void carregarSalas();
+  }, [token]);
+
+  async function criar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    try {
+      const sala = await criarSala(token, {
+        nome,
+        descricao: descricao || null,
+        tipoAcesso,
+        capacidadeJogadores: Number(capacidade)
+      });
+      setSalas((atuais) => [...atuais, sala].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")));
+      setNome("");
+      setDescricao("");
+      setMensagem(`Sala criada. Código de acesso: ${sala.codigo}`);
+      setErro(null);
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : "Não foi possível criar a sala.");
+    }
+  }
+
+  async function carregarRodadas(salaId: string) {
+    try {
+      const lista = await obterRodadasSala(token, salaId);
+      setRodadas((atuais) => ({ ...atuais, [salaId]: lista }));
+      setErro(null);
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : "Não foi possível consultar as rodadas.");
+    }
+  }
+
+  async function criarRodada(salaId: string) {
+    try {
+      const criada = await criarRodadaNaSala(token, salaId);
+      await carregarRodadas(salaId);
+      setMensagem(`Rodada criada: ${criada.rodadaId}`);
+      setErro(null);
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : "Não foi possível criar a rodada.");
+    }
+  }
+
+  async function mudarEstadoSala(sala: SalaApi) {
+    const novoEstado = sala.estado === "ATIVA" ? "INATIVA" : "ATIVA";
+    if (novoEstado === "INATIVA" &&
+        !window.confirm("Inativar esta sala? Rodadas em andamento impedem a operação.")) return;
+    try {
+      const atualizada = await alterarEstadoSala(token, sala.id, novoEstado);
+      setSalas((atuais) => atuais.map((item) => item.id === sala.id ? atualizada : item));
+      setMensagem(`Sala ${atualizada.nome}: ${atualizada.estado.toLowerCase()}.`);
+      setErro(null);
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : "Não foi possível alterar a sala.");
+    }
+  }
+
+  return (
+    <section className="cartao painel-operador">
+      <div className="titulo-secao">
+        <div>
+          <span className="rotulo">CONTROLE OPERACIONAL</span>
+          <h2>Salas e rodadas</h2>
+        </div>
+        <span className="estado texto-online">OPERADOR</span>
+      </div>
+
+      <form className="form-sala" onSubmit={criar}>
+        <h3>Criar sala</h3>
+        <div className="grade-form-sala">
+          <label>Nome da sala
+            <input value={nome} onChange={(evento) => setNome(evento.target.value)} maxLength={100} required />
+          </label>
+          <label>Descrição
+            <input value={descricao} onChange={(evento) => setDescricao(evento.target.value)} maxLength={500} />
+          </label>
+          <label>Acesso
+            <select value={tipoAcesso} onChange={(evento) => setTipoAcesso(evento.target.value)}>
+              <option value="PUBLICA">Pública</option>
+              <option value="PRIVADA">Privada</option>
+            </select>
+          </label>
+          <label>Capacidade
+            <input type="number" min="1" max="500" value={capacidade} onChange={(evento) => setCapacidade(evento.target.value)} />
+          </label>
+        </div>
+        <button className="botao principal" type="submit">Criar sala</button>
+      </form>
+
+      {mensagem && <p className="mensagem sucesso" role="status">{mensagem}</p>}
+      {erro && <p className="mensagem erro" role="alert">{erro}</p>}
+
+      <div className="lista-salas">
+        {salas.map((sala) => (
+          <article className="sala-operador" key={sala.id}>
+            <div className="sala-cabecalho">
+              <div>
+                <strong>{sala.nome}</strong>
+                <small>Código {sala.codigo} · {sala.tipoAcesso.toLowerCase()} · {sala.capacidadeJogadores} jogadores</small>
+              </div>
+              <span className={sala.estado === "ATIVA" ? "estado aberta" : "estado encerrada"}>{sala.estado}</span>
+            </div>
+            {sala.descricao && <p>{sala.descricao}</p>}
+            <div className="acoes-sala">
+              <button className="botao pequeno secundario" onClick={() => void carregarRodadas(sala.id)}>Listar rodadas</button>
+              <button className="botao pequeno secundario" disabled={sala.estado !== "ATIVA"} onClick={() => void criarRodada(sala.id)}>Nova rodada</button>
+              <button className="botao pequeno texto" onClick={() => void mudarEstadoSala(sala)}>
+                {sala.estado === "ATIVA" ? "Inativar" : "Ativar"}
+              </button>
+            </div>
+            {(rodadas[sala.id] ?? []).map((rodada) => (
+              <CartaoRodadaOperador
+                key={rodada.id}
+                token={token}
+                rodada={rodada}
+                aoAbrir={() => aoAbrirRodada(rodada.id)}
+                aoAtualizar={() => void carregarRodadas(sala.id)}
+                aoInformar={setMensagem}
+                aoErro={setErro}
+              />
+            ))}
+          </article>
+        ))}
+        {salas.length === 0 && <p className="texto-suave">Nenhuma sala cadastrada.</p>}
+      </div>
+    </section>
+  );
+}
+
+function CartaoRodadaOperador({
+  token, rodada, aoAbrir, aoAtualizar, aoInformar, aoErro
+}: {
+  token: string;
+  rodada: RodadaSalaApi;
+  aoAbrir: () => void;
+  aoAtualizar: () => void;
+  aoInformar: (mensagem: string) => void;
+  aoErro: (mensagem: string | null) => void;
+}) {
+  const [proximoEstado, setProximoEstado] = useState(proximosEstados[rodada.estado]?.[0] ?? "");
+  const [usuarioSub, setUsuarioSub] = useState("");
+  const opcoes = proximosEstados[rodada.estado] ?? [];
+
+  async function transicionar() {
+    if (!proximoEstado) return;
+    const cancelar = proximoEstado === "CANCELADA";
+    if (cancelar && !window.confirm("Confirma o cancelamento desta rodada?")) return;
+    try {
+      await transicionarRodada(token, rodada.id, proximoEstado, "Transição solicitada pelo operador.", cancelar);
+      aoInformar(`Rodada atualizada para ${proximoEstado}.`);
+      aoErro(null);
+      aoAtualizar();
+    } catch (falha) {
+      aoErro(falha instanceof Error ? falha.message : "Não foi possível alterar a rodada.");
+    }
+  }
+
+  async function sortear() {
+    try {
+      const bola = await sortearProximaBola(token, rodada.id);
+      aoInformar(`Bola ${bola.numero} sorteada (sequência ${bola.sequencia}).`);
+      aoErro(null);
+      aoAtualizar();
+    } catch (falha) {
+      aoErro(falha instanceof Error ? falha.message : "Não foi possível sortear a próxima bola.");
+    }
+  }
+
+  async function associar() {
+    try {
+      await associarParticipante(token, rodada.id, usuarioSub);
+      setUsuarioSub("");
+      aoInformar("Jogador associado à rodada.");
+      aoErro(null);
+    } catch (falha) {
+      aoErro(falha instanceof Error ? falha.message : "Não foi possível associar o jogador.");
+    }
+  }
+
+  return (
+    <div className="rodada-operador">
+      <div className="rodada-operador-cabecalho">
+        <div>
+          <strong>Rodada {rodada.id.slice(0, 8)}</strong>
+          <small>{rodada.estado} · {new Date(rodada.criadaEmUtc).toLocaleString("pt-BR")}</small>
+        </div>
+        <button className="botao pequeno texto" onClick={aoAbrir}>Abrir painel</button>
+      </div>
+      <div className="acoes-rodada">
+        {opcoes.length > 0 && (
+          <>
+            <select value={proximoEstado} onChange={(evento) => setProximoEstado(evento.target.value)}>
+              {opcoes.map((estado) => <option key={estado} value={estado}>{estado}</option>)}
+            </select>
+            <button className="botao pequeno secundario" onClick={() => void transicionar()}>Alterar estado</button>
+          </>
+        )}
+        {(rodada.estado === "ABERTA" || rodada.estado === "SORTEANDO") && (
+          <button className="botao pequeno principal" onClick={() => void sortear()}>Sortear bola</button>
+        )}
+      </div>
+      <form className="form-associar" onSubmit={(evento) => { evento.preventDefault(); void associar(); }}>
+        <input value={usuarioSub} onChange={(evento) => setUsuarioSub(evento.target.value)} placeholder="Identificador sub do jogador" required />
+        <button className="botao pequeno secundario" type="submit">Associar jogador</button>
+      </form>
+    </div>
+  );
+}
