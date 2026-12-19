@@ -1117,6 +1117,54 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 agora.AddMinutes(1), CancellationToken.None));
     }
 
+
+    [Fact]
+    public async Task NoventaBolasSemCartelaCheiaConcluemRodadaSemGanhador()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador", false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador", false, agora.AddSeconds(2), CancellationToken.None);
+
+        for (var numero = 1; numero <= 90; numero++)
+        {
+            await _repositorio.PersistirProximaBolaAsync(
+                rodadaId, numero, $"sem-ganhador-{numero}",
+                agora.AddSeconds(numero + 2), CancellationToken.None);
+        }
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using (var estado = new NpgsqlCommand(
+            "SELECT estado FROM rodadas WHERE id = @rodada", conexao))
+        {
+            estado.Parameters.AddWithValue("rodada", rodadaId);
+            Assert.Equal("CONCLUIDA", (string?)await estado.ExecuteScalarAsync());
+        }
+
+        await using (var bolas = new NpgsqlCommand(
+            "SELECT COUNT(*) FROM bolas_sorteadas WHERE rodada_id = @rodada", conexao))
+        {
+            bolas.Parameters.AddWithValue("rodada", rodadaId);
+            Assert.Equal(90L, Convert.ToInt64(await bolas.ExecuteScalarAsync()));
+        }
+
+        await using (var ganhadores = new NpgsqlCommand(
+            "SELECT COUNT(*) FROM ganhadores WHERE rodada_id = @rodada", conexao))
+        {
+            ganhadores.Parameters.AddWithValue("rodada", rodadaId);
+            Assert.Equal(0L, Convert.ToInt64(await ganhadores.ExecuteScalarAsync()));
+        }
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _repositorio.PersistirProximaBolaAsync(
+                rodadaId, 1, "sem-ganhador-bola-91",
+                agora.AddMinutes(2), CancellationToken.None));
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
