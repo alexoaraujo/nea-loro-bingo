@@ -31,6 +31,9 @@ jobs:
       - name: Restaurar dependências
         run: dotnet restore apps/servidor/NeaLotoBingo.Dominio.Testes/NeaLotoBingo.Dominio.Testes.csproj
 
+      - name: Compilar persistência PostgreSQL
+        run: dotnet build apps/servidor/NeaLotoBingo.Persistencia.PostgreSQL/NeaLotoBingo.Persistencia.PostgreSQL.csproj --configuration Release
+
       - name: Compilar e executar testes
         run: dotnet test apps/servidor/NeaLotoBingo.Dominio.Testes/NeaLotoBingo.Dominio.Testes.csproj --configuration Release --no-restore --logger "trx;LogFileName=resultado.trx"
 
