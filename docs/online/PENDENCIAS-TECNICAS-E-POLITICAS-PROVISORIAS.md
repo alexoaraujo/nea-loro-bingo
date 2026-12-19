@@ -799,3 +799,21 @@ Migration 009 cria solicitacoes_marcacao_manual com resultado, motivo, bola/sequ
 O painel do jogador permite solicitar validação manual de um número; em caso de aceite, consulta novamente as marcações calculadas pelo servidor. A chave de idempotência é preservada durante uma falha de rede.
 
 Pendências: homologar endpoint HTTP com OIDC real, aplicar migration 009 em ambiente Neon de homologação após autorização, limitar taxa de solicitações e expor relatório de tentativas rejeitadas no painel de auditoria.
+
+
+### CI do painel com marcação manual — run 27
+
+- Run **50541455121** (run 27), commit `8711f003...`: **SUCCESS**.
+- Vitest: **3/3 aprovados**.
+- Build TypeScript/Vite: sucesso.
+
+A interface passou a oferecer solicitação manual em cada número não marcado; a resposta do servidor determina aceite/rejeição e, quando aceita, a cartela é consultada novamente. A interface não grava marcação local como resultado oficial.
+
+### CI do servidor com marcação manual — run 183
+
+- Run **50541391156** (run 183), commit `cb140240...`: **SUCCESS**.
+- Integração PostgreSQL: **28/28 aprovados**.
+- Domínio: **25/25 aprovados**.
+- Total: **53/53 aprovados**.
+
+O teste cobriu aceite de número pertencente à cartela e já sorteado, rejeição de número ainda não sorteado, rejeição de número fora da cartela e repetição idempotente. A verificação adicional de propriedade da cartela foi incluída em execução subsequente e aguarda conclusão.
