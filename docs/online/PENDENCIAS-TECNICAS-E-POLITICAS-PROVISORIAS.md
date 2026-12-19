@@ -659,3 +659,13 @@ O teste executou as 15 bolas de uma única cartela em ordem por linha e confirmo
 - Total: **46/46 aprovados**.
 
 O teste adicional distribuiu cartelas a dois participantes, revogou um deles antes da abertura e confirmou que o participante revogado não consulta mais a cartela e não entra na apuração; o participante ativo permaneceu elegível. A consulta de cartelas e o apurador agora filtram a associação ativa no PostgreSQL; o endpoint de cartelas também verifica participação ativa antes de responder.
+
+
+### Unicidade da ordem de cartela e tratamento de conflito — CI
+
+- Run **50539680931** (run 146), commit testado `2396d2e4...`: **SUCCESS**.
+- Integração PostgreSQL: **22/22 aprovados**.
+- Domínio: **25/25 aprovados**.
+- Total: **47/47 aprovados**.
+
+O teste confirma que duas cartelas do mesmo jogador não podem compartilhar a mesma ordem na rodada; a segunda inserção é rejeitada pela constraint e a primeira permanece íntegra. A API converte violação de unicidade em HTTP 409, sem retornar erro interno 500.
