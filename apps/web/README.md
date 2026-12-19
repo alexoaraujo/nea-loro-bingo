@@ -35,20 +35,23 @@ Comandos: npm test, npm run build e npm run preview.
 
 - Autenticação OIDC.
 - Perfil público mínimo do jogador.
-- Abertura de rodada pelo identificador.
+- Catálogo de salas públicas e rodadas; abertura por identificador.
+- Painel de operador para criar/inativar salas, criar rodadas, transicionar estados, associar jogadores, distribuir cartelas e solicitar sorteios.
 - Cartela tradicional 3x9 e visão compacta 3x5 da mesma cartela.
 - Marcações calculadas pelo servidor a partir das bolas persistidas.
+- Solicitações manuais auditáveis; o servidor valida o número e a cartela, sem aceitar alteração local do resultado oficial.
 - Histórico das bolas e grade 1..90.
 - Etapas tradicionais: uma linha, duas linhas e cartela cheia.
 - Exibição de todos os ganhadores simultâneos.
 - SignalR com reconexão automática e recuperação de eventos por cursor.
+- Painel público somente leitura em /?publica={rodadaId}, sem autenticação, limitado a rodadas de salas públicas.
 - PWA com cache somente do shell estático; APIs e Hub não são armazenados offline.
 
 ## Limitações atuais
 
-- Não há catálogo/listagem de salas e rodadas no frontend; o identificador é informado pelo usuário.
+- O painel público atualiza por consulta periódica de 3 segundos; ainda não usa Hub público.
 - O painel depende de API, OIDC e SignalR configurados e ainda não foi homologado com tenant real.
 - A consulta das etapas usa atualização periódica; a notificação SignalR já solicita replay dos eventos.
-- Não há painel administrativo, painel de operador ou painel público sem autenticação nesta etapa.
+- Ainda não há painel administrativo completo, painel de auditoria ou relatórios gerenciais.
 - O service worker não armazena dados pessoais nem respostas de API.
-- O frontend não permite alterar marcações nem declarar ganhadores.
+- O frontend não altera diretamente marcações oficiais nem declara ganhadores; toda validação é feita no servidor.
