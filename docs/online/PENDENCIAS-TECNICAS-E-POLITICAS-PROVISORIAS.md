@@ -817,3 +817,13 @@ A interface passou a oferecer solicitação manual em cada número não marcado;
 - Total: **53/53 aprovados**.
 
 O teste cobriu aceite de número pertencente à cartela e já sorteado, rejeição de número ainda não sorteado, rejeição de número fora da cartela e repetição idempotente. A verificação adicional de propriedade da cartela foi incluída em execução subsequente e aguarda conclusão.
+
+
+### Revalidação final da marcação manual — run 186
+
+- Run **50541497805** (run 186), commit `b231e78c5e7019f2e9adba39ec39923c8f16454b`: **SUCCESS**.
+- Integração PostgreSQL: **28/28 aprovados**.
+- Domínio: **25/25 aprovados**.
+- Total: **53/53 aprovados**.
+
+Inclui a verificação de que outro usuário não consegue solicitar marcação na cartela alheia. O schema 009 foi executado no PostgreSQL descartável do CI com a FK de bola referenciando a chave primária existente.
