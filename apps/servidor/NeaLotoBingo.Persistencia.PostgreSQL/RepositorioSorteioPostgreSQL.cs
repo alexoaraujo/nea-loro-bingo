@@ -279,6 +279,12 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
             await comando.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        if (codigoMotivo == "LIMITE_90_BOLAS_SEM_GANHADOR")
+        {
+            await EncerrarEtapasSemGanhadorAsync(
+                conexao, transacao, rodadaId, ocorridoEmUtc, cancellationToken);
+        }
+
         await using (var comando = new NpgsqlCommand(
             """
             UPDATE rodadas
@@ -314,6 +320,50 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
         outbox.Parameters.AddWithValue("conteudo", NpgsqlTypes.NpgsqlDbType.Jsonb, conteudo);
         outbox.Parameters.AddWithValue("criada", ocorridoEmUtc.AddTicks(100));
         await outbox.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task EncerrarEtapasSemGanhadorAsync(
+        NpgsqlConnection conexao,
+        NpgsqlTransaction transacao,
+        Guid rodadaId,
+        DateTimeOffset ocorridoEmUtc,
+        CancellationToken cancellationToken)
+    {
+        Guid ultimaBolaId;
+        short ultimaSequencia;
+
+        await using (var comandoUltimaBola = new NpgsqlCommand(
+            """
+            SELECT id, sequencia
+              FROM bolas_sorteadas
+             WHERE rodada_id = @rodada_id
+             ORDER BY sequencia DESC
+             LIMIT 1
+            """, conexao, transacao))
+        {
+            comandoUltimaBola.Parameters.AddWithValue("rodada_id", rodadaId);
+            await using var leitor = await comandoUltimaBola.ExecuteReaderAsync(cancellationToken);
+            if (!await leitor.ReadAsync(cancellationToken))
+                throw new InvalidOperationException("Não é possível encerrar etapas sem uma bola persistida.");
+            ultimaBolaId = leitor.GetGuid(0);
+            ultimaSequencia = leitor.GetInt16(1);
+        }
+
+        await using var comandoEtapas = new NpgsqlCommand(
+            """
+            UPDATE etapas_premiacao_rodada
+               SET estado = 'ENCERRADA',
+                   bola_id = @bola_id,
+                   sequencia_bola = @sequencia,
+                   encerrada_em_utc = @encerrada_em_utc
+             WHERE rodada_id = @rodada_id
+               AND estado = 'ABERTA'
+            """, conexao, transacao);
+        comandoEtapas.Parameters.AddWithValue("bola_id", ultimaBolaId);
+        comandoEtapas.Parameters.AddWithValue("sequencia", ultimaSequencia);
+        comandoEtapas.Parameters.AddWithValue("encerrada_em_utc", ocorridoEmUtc);
+        comandoEtapas.Parameters.AddWithValue("rodada_id", rodadaId);
+        await comandoEtapas.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task<EventoBolaSorteada?> ObterPorChaveAsync(
