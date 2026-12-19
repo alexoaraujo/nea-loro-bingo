@@ -7,6 +7,9 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NeaLotoBingo.Dominio.Sorteio;
+using NeaLotoBingo.Persistencia.PostgreSQL;
+using Npgsql;
 using Xunit;
 
 namespace NeaLotoBingo.Api.Testes;
@@ -18,6 +21,26 @@ public sealed class FabricaApiTeste : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.ConfigureTestServices(servicos =>
         {
+            // Registra dependências de persistência para que o roteamento mínimo
+            // consiga inferir os serviços. Os testes de autorização não abrem conexão.
+            var fonteDados = NpgsqlDataSource.Create(
+                "Host=127.0.0.1;Port=5432;Database=nea_http_nao_utilizado;Username=teste;Password=teste;Timeout=1");
+            servicos.AddSingleton(fonteDados);
+            servicos.AddSingleton<RepositorioParticipacaoRodadaPostgreSQL>();
+            servicos.AddSingleton<RepositorioCartelasPostgreSQL>();
+            servicos.AddSingleton<RepositorioJogadoresPostgreSQL>();
+            servicos.AddSingleton<RepositorioApuracaoPostgreSQL>();
+            servicos.AddSingleton<RepositorioSalasPostgreSQL>();
+            servicos.AddSingleton<RepositorioMarcacoesManuaisPostgreSQL>();
+            servicos.AddSingleton<RepositorioPainelPublicoPostgreSQL>();
+            servicos.AddSingleton<RepositorioReivindicacoesGanhadorPostgreSQL>();
+            servicos.AddSingleton<RepositorioRodadaPostgreSQL>();
+            servicos.AddSingleton<RepositorioSorteioPostgreSQL>();
+            servicos.AddSingleton<IRepositorioSorteio>(provedor =>
+                provedor.GetRequiredService<RepositorioSorteioPostgreSQL>());
+            servicos.AddSingleton<ServicoSorteio>();
+            servicos.AddSingleton<RepositorioEventosRodadaPostgreSQL>();
+
             servicos.AddAuthentication(opcoes =>
             {
                 opcoes.DefaultAuthenticateScheme = "Teste";
