@@ -1,34 +1,13 @@
-# Gerencial — Python + PySide6 + Qt Designer
+# Gerencial — projeto independente PySide6
 
-Projeto desktop independente. A primeira entrega é a janela MDI `mdiLOTOGer` em `src/gerencial_desktop/ui/main_window.ui`, com grupos/itens do ListBar, comandos identificados e área `QMdiArea`. O posicionamento visual é uma proposta Qt; não é uma cópia certificada da geometria VB6. A navegação e os comandos ainda não implementados permanecem desabilitados.
+Branch `desktop/gerencial-pyside6`.
 
-## Fontes examinadas
+Fonte recuperada: `alexoaraujo/gerencial`, commit `74e9f1f24ccdbc442fcfee000f6ee5834f8041cb`, arquivo `Gerencial/Gerencial.bas` (4.689.630 bytes; 119.374 linhas). A fonte consultada não contém `.frm`, `.frx`, `.vbp` ou o executável Gerencial.exe. Portanto, não é possível certificar equivalência visual nesta etapa.
 
-- `alexoaraujo/loto`, branch `loto`: `Gerencial/Gerencial.exe` e `Gerencial/Gerencial.bas`.
-- `alexoaraujo/sorteio`, branch `decompiler`: `decompiler/17_BASE_CONHECIMENTO/GERENCIAL_CONNECTION_READBACK_2026-12-18.md`.
+Evidências: Registro VB6 `HKCU\\Software\\VB and VBA Program Settings\\LOTO\\Conexao`; defaults `sqlBINGO` e `dbBINGO`; chave CRIPTO default `CCLSW`; campos User, Password, Nm_Server, Nm_Database e StrConexao.
 
-O VB Decompiler listou 96 objetos no `Gerencial.bas`, incluindo `mdiLOTOGer`, formulários de cadastros, financeiro, programação e relatórios. O inventário está em `docs/inventory.md`.
+O scaffold será apenas navegação provisória. Não implementar conexão, execução SQL, gravações no Registro ou operações financeiras antes de recuperar os contratos e validar a versão do legado.
 
-## Por que a interface ainda é um shell
+## Gate necessário
 
-A árvore examinada não contém arquivos individuais `.frm/.frx` do Gerencial. O pseudocódigo de eventos fornece nomes de objetos e referências a controles, mas não basta para reconstruir fielmente a geometria, menus, propriedades e recursos visuais. O shell atual não inventa essas telas.
-
-## Instalação (Windows)
-
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -e ".[dev]"
-python -m gerencial_desktop
-```
-
-Editar o shell no Qt Designer: `src/gerencial_desktop/ui/main_window.ui`.
-
-## Testes
-
-```powershell
-pytest -q
-```
-
-Ações administrativas, financeiras e de banco não estão implementadas nem habilitadas nesta entrega.
+Obter Gerencial.exe, VBP, FRM/FRX e OCX/TypeLib da mesma versão. Até lá, nenhuma UI será apresentada como cópia do sistema original.
