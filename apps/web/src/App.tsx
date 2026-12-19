@@ -1,9 +1,10 @@
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { AuthProvider, useAuth } from "react-oidc-context";
 import { WebStorageStateStore } from "oidc-client-ts";
-import { obterCartelas, obterPerfil, obterPremiacoes, salvarPerfil } from "./api/cliente";
+import { obterCartelas, obterIdentidade, obterPerfil, obterPremiacoes, salvarPerfil } from "./api/cliente";
+import { PainelOperador } from "./PainelOperador";
 import { useEventosRodada } from "./hooks/useEventosRodada";
-import type { CartelaApi, EtapaPremiacao, PerfilJogador } from "./modelos";
+import type { CartelaApi, EtapaPremiacao, IdentidadeApi, PerfilJogador } from "./modelos";
 import { obterChavePosicao, obterLinhasCompactas } from "./utilitarios/cartela";
 
 const autoridade = import.meta.env.VITE_OIDC_AUTHORITY;
@@ -53,6 +54,7 @@ function PainelJogador() {
   const autenticacao = useAuth();
   const token = autenticacao.user?.access_token;
   const [perfil, setPerfil] = useState<PerfilJogador | null>(null);
+  const [identidade, setIdentidade] = useState<IdentidadeApi | null>(null);
   const [nomeExibicao, setNomeExibicao] = useState("");
   const [rodadaDigitada, setRodadaDigitada] = useState(
     new URLSearchParams(window.location.search).get("rodada") ?? ""
@@ -66,6 +68,20 @@ function PainelJogador() {
 
   const { eventos, conectado, erro: erroTempoReal, recuperar } =
     useEventosRodada(token, rodadaId);
+
+  useEffect(() => {
+    if (!token) {
+      setIdentidade(null);
+      return;
+    }
+    let ativo = true;
+    void obterIdentidade(token)
+      .then((resultado) => { if (ativo) setIdentidade(resultado); })
+      .catch((falha: unknown) => {
+        if (ativo) setErro(falha instanceof Error ? falha.message : "Falha ao consultar permissões.");
+      });
+    return () => { ativo = false; };
+  }, [token]);
 
   useEffect(() => {
     if (!token) {
@@ -202,6 +218,17 @@ function PainelJogador() {
           <button className="botao pequeno secundario" onClick={() => void autenticacao.signoutRedirect()}>Sair</button>
         </div>
       </header>
+
+      {token && identidade?.papeis.some((papel) => ["administrador", "operador"].includes(papel.toLowerCase())) && (
+        <PainelOperador
+          token={token}
+          aoAbrirRodada={(id) => {
+            setRodadaDigitada(id);
+            setRodadaId(id);
+            window.history.replaceState({}, document.title, `?rodada=${encodeURIComponent(id)}`);
+          }}
+        />
+      )}
 
       <section className="barra-rodada cartao">
         <form onSubmit={abrirRodada} className="formulario-rodada">
