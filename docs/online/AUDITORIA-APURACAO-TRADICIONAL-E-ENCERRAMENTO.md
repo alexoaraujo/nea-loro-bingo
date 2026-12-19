@@ -104,3 +104,24 @@ No cenário `NoventaBolasSemCartelaCheiaConcluemRodadaSemGanhador`, foi acrescen
 ## 11. Resultado
 
 A apuração tradicional já existe e está separada da interface. A auditoria identificou uma inconsistência no encerramento sem ganhador após 90 bolas e adicionou uma correção transacional com teste de regressão. A correção permanece em validação até o CI correspondente concluir com sucesso.
+
+
+## 12. Resultado do CI da correção de encerramento
+
+- Run **243**, ID **50554897446**, commit `48b93790fe833de63271b0372e8ef0a2bc1d026b`: **SUCCESS**.
+- Run **244**, ID **50554905835**, commit `cce0473314e03877d91e53cf965a605867bf2ef4`: **SUCCESS**.
+- Run 244: PostgreSQL **33/33**, domínio **36/36**, API HTTP **7/7** — total **76/76**.
+- O cenário de 90 bolas sem cartela cheia agora confirma as três etapas encerradas, todas vinculadas à bola 90, sem ganhadores.
+- O teste também mantém a verificação de rodada concluída, ausência de ganhadores e rejeição da 91ª bola.
+
+A correção passou na suíte de integração com PostgreSQL 18 efêmero. Não houve acesso ao Neon e nenhuma migration foi aplicada.
+
+## 13. Ajuste de apresentação no painel do jogador e no painel público
+
+Foi criada a função compartilhada `apps/web/src/utilitarios/etapa.ts`, que diferencia:
+- etapa concluída com ganhador;
+- etapa encerrada sem ganhador;
+- etapa em andamento;
+- rodada cancelada.
+
+O painel do jogador e o painel público deixam de exibir “Aguardando ganhador” quando a etapa já terminou sem vencedor. A função possui cinco testes unitários. O CI web da alteração ainda precisa concluir para confirmar compilação e testes.
