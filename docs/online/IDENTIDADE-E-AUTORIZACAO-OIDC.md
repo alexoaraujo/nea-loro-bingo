@@ -39,6 +39,7 @@ A política global de fallback exige usuário autenticado. Rotas públicas devem
 - `GET /api/v1/prontidao`: público; verifica conectividade PostgreSQL.
 - `GET /api/v1/identidade`: autenticado; retorna identificador `sub`, nome e papéis do token.
 - `POST /api/v1/rodadas/{rodadaId}/participantes`: somente administrador/operador; associa o `sub` informado a uma rodada existente e registra quem fez a associação.
+- `POST /api/v1/rodadas/{rodadaId}/participantes/revogacoes`: somente administrador/operador; revoga a associação e registra o ator e o instante.
 - `GET /api/v1/rodadas/{rodadaId}/eventos?aposSequencia=0&limite=100`: recupera eventos persistidos; jogador precisa estar associado à rodada; administrador, operador e auditor têm leitura privilegiada.
 - `/hubs/bingo`: SignalR autenticado; o identificador SignalR do cliente é derivado exclusivamente do claim OIDC `sub`.
 
