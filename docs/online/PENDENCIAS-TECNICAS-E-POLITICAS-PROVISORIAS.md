@@ -536,3 +536,27 @@ Foi adicionado teste PostgreSQL para criação, atualização, preservação da 
 Pendências: política de alteração de nome, moderação de conteúdo, testes HTTP 401/403, limites de frequência e integração real com OIDC. O endpoint não permite consultar perfil de terceiros.
 
 **Estado:** perfil básico implementado; CI em validação. **PRODUCTION: HOLD.**
+
+
+### Resultado do CI do perfil do jogador
+
+- Run **50538186772** (run 89), commit `38d6fb14d3c0da238877b9d874778aa5a13161c9`: **SUCCESS**.
+- Persistência, API e projeto de integração: compilação aprovada.
+- PostgreSQL 18 efêmero e migrations 001–006: sucesso.
+- Integração PostgreSQL: **17 aprovados, 0 reprovados**.
+- Domínio: **19 aprovados, 0 reprovados**.
+- Total: **36/36 aprovados**.
+
+O teste de perfil confirmou criação e atualização do nome público, preservação da data de criação e ausência de perfil ao consultar outro identificador. A run 88 falhou por quebra de linha literal no arquivo de testes; a correção foi aplicada antes da run 89 e o histórico de falhas foi preservado.
+
+## 19. Marcação automática derivada das bolas sorteadas
+
+Adicionado:
+- `CartelaComMarcacoes.cs`: visão de domínio com números e posições marcadas calculadas a partir da lista de bolas sorteadas.
+- `RepositorioCartelasPostgreSQL.ListarDoUsuarioComMarcacoesAsync`: consulta cartelas do usuário autenticado e faz LEFT JOIN com `bolas_sorteadas` da mesma rodada.
+- `GET /api/v1/rodadas/{rodadaId}/minhas-cartelas` agora retorna a visão com marcações automáticas calculadas no servidor.
+- Teste de integração que distribui cartela antes da abertura, abre a rodada, persiste uma bola e confirma que somente a posição correspondente aparece marcada.
+
+As marcações não são gravadas como estado autoritativo separado: são derivadas da trilha persistida de bolas, evitando divergência entre cartela e sorteio e impedindo que o cliente declare números marcados. A consulta é restrita pelo claim `sub`.
+
+A validação CI dessa camada está em execução a partir do commit `63570a0b...`; aguardar o resultado antes de declarar a marcação automática aprovada. Reivindicação de vitória, padrões configuráveis e validação de premiação continuam pendentes.
