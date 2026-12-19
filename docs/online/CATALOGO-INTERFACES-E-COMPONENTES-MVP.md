@@ -1,7 +1,7 @@
 # Catálogo de telas e componentes — MVP LOTO de 90 bolas
 
 Data: 19/12/2026  
-Estado: **PROPOSTA DE EXPERIÊNCIA E INTERFACE — NÃO IMPLEMENTADA**  
+Estado: **CATÁLOGO DE REFERÊNCIA — IMPLEMENTAÇÃO PARCIAL CONCLUÍDA; HOMOLOGAÇÃO PENDENTE**  
 Modalidade: `GAME_LOTO_90`  
 Cartela: `CARD_15_G3X5`
 
@@ -106,3 +106,12 @@ Os valores concretos e a identidade visual serão definidos após validação do
 - Leitores de tela recebem atualizações sem anúncios excessivos.
 - O painel público não expõe identidade privada.
 - Testes visuais e de ponta a ponta serão executados na fase de interface.
+
+
+## 8. Atualização de implementação — 19/12/2026
+
+A branch `platform/online-foundation` já contém telas React para autenticação, jogador, operador, auditoria e painel público, além da alternância entre cartela 3×9 e 3×5. A implementação real está inventariada em `AUDITORIA-INTERFACES-RESPONSIVIDADE-ACESSIBILIDADE.md`.
+
+O painel público ainda utiliza consulta periódica de três segundos, sem Hub público. Os testes web existentes cobrem três casos da projeção compacta; testes de componente, E2E de navegador, leitores de tela, acessibilidade medida e homologação em dispositivos reais continuam pendentes.
+
+Portanto, este catálogo deixa de representar uma proposta totalmente não implementada. Ele descreve o desenho funcional de referência; o estado de implementação e as lacunas de aceite devem ser lidos no relatório AUD-02.
