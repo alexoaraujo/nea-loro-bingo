@@ -70,6 +70,7 @@ public sealed class RepositorioSalasPostgreSQL(NpgsqlDataSource fonteDados)
     public async Task<SalaResumo> AlterarEstadoAsync(
         Guid salaId,
         string novoEstado,
+        string atorSub,
         DateTimeOffset agoraUtc,
         CancellationToken cancelamento = default)
     {
@@ -77,16 +78,37 @@ public sealed class RepositorioSalasPostgreSQL(NpgsqlDataSource fonteDados)
             throw new ArgumentException("Identificador da sala inválido.", nameof(salaId));
         if (novoEstado is not ("ATIVA" or "INATIVA"))
             throw new ArgumentException("Estado de sala inválido.", nameof(novoEstado));
+        if (string.IsNullOrWhiteSpace(atorSub) || atorSub.Trim().Length > 160)
+            throw new ArgumentException("Identificador do operador inválido.", nameof(atorSub));
 
         await using var conexao = await fonteDados.OpenConnectionAsync(cancelamento);
         await using var transacao = await conexao.BeginTransactionAsync(cancelamento);
 
         await using (var comandoSala = new NpgsqlCommand(
-            "SELECT id FROM salas WHERE id = @id FOR UPDATE", conexao, transacao))
+            "SELECT estado FROM salas WHERE id = @id FOR UPDATE", conexao, transacao))
         {
             comandoSala.Parameters.AddWithValue("id", salaId);
-            if (await comandoSala.ExecuteScalarAsync(cancelamento) is null)
+            var estadoAtual = await comandoSala.ExecuteScalarAsync(cancelamento) as string;
+            if (estadoAtual is null)
                 throw new KeyNotFoundException("Sala não encontrada.");
+
+            if (estadoAtual != novoEstado)
+            {
+                await using var comandoAuditoria = new NpgsqlCommand(
+                    """
+                    INSERT INTO eventos_sala
+                        (id, sala_id, estado_anterior, estado_novo, ator_sub, ocorrido_em_utc)
+                    VALUES
+                        (@id, @sala_id, @anterior, @novo, @ator, @ocorrido)
+                    """, conexao, transacao);
+                comandoAuditoria.Parameters.AddWithValue("id", Guid.NewGuid());
+                comandoAuditoria.Parameters.AddWithValue("sala_id", salaId);
+                comandoAuditoria.Parameters.AddWithValue("anterior", estadoAtual);
+                comandoAuditoria.Parameters.AddWithValue("novo", novoEstado);
+                comandoAuditoria.Parameters.AddWithValue("ator", atorSub.Trim());
+                comandoAuditoria.Parameters.AddWithValue("ocorrido", agoraUtc);
+                await comandoAuditoria.ExecuteNonQueryAsync(cancelamento);
+            }
         }
 
         if (novoEstado == "INATIVA")
