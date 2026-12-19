@@ -159,7 +159,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var lote = await _outbox.ReservarLoteAsync(
             "publicador-teste-1", 200, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
 
-        var mensagem = Assert.Single(lote.Where(x => x.AgregadoId == rodadaId));
+        var mensagem = Assert.Single(lote, x => x.AgregadoId == rodadaId);
         Assert.Equal("BOLA_SORTEADA", mensagem.TipoEvento);
         using var documento = JsonDocument.Parse(mensagem.ConteudoJson);
         Assert.Equal(63, documento.RootElement.GetProperty("numero").GetInt32());
@@ -182,14 +182,14 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
         var primeiraReserva = await _outbox.ReservarLoteAsync(
             "publicador-a", 200, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
-        var mensagem = Assert.Single(primeiraReserva.Where(x => x.AgregadoId == rodadaId));
+        var mensagem = Assert.Single(primeiraReserva, x => x.AgregadoId == rodadaId);
 
         Assert.True(await _outbox.RegistrarFalhaAsync(
             mensagem.Id, "publicador-a", "falha simulada no teste", CancellationToken.None));
 
         var segundaReserva = await _outbox.ReservarLoteAsync(
             "publicador-b", 200, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
-        var repetida = Assert.Single(segundaReserva.Where(x => x.Id == mensagem.Id));
+        var repetida = Assert.Single(segundaReserva, x => x.Id == mensagem.Id);
         Assert.Equal(mensagem.Id, repetida.Id);
         Assert.Equal(2, repetida.Tentativas);
     }
