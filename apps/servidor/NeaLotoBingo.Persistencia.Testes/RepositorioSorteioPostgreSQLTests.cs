@@ -751,6 +751,13 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _salas.AlterarEstadoAsync(
                 sala.Id, "INATIVA", "oidc|operador", agora.AddSeconds(2), CancellationToken.None));
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            "SELECT COUNT(*) FROM eventos_sala WHERE sala_id = @sala",
+            conexao);
+        comando.Parameters.AddWithValue("sala", sala.Id);
+        Assert.Equal(0L, Convert.ToInt64(await comando.ExecuteScalarAsync()));
     }
 
     [Fact]
