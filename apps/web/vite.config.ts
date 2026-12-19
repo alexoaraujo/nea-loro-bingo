@@ -11,7 +11,7 @@ export default defineConfig({
         secure: false
       },
       "/hubs": {
-        target: process.env.VITE_API_PROXY ?? "https://localhost:7001",
+        target: "https://localhost:7001",
         changeOrigin: true,
         secure: false,
         ws: true
