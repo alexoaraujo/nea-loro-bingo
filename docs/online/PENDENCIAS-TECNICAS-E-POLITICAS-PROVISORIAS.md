@@ -748,3 +748,23 @@ O teste de capacidade usa sala com limite 1 e confirma que a segunda associaçã
 - A interface do operador foi iniciada, mas não foi homologada com OIDC real nem testada em navegador E2E.
 - Regras de capacidade ainda precisam de teste de concorrência específico com várias associações simultâneas, além do bloqueio transacional já implementado.
 - O fluxo de encerramento automático após cartela cheia ainda não está implementado; o operador deve executar a transição final conforme política configurada.
+
+
+## 25. Painéis web de jogador e operador
+
+O painel React foi ampliado:
+- Jogador consulta salas públicas e rodadas, abre a rodada, acompanha bolas, cartelas 3x9/3x5 e ganhadores.
+- Administrador/operador recebe painel de operação para criar salas públicas/privadas, criar rodadas, listar rodadas, ativar/inativar salas, associar jogador pelo claim `sub`, executar transições e solicitar sorteio.
+- O comando de sorteio mantém a mesma chave de idempotência em caso de falha de rede; só gera nova chave após sucesso.
+- Os controles do operador são exibidos conforme os papéis retornados pela API de identidade.
+- A associação do jogador continua sendo executada por operador; o catálogo público informa essa dependência.
+
+### CI do painel completo
+
+- Run **50540844661** (run 20), commit `f68a5eb3...`: **SUCCESS**.
+- Vitest: **3/3 aprovados**.
+- Build TypeScript/Vite: sucesso, **64 módulos transformados**.
+
+O build cobre painel de jogador, painel de operador, cliente REST, OIDC/PKCE, SignalR/replay e manifesto PWA. Não substitui teste E2E com navegador, provedor OIDC real ou API implantada.
+
+Pendências: testes de navegador/fluxos de operador, acessibilidade, instalação PWA em dispositivos reais, associação voluntária em sala pública, moderação de nome público e homologação de CORS/hosting.
