@@ -29,7 +29,7 @@ public sealed class RepositorioSalasPostgreSQL(NpgsqlDataSource fonteDados)
     {
         if (string.IsNullOrWhiteSpace(nome) || nome.Trim().Length > 100)
             throw new ArgumentException("O nome da sala deve conter de 1 a 100 caracteres.", nameof(nome));
-        if (descricao?.Length > 500)
+        if (descricao is { Length: > 500 })
             throw new ArgumentOutOfRangeException(nameof(descricao), "A descrição deve ter até 500 caracteres.");
         if (tipoAcesso is not ("PUBLICA" or "PRIVADA"))
             throw new ArgumentException("Tipo de acesso inválido.", nameof(tipoAcesso));
