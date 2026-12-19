@@ -149,4 +149,76 @@ public sealed class RepositorioCartelasPostgreSQL(NpgsqlDataSource fonteDados)
         await FinalizarAtualAsync();
         return cartelas;
     }
+
+    public async Task<IReadOnlyList<CartelaComMarcacoes>> ListarDoUsuarioComMarcacoesAsync(
+        Guid rodadaId,
+        string usuarioSub,
+        CancellationToken cancelamento = default)
+    {
+        if (rodadaId == Guid.Empty) throw new ArgumentException("Identificador da rodada inválido.", nameof(rodadaId));
+        if (string.IsNullOrWhiteSpace(usuarioSub)) throw new ArgumentException("Identificador do usuário obrigatório.", nameof(usuarioSub));
+
+        await using var conexao = await fonteDados.OpenConnectionAsync(cancelamento);
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT c.id, c.ordem, c.criada_em_utc,
+                   n.posicao, n.numero, (b.numero IS NOT NULL) AS marcado
+              FROM cartelas c
+              JOIN cartela_numeros n ON n.cartela_id = c.id
+              LEFT JOIN bolas_sorteadas b
+                ON b.rodada_id = c.rodada_id
+               AND b.numero = n.numero
+             WHERE c.rodada_id = @rodada_id
+               AND c.usuario_sub = @usuario_sub
+               AND c.estado = 'ATIVA'
+             ORDER BY c.ordem, n.posicao
+            """, conexao);
+
+        comando.Parameters.AddWithValue("rodada_id", NpgsqlDbType.Uuid, rodadaId);
+        comando.Parameters.AddWithValue("usuario_sub", NpgsqlDbType.Varchar, usuarioSub.Trim());
+
+        var cartelas = new List<CartelaComMarcacoes>();
+        Guid? idAtual = null;
+        short ordemAtual = 0;
+        DateTimeOffset criadaAtual = default;
+        var numeros = new List<int>(Cartela15.QuantidadePosicoes);
+        var marcados = new HashSet<int>();
+
+        void FinalizarAtual()
+        {
+            if (idAtual is null) return;
+            if (numeros.Count != Cartela15.QuantidadePosicoes)
+                throw new InvalidOperationException("Cartela persistida com quantidade de posições inválida.");
+            var distribuida = CartelaDistribuida.Criar(
+                idAtual.Value, rodadaId, usuarioSub, ordemAtual, numeros, criadaAtual);
+            cartelas.Add(CartelaComMarcacoes.Criar(distribuida, marcados));
+        }
+
+        await using var leitor = await comando.ExecuteReaderAsync(cancelamento);
+        while (await leitor.ReadAsync(cancelamento))
+        {
+            var id = leitor.GetGuid(0);
+            if (idAtual != id)
+            {
+                FinalizarAtual();
+                numeros.Clear();
+                marcados.Clear();
+                idAtual = id;
+                ordemAtual = leitor.GetInt16(1);
+                criadaAtual = leitor.GetFieldValue<DateTimeOffset>(2);
+            }
+
+            var posicao = leitor.GetInt16(3);
+            if (posicao != numeros.Count)
+                throw new InvalidOperationException("Sequência de posições da cartela inconsistente.");
+            var numero = leitor.GetInt16(4);
+            numeros.Add(numero);
+            if (leitor.GetBoolean(5))
+                marcados.Add(numero);
+        }
+
+        FinalizarAtual();
+        return cartelas;
+    }
+
 }
