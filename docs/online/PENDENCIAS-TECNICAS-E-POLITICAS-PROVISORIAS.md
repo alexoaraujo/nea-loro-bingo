@@ -516,3 +516,23 @@ Os três testes novos confirmaram:
 A execução também confirmou a criação das tabelas da migration 006 no PostgreSQL efêmero do CI. **Não houve aplicação ao Neon.** O resultado valida build e testes no commit indicado; não certifica autenticação real, rotas HTTP em execução, marcação de cartelas, apuração, SignalR, OIDC ou produção.
 
 **Estado:** módulo inicial de distribuição/consulta de cartelas aprovado em CI no commit 83. Próxima etapa: perfil do jogador, marcação automática derivada da trilha de bolas e reivindicação validada no servidor. **PRODUCTION: HOLD.**
+
+
+## 18. Perfil básico do jogador — implementação inicial
+
+Arquivos adicionados:
+- `apps/servidor/NeaLotoBingo.Dominio/Jogadores/PerfilJogador.cs`
+- `apps/servidor/NeaLotoBingo.Persistencia.PostgreSQL/RepositorioJogadoresPostgreSQL.cs`
+- `apps/servidor/NeaLotoBingo.Api/Jogadores/RotasJogadores.cs`
+
+Rotas:
+- `PUT /api/v1/jogadores/meu-perfil`: cria ou atualiza somente o perfil do usuário autenticado.
+- `GET /api/v1/jogadores/meu-perfil`: consulta somente o perfil vinculado ao claim `sub`.
+
+O perfil guarda apenas identificador OIDC, nome de exibição e datas. Não armazena senha, e-mail ou credenciais do provedor. O upsert preserva a data de criação e atualiza o nome/data de atualização. Nome obrigatório, sem espaços nas extremidades e limitado a 100 caracteres.
+
+Foi adicionado teste PostgreSQL para criação, atualização, preservação da data de criação e isolamento entre usuários. As execuções 84–89 estão sendo disparadas em sequência após os commits; o resultado final deve ser consultado antes de declarar o perfil aprovado.
+
+Pendências: política de alteração de nome, moderação de conteúdo, testes HTTP 401/403, limites de frequência e integração real com OIDC. O endpoint não permite consultar perfil de terceiros.
+
+**Estado:** perfil básico implementado; CI em validação. **PRODUCTION: HOLD.**
