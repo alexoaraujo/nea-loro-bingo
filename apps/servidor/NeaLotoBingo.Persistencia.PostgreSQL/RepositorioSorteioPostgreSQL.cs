@@ -167,8 +167,18 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
             if (await CartelaCheiaEncerradaAsync(
                 conexao, transacao, rodadaId, cancellationToken))
             {
-                await ConcluirRodadaPorCartelaCheiaAsync(
-                    conexao, transacao, rodadaId, ocorridoEmUtc, cancellationToken);
+                await ConcluirRodadaAsync(
+                    conexao, transacao, rodadaId, ocorridoEmUtc,
+                    "Cartela cheia validada pelo motor de apuração.",
+                    "CARTELA_CHEIA", cancellationToken);
+            }
+            else if (await QuantidadeBolasSorteadasAsync(
+                conexao, transacao, rodadaId, cancellationToken) >= 90)
+            {
+                await ConcluirRodadaAsync(
+                    conexao, transacao, rodadaId, ocorridoEmUtc,
+                    "Limite de 90 bolas atingido sem cartela cheia.",
+                    "LIMITE_90_BOLAS_SEM_GANHADOR", cancellationToken);
             }
             else if (estado == "ABERTA")
             {
@@ -211,11 +221,27 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
         return (bool)(await comando.ExecuteScalarAsync(cancellationToken) ?? false);
     }
 
-    private static async Task ConcluirRodadaPorCartelaCheiaAsync(
+
+    private static async Task<int> QuantidadeBolasSorteadasAsync(
+        NpgsqlConnection conexao,
+        NpgsqlTransaction transacao,
+        Guid rodadaId,
+        CancellationToken cancellationToken)
+    {
+        await using var comando = new NpgsqlCommand(
+            "SELECT COUNT(*) FROM bolas_sorteadas WHERE rodada_id = @rodada_id",
+            conexao, transacao);
+        comando.Parameters.AddWithValue("rodada_id", rodadaId);
+        return Convert.ToInt32(await comando.ExecuteScalarAsync(cancellationToken));
+    }
+
+    private static async Task ConcluirRodadaAsync(
         NpgsqlConnection conexao,
         NpgsqlTransaction transacao,
         Guid rodadaId,
         DateTimeOffset ocorridoEmUtc,
+        string motivo,
+        string codigoMotivo,
         CancellationToken cancellationToken)
     {
         int primeiraSequencia;
@@ -237,10 +263,10 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
             VALUES
                 (@id_finalizando, @rodada_id, @seq_finalizando,
                  'RODADA_FINALIZANDO', 'SORTEANDO', 'FINALIZANDO',
-                 'Cartela cheia validada pelo motor de apuração.', 'sistema:apuracao', @ocorrido),
+                 @motivo, 'sistema:apuracao', @ocorrido),
                 (@id_concluida, @rodada_id, @seq_concluida,
                  'RODADA_CONCLUIDA', 'FINALIZANDO', 'CONCLUIDA',
-                 'Rodada concluída automaticamente após cartela cheia.', 'sistema:apuracao', @ocorrido)
+                 @motivo, 'sistema:apuracao', @ocorrido)
             """, conexao, transacao))
         {
             comando.Parameters.AddWithValue("id_finalizando", eventoFinalizando);
@@ -248,6 +274,7 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
             comando.Parameters.AddWithValue("rodada_id", rodadaId);
             comando.Parameters.AddWithValue("seq_finalizando", primeiraSequencia);
             comando.Parameters.AddWithValue("seq_concluida", primeiraSequencia + 1);
+            comando.Parameters.AddWithValue("motivo", motivo);
             comando.Parameters.AddWithValue("ocorrido", ocorridoEmUtc);
             await comando.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -263,7 +290,7 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
             comando.Parameters.AddWithValue("agora", ocorridoEmUtc);
             comando.Parameters.AddWithValue("rodada_id", rodadaId);
             if (await comando.ExecuteNonQueryAsync(cancellationToken) != 1)
-                throw new InvalidOperationException("Não foi possível concluir a rodada após cartela cheia.");
+                throw new InvalidOperationException("Não foi possível concluir automaticamente a rodada.");
         }
 
         var conteudo = JsonSerializer.Serialize(new
@@ -273,7 +300,7 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
             sequencia_evento = primeiraSequencia + 1,
             tipo_evento = "RODADA_CONCLUIDA",
             estado = "CONCLUIDA",
-            motivo = "CARTELA_CHEIA"
+            motivo = codigoMotivo
         });
         await using var outbox = new NpgsqlCommand(
             """
