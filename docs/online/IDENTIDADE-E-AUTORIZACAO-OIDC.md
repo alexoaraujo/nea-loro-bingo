@@ -48,7 +48,7 @@ A migration `005_participantes_rodada.sql` cria `participantes_rodada`, com chav
 
 A trilha `eventos_rodada` reúne transições e bolas sorteadas em sequência única e crescente por rodada. O endpoint de recuperação pagina por `aposSequencia`, permitindo que o cliente recupere eventos perdidos após reconexão. A bola mantém também sua sequência própria de sorteio.
 
-O publicador da Outbox consulta a lista de participantes ativos no PostgreSQL para cada mensagem e envia por `Clients.Users`. Não usa grupo público por rodada nem aceita que o cliente escolha a própria audiência. A consulta de destinatários é refeita a cada evento; uma revogação impede entregas consultadas depois da revogação. Uma mensagem já em trânsito no instante da revogação pode completar sua entrega.
+O publicador da Outbox consulta a lista de participantes ativos no PostgreSQL para cada mensagem e envia por `Clients.Users`. Reserva até cinco mensagens por lote por até dez minutos, para que o backoff limitado não ultrapasse a reserva durante o processamento sequencial do lote. Não usa grupo público por rodada nem aceita que o cliente escolha a própria audiência. A consulta de destinatários é refeita a cada evento; uma revogação impede entregas consultadas depois da revogação. Uma mensagem já em trânsito no instante da revogação pode completar sua entrega.
 
 Quando não há participantes ativos, a mensagem permanece pendente e é tentada novamente, em vez de ser descartada. O publicador utiliza reserva concorrente, registro de falhas e backoff exponencial limitado. A entrega é pelo menos uma vez: clientes devem deduplicar usando o identificador de evento contido no payload e reconciliar lacunas por sequência.
 
