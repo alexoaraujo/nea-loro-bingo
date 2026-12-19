@@ -1,3 +1,4 @@
+using NeaLotoBingo.Dominio.Cartelas;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 using Npgsql;
@@ -21,6 +22,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     private RepositorioRodadaPostgreSQL _rodadas = null!;
     private RepositorioParticipacaoRodadaPostgreSQL _participacoes = null!;
     private RepositorioEventosRodadaPostgreSQL _eventos = null!;
+    private RepositorioCartelasPostgreSQL _cartelas = null!;
 
     public async Task InitializeAsync()
     {
@@ -30,6 +32,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _rodadas = new RepositorioRodadaPostgreSQL(_fonteDados);
         _participacoes = new RepositorioParticipacaoRodadaPostgreSQL(_fonteDados);
         _eventos = new RepositorioEventosRodadaPostgreSQL(_fonteDados);
+        _cartelas = new RepositorioCartelasPostgreSQL(_fonteDados);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
@@ -298,7 +301,68 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 DateTimeOffset.UtcNow, CancellationToken.None));
     }
 
-    private async Task<Guid> CriarRodadaAsync(string estado)
+
+    [Fact]
+    public async Task CartelaDistribuidaSoPodeSerConsultadaPeloJogadorDono()
+    {
+        var rodadaId = await CriarRodadaAsync("RASCUNHO");
+        const string jogadorSub = "oidc|jogador-cartela";
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorSub, "oidc|operador",
+            DateTimeOffset.UtcNow, CancellationToken.None);
+
+        var cartela = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, jogadorSub, 1,
+            GeradorCartela15.Gerar().Numeros, DateTimeOffset.UtcNow);
+        await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
+
+        var doDono = await _cartelas.ListarDoUsuarioAsync(
+            rodadaId, jogadorSub, CancellationToken.None);
+        var deOutroUsuario = await _cartelas.ListarDoUsuarioAsync(
+            rodadaId, "oidc|outro-jogador", CancellationToken.None);
+
+        var recuperada = Assert.Single(doDono);
+        Assert.Equal(cartela.Id, recuperada.Id);
+        Assert.Equal(15, recuperada.Cartela.Numeros.Count);
+        Assert.Empty(deOutroUsuario);
+    }
+
+    [Fact]
+    public async Task CartelaNaoPodeSerDistribuidaAParticipanteRevogado()
+    {
+        var rodadaId = await CriarRodadaAsync("RASCUNHO");
+        const string jogadorSub = "oidc|jogador-revogado-cartela";
+        var agora = DateTimeOffset.UtcNow;
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorSub, "oidc|operador", agora, CancellationToken.None);
+        await _participacoes.RevogarAsync(
+            rodadaId, jogadorSub, "oidc|operador", agora.AddSeconds(1), CancellationToken.None);
+
+        var cartela = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, jogadorSub, 1,
+            GeradorCartela15.Gerar().Numeros, agora.AddSeconds(2));
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _cartelas.DistribuirAsync(cartela, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CartelaNaoPodeSerDistribuidaAposAberturaDaRodada()
+    {
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        const string jogadorSub = "oidc|jogador-rodada-aberta";
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorSub, "oidc|operador",
+            DateTimeOffset.UtcNow, CancellationToken.None);
+
+        var cartela = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, jogadorSub, 1,
+            GeradorCartela15.Gerar().Numeros, DateTimeOffset.UtcNow);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _cartelas.DistribuirAsync(cartela, CancellationToken.None));
+    }
+\n    private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
         await using var conexao = await _fonteDados.OpenConnectionAsync();
