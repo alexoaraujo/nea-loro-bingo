@@ -28,6 +28,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     private RepositorioApuracaoPostgreSQL _apuracao = null!;
     private RepositorioSalasPostgreSQL _salas = null!;
     private RepositorioMarcacoesManuaisPostgreSQL _marcacoesManuais = null!;
+    private RepositorioPainelPublicoPostgreSQL _painelPublico = null!;
 
     public async Task InitializeAsync()
     {
@@ -42,6 +43,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _apuracao = new RepositorioApuracaoPostgreSQL(_fonteDados);
         _salas = new RepositorioSalasPostgreSQL(_fonteDados);
         _marcacoesManuais = new RepositorioMarcacoesManuaisPostgreSQL(_fonteDados);
+        _painelPublico = new RepositorioPainelPublicoPostgreSQL(_fonteDados, _apuracao);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
@@ -897,6 +899,50 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             "marcacao-chave-3", agora.AddSeconds(8), CancellationToken.None);
         Assert.Equal("REJEITADA", rejeitadaFora.Resultado);
         Assert.Equal("NUMERO_FORA_CARTELA", rejeitadaFora.Motivo);
+    }
+
+
+    [Fact]
+    public async Task PainelPublicoExibeSomenteDadosDeSalaPublica()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var salaPublica = await _salas.CriarAsync(
+            "Painel aberto", null, "PUBLICA", 20,
+            "oidc|operador", agora, CancellationToken.None);
+        var salaPrivada = await _salas.CriarAsync(
+            "Painel reservado", null, "PRIVADA", 20,
+            "oidc|operador", agora, CancellationToken.None);
+        var rodadaPublica = await _rodadas.CriarNaSalaAsync(
+            salaPublica.Id, "oidc|operador", agora.AddSeconds(1), CancellationToken.None);
+        var rodadaPrivada = await _rodadas.CriarNaSalaAsync(
+            salaPrivada.Id, "oidc|operador", agora.AddSeconds(2), CancellationToken.None);
+
+        var jogadorSub = "oidc|jogador-painel-publico";
+        await _participacoes.AssociarAsync(
+            rodadaPublica, jogadorSub, "oidc|operador", agora.AddSeconds(3), CancellationToken.None);
+        var cartela = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaPublica, jogadorSub, 1,
+            GeradorCartela15.GerarCartela90(), agora.AddSeconds(4));
+        await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaPublica, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador", false, agora.AddSeconds(5), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaPublica, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador", false, agora.AddSeconds(6), CancellationToken.None);
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaPublica, cartela.Cartela.Numeros[0], "painel-publico-bola",
+            agora.AddSeconds(7), CancellationToken.None);
+
+        var painel = await _painelPublico.ObterAsync(rodadaPublica, CancellationToken.None);
+        Assert.Equal(salaPublica.Nome, painel.NomeSala);
+        Assert.Equal("SORTEANDO", painel.EstadoRodada);
+        Assert.Single(painel.Bolas);
+        Assert.Equal(3, painel.Etapas.Count);
+        Assert.DoesNotContain(jogadorSub, System.Text.Json.JsonSerializer.Serialize(painel));
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _painelPublico.ObterAsync(rodadaPrivada, CancellationToken.None));
     }
 
     private async Task<Guid> CriarRodadaAsync(string estado)
