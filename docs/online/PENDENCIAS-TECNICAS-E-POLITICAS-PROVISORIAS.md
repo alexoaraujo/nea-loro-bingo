@@ -165,3 +165,33 @@ O workflow passou a iniciar um serviço descartável `postgres:18-alpine`, aplic
 **Segurança de dados:** o teste automatizado não utiliza o projeto Neon, não usa SQL Server legado e não acessa o clone `dbbingo`. O banco do container é descartável.
 
 A execução que inclui esse novo fluxo está aguardando runner no GitHub Actions: **run 50534915389**, commit `4202954e312c9d9a2707e79a678d71ec2347ec82`. A suíte de integração permanece **PENDENTE** até o resultado do job. A migration ainda não foi aplicada no Neon novo.
+
+
+## 13. Correção do teste de replay e Outbox transacional
+
+### Falha de integração identificada
+
+A execução **50534915389** compilou a persistência e os testes, mas a suíte PostgreSQL terminou com **3 aprovados e 1 reprovado**. A falha ocorreu no teste de replay idempotente: a comparação integral do record incluía `DateTimeOffset`, enquanto `TIMESTAMPTZ` do PostgreSQL normaliza a precisão temporal para microssegundos. Os campos de identidade, sequência e número eram iguais; a comparação integral de ticks não era adequada.
+
+Correção aplicada no commit `66481f66921697212d022bf1a6f070461ac41d82`: o teste agora compara os campos de identidade e o instante em milissegundos, sem confundir precisão de armazenamento com duplicidade do evento. A confirmação depende da nova execução do CI.
+
+### Outbox criada
+
+Arquivos:
+- `Migrations/002_outbox_transacional.sql`
+- `Migrations/003_reserva_outbox.sql`
+- `Outbox/OutboxMensagem.cs`
+- `Outbox/RepositorioOutboxPostgreSQL.cs`
+
+A inserção de `BOLA_SORTEADA` agora ocorre na mesma transação que grava a bola e a chave idempotente. O repositório de Outbox implementa:
+- reserva de lote com `FOR UPDATE SKIP LOCKED`;
+- prazo de reserva e identificação do publicador;
+- incremento de tentativas;
+- confirmação de publicação vinculada ao publicador que reservou;
+- liberação da reserva e registro de erro para nova tentativa.
+
+A entrega projetada é **pelo menos uma vez**; consumidores devem deduplicar usando o identificador da mensagem. Ainda não há publicador SignalR, política de backoff, fila de mensagens mortas nem métricas operacionais. A Outbox ainda não foi executada contra o Neon.
+
+### CI das alterações
+
+Execuções disparadas em commits sucessivos estão em fila/em andamento, incluindo **50535260477** (commit `a4ad2783a0a600c5b5d3eae2f26544c23fdf7bb7`). A aprovação da nova suíte PostgreSQL ainda não foi observada. Não declarar a integração concluída antes do resultado.
