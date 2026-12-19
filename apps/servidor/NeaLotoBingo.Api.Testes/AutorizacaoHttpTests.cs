@@ -1,0 +1,127 @@
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace NeaLotoBingo.Api.Testes;
+
+public sealed class FabricaApiTeste : WebApplicationFactory<Program>
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.ConfigureTestServices(servicos =>
+        {
+            servicos.AddAuthentication(opcoes =>
+            {
+                opcoes.DefaultAuthenticateScheme = "Teste";
+                opcoes.DefaultChallengeScheme = "Teste";
+                opcoes.DefaultForbidScheme = "Teste";
+            })
+            .AddScheme<AuthenticationSchemeOptions, AutenticacaoTesteHandler>(
+                "Teste", _ => { });
+        });
+    }
+}
+
+public sealed class AutenticacaoTesteHandler(
+    IOptionsMonitor<AuthenticationSchemeOptions> opcoes,
+    ILoggerFactory logger,
+    UrlEncoder codificador)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(opcoes, logger, codificador)
+{
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        if (!Request.Headers.TryGetValue("X-Test-Role", out var papel))
+            return Task.FromResult(AuthenticateResult.NoResult());
+
+        var sub = Request.Headers["X-Test-Sub"].FirstOrDefault() ?? "oidc|usuario-teste";
+        var identidade = new ClaimsIdentity(
+        [
+            new Claim("sub", sub),
+            new Claim(ClaimTypes.NameIdentifier, sub),
+            new Claim(ClaimTypes.Name, "Usuário de teste"),
+            new Claim(ClaimTypes.Role, papel.ToString())
+        ], Scheme.Name);
+
+        var principal = new ClaimsPrincipal(identidade);
+        var ticket = new AuthenticationTicket(principal, Scheme.Name);
+        return Task.FromResult(AuthenticateResult.Success(ticket));
+    }
+}
+
+public sealed class AutorizacaoHttpTests : IClassFixture<FabricaApiTeste>
+{
+    private readonly HttpClient _cliente;
+
+    public AutorizacaoHttpTests(FabricaApiTeste fabrica)
+    {
+        _cliente = fabrica.CreateClient();
+    }
+
+    [Fact]
+    public async Task SaudePermanecePublica()
+    {
+        var resposta = await _cliente.GetAsync("/api/v1/saude");
+        Assert.Equal(System.Net.HttpStatusCode.OK, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task IdentidadeExigeAutenticacao()
+    {
+        var resposta = await _cliente.GetAsync("/api/v1/identidade");
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task IdentidadeAceitaUsuarioAutenticado()
+    {
+        using var requisicao = new HttpRequestMessage(HttpMethod.Get, "/api/v1/identidade");
+        requisicao.Headers.Add("X-Test-Role", "jogador");
+        requisicao.Headers.Add("X-Test-Sub", "oidc|jogador-http");
+        var resposta = await _cliente.SendAsync(requisicao);
+        Assert.Equal(System.Net.HttpStatusCode.OK, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task JogadorNaoPodeCriarSala()
+    {
+        using var requisicao = new HttpRequestMessage(HttpMethod.Post, "/api/v1/salas");
+        requisicao.Headers.Add("X-Test-Role", "jogador");
+        requisicao.Content = new StringContent(
+            """{"nome":"Sala proibida","tipoAcesso":"PUBLICA","capacidadeJogadores":10}""",
+            System.Text.Encoding.UTF8, "application/json");
+        var resposta = await _cliente.SendAsync(requisicao);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task JogadorNaoPodeConsultarAuditoria()
+    {
+        var rodadaId = Guid.NewGuid();
+        using var requisicao = new HttpRequestMessage(
+            HttpMethod.Get, $"/api/v1/auditoria/rodadas/{rodadaId}/marcacoes-manuais");
+        requisicao.Headers.Add("X-Test-Role", "jogador");
+        var resposta = await _cliente.SendAsync(requisicao);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task AuditorNaoPodeSolicitarMarcacaoDeCartela()
+    {
+        using var requisicao = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"/api/v1/rodadas/{Guid.NewGuid()}/cartelas/{Guid.NewGuid()}/marcacoes");
+        requisicao.Headers.Add("X-Test-Role", "auditor");
+        requisicao.Content = new StringContent(
+            """{"numero":15,"chaveIdempotencia":"teste-http"}""",
+            System.Text.Encoding.UTF8, "application/json");
+        var resposta = await _cliente.SendAsync(requisicao);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
+    }
+}
