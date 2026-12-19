@@ -860,3 +860,19 @@ A atualização do painel do jogador também foi corrigida: após cada novo even
 - Teste PostgreSQL verifica que o relatório retorna 1 ACEITA e 2 REJEITADAS para os três cenários auditados.
 
 Pendências: exportação CSV/PDF, paginação por cursor, filtros por jogador/período, trilha de auditoria de associação/revogação de participantes e teste HTTP de autorização negativa (Jogador/Operador não podem consultar).
+
+
+### CI do painel de auditoria — run 42
+
+- Run **50542108228** (run 42), commit `3328add9...`: **SUCCESS**.
+- Vitest: **3/3 aprovados**.
+- Build TypeScript/Vite: sucesso, **66 módulos transformados**.
+
+### CI do servidor de auditoria — run 198
+
+- Run **50542095636** (run 198), commit `f867dd8a...`: **SUCCESS**.
+- Integração PostgreSQL: **29/29 aprovados**.
+- Domínio: **25/25 aprovados**.
+- Total: **54/54 aprovados**.
+
+A consulta de auditoria está protegida pela política Auditor; o relatório não expõe a chave de idempotência. A autorização HTTP negativa para papéis sem permissão e a exportação/paginação avançada continuam pendentes.
