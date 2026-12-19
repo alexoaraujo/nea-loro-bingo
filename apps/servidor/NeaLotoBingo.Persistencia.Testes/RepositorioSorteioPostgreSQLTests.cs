@@ -750,7 +750,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _salas.AlterarEstadoAsync(
-                sala.Id, "INATIVA", agora.AddSeconds(2), CancellationToken.None));
+                sala.Id, "INATIVA", "oidc|operador", agora.AddSeconds(2), CancellationToken.None));
     }
 
     [Fact]
@@ -772,8 +772,25 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             agora.AddSeconds(3), CancellationToken.None);
 
         var atualizada = await _salas.AlterarEstadoAsync(
-            sala.Id, "INATIVA", agora.AddSeconds(3), CancellationToken.None);
+            sala.Id, "INATIVA", "oidc|operador", agora.AddSeconds(3), CancellationToken.None);
         Assert.Equal("INATIVA", atualizada.Estado);
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT estado_anterior, estado_novo, ator_sub
+              FROM eventos_sala
+             WHERE sala_id = @sala
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("sala", sala.Id);
+            await using var leitor = await comando.ExecuteReaderAsync();
+            Assert.True(await leitor.ReadAsync());
+            Assert.Equal("ATIVA", leitor.GetString(0));
+            Assert.Equal("INATIVA", leitor.GetString(1));
+            Assert.Equal("oidc|operador", leitor.GetString(2));
+            Assert.False(await leitor.ReadAsync());
+        }
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _rodadas.CriarNaSalaAsync(
