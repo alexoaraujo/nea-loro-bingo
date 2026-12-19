@@ -473,17 +473,18 @@ function CartelaVisual({
   }
 
   async function reivindicar() {
-    const chave = chavesReivindicacao[etapaReivindicada] ?? crypto.randomUUID();
-    setChavesReivindicacao((atuais) => ({ ...atuais, [etapaReivindicada]: chave }));
+    const etapa = etapaReivindicada;
+    const chave = chavesReivindicacao[etapa] ?? crypto.randomUUID();
+    setChavesReivindicacao((atuais) => ({ ...atuais, [etapa]: chave }));
     setReivindicando(true);
     try {
       const resultado = await solicitarReivindicacaoGanhador(
         token, cartela.distribuida.rodadaId, cartela.distribuida.id,
-        etapaReivindicada, chave
+        etapa, chave
       );
       setChavesReivindicacao((atuais) => {
         const novas = { ...atuais };
-        delete novas[etapaReivindicada];
+        delete novas[etapa];
         return novas;
       });
       setFeedbackReivindicacao(
@@ -543,7 +544,7 @@ function CartelaVisual({
       )}
       {feedback && <p className="feedback-marcacao" role="status">{feedback}</p>}
       <div className="reivindicacao-cartela">
-        <select value={etapaReivindicada} onChange={(evento) => setEtapaReivindicada(evento.target.value)} aria-label="Etapa a reivindicar">
+        <select value={etapaReivindicada} disabled={reivindicando} onChange={(evento) => setEtapaReivindicada(evento.target.value)} aria-label="Etapa a reivindicar">
           <option value="UMA_LINHA">Uma linha</option>
           <option value="DUAS_LINHAS">Duas linhas</option>
           <option value="CARTELA_CHEIA">Cartela cheia</option>
