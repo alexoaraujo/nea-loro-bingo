@@ -28,6 +28,7 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
     construtor.Services.AddSingleton<RepositorioJogadoresPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioApuracaoPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioSalasPostgreSQL>();
+    construtor.Services.AddSingleton<RepositorioMarcacoesManuaisPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioRodadaPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioSorteioPostgreSQL>();
     construtor.Services.AddSingleton<IRepositorioSorteio>(provedor => provedor.GetRequiredService<RepositorioSorteioPostgreSQL>());
@@ -175,6 +176,7 @@ aplicacao.MapHub<HubBingo>("/hubs/bingo")
     .RequireAuthorization();
 
 aplicacao.MapRotasCartelas();
+aplicacao.MapRotasMarcacoesManuais();
 aplicacao.MapRotasJogadores();
 aplicacao.MapRotasApuracao();
 aplicacao.MapRotasSalas();
