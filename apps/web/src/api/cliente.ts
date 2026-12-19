@@ -177,8 +177,9 @@ export function solicitarMarcacaoManual(
 }
 
 export async function obterPainelPublico(rodadaId: string) {
+  const urlBase = baseApi.replace(/\/$/, "");
   const resposta = await fetch(
-    `/api/v1/painel-publico/rodadas/${encodeURIComponent(rodadaId)}`,
+    `${urlBase}/api/v1/painel-publico/rodadas/${encodeURIComponent(rodadaId)}`,
     { headers: { Accept: "application/json" } }
   );
   if (!resposta.ok) {
