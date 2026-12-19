@@ -97,3 +97,18 @@ export interface BolaSorteadaApi {
   numero: number;
   ocorridoEmUtc: string;
 }
+
+export interface PainelPublicoApi {
+  rodadaId: string;
+  nomeSala: string;
+  estadoRodada: string;
+  bolas: { numero: number; sequencia: number; ocorridoEmUtc: string }[];
+  etapas: {
+    codigo: string;
+    ordem: number;
+    estado: string;
+    sequenciaBola: number | null;
+    encerradaEmUtc: string | null;
+    ganhadores: { nomeExibicao: string; sequenciaBola: number; validadoEmUtc: string }[];
+  }[];
+}
