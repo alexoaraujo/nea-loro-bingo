@@ -117,3 +117,73 @@ As regras do legado devem ser extraídas e reconciliadas com documentação e ev
 A linha de base do GitHub e o inventário da árvore main foram verificados. A fase não pode ser declarada concluída enquanto regras de jogo, contratos legados, ADR de stack e threat model não forem reconciliados.
 
 Nenhum teste de backend, banco online, WebSocket ou fluxo de bingo foi executado, pois esses componentes ainda não existem na base auditada.
+
+
+## 10. Expansão do discovery legado — 2026-12-19
+
+### Repositório SORTEIO
+
+Branch consultada: `decompiler`, HEAD `815a708848501c6039d9c84e9c52fc0d6fef65ac`, árvore com 2.617 caminhos. Foram localizados:
+- fontes VB6 recuperadas e formulários `.frm/.frx`;
+- desmontagem x86 e contratos COM/ActiveX;
+- relatórios SQL em `decompiler/11_SQL/`;
+- fluxo x86 de geração/consumo de bolas;
+- contratos de TypeLib para `ctrlCartela15.ocx`;
+- documentação de estado, timer, programação, finalização e procedures auxiliares.
+
+### Evidências de domínio adicionais
+
+1. **Sorteio:** sequência legada 1..90 e Fisher–Yates descendente usando `Randomize/Rnd` do VB6. Não é CSPRNG.
+2. **ADO por bola:** `sp_SORTEIO` recebe `ID_Rodada`, `BolaSorteada`, `Fl_Cancelar` e retorna `Cd_Jogada`, `Qt_JogadoresParaBater`, `Cartela`, `FimRodada`. O corpo T-SQL permanece ausente.
+3. **Finalização:** cliente chama `sp_FinalizaRodada(ID_Rodada)`, consulta `GanhadoresRodada` e atualiza `Jogador.Premios` individualmente. Atomicidade e idempotência não comprovadas.
+4. **Cartela ActiveX:** `NumerosCartela` aceita SAFEARRAY(BSTR) unidimensional de 15 posições, máscara Integer e BSTR opcional. Isso não revela por si só a geometria, distribuição ou padrão vencedor.
+5. **Marcações visuais:** `Sorteado(Long)` usa grupos de cinco para realce visual; não classificar essa lógica visual como regra de premiação.
+6. **Padrões ASP:** `Jogo_Ganhador.asp` usa `Cd_Jogada=10` para Linha e `Cd_Jogada=11` para Bingo na página consultada. Não prova catálogo completo nem regras de empate.
+7. **Pausa/retomada:** contratos cliente para `sp_InterrompeRodada`, `sp_RestartaVendaRodada` e atualização de status foram identificados; corpos SQL e efeitos internos não foram recuperados.
+8. **Compra legada:** `JogarCartelaEfetiva.asp` chama `sp_EfetivaCompraCartelas` com jogador, quantidade, flag de venda antecipada e flag de processamento de pré-reserva. O novo MVP não habilitará compra/pagamento por herança.
+
+### Repositório LOTO / Lotogames legado
+
+Branch `main`, HEAD `d994f92119cf7caa7dd91dc8c374771aeb25dbd2`, 891 caminhos. A árvore contém aplicação ASP clássica, páginas de jogo e módulos .asmx/.NET de BingoNet, CrazyBingo, SuperBingo e VideoBingo, além de DLLs.
+
+Páginas relevantes localizadas:
+- `lotogames/jogarbgo/Jogo_Ganhador.asp`
+- `lotogames/jogarbgo/JogarCartelaEfetiva.asp`
+- `lotogames/jogarbgo/cartela.asp`
+- `lotogames/resultados/detalherodada.asp`
+- `lotogames/BingoNet.asmx`, `CrazyBingo.asmx`, `SuperBingo.asmx`, `VideoBingo.asmx`
+
+A presença desses artefatos demonstra que o legado contém mais de um subsistema/modalidade. Não presumir que contratos de uma modalidade sejam intercambiáveis. A página `Jogo_Ganhador.asp` concatena parâmetros da query string em SQL dinâmico; o novo backend deverá usar SQL parametrizado e validação estrita. Esta é uma observação de risco no legado, não uma afirmação de vulnerabilidade explorada.
+
+### Reconciliação do banco dbBingo
+
+O banco Neon `dbbingo` consultado é um clone PostgreSQL schema-only: 177 tabelas, 788 constraints (261 CHECK e 527 NOT NULL), zero PK/FK/UNIQUE, zero índices e zero routines no catálogo consultado. As tabelas críticas verificadas estavam vazias.
+
+Os relatórios SQL Server no repositório legado documentam contratos ADO e DDL parcial, mas não disponibilizam os corpos T-SQL das procedures centrais. Portanto, "zero routines" descreve somente o clone PostgreSQL consultado, não prova que a instância SQL Server original não possua procedures.
+
+## 11. Artefatos da Fase 01 publicados nesta branch
+
+- `REQUIREMENTS-CATALOG.md` — requisitos funcionais/não funcionais, prioridade, estado e critérios.
+- `BUSINESS-FLOWS-AND-ROUND-STATES.md` — fluxos e máquina de estados proposta.
+- `SYSTEM-ARCHITECTURE.md` — componentes, stack, contratos REST/SignalR, modelo lógico e topologia.
+- `SECURITY-THREAT-MODEL.md` — STRIDE, papéis, controles e riscos.
+
+Os documentos são especificações propostas; não são implementação nem evidência de testes executados.
+
+## 12. Revisão de critérios e status
+
+- [x] Inventário inicial do repositório NEA Loto Bingo.
+- [x] Inventário inicial do repositório SORTEIO e seus artefatos relevantes.
+- [x] Inventário inicial do repositório LOTO/Lotogames.
+- [x] Evidências legadas de sorteio, contrato ADO, controle de cartela e finalização organizadas.
+- [x] Requisitos funcionais e não funcionais catalogados.
+- [x] Fluxos e máquina de estados proposta documentados.
+- [x] Arquitetura lógica e contratos propostos documentados.
+- [x] Threat model inicial documentado.
+- [ ] Regras oficiais de modalidade/cartela/padrões aprovadas pelo responsável do produto.
+- [ ] Matriz de papéis e permissões aprovada.
+- [ ] ADRs de stack, OIDC, hospedagem, SLO, RTO/RPO e retenção aprovados.
+- [ ] Threat model revisado e aceito.
+- [ ] Matriz de rastreabilidade requisito → teste → evidência aprovada.
+
+**Status da Fase 01: PARTIAL.** O discovery documental e os artefatos de especificação estão publicados. A fase permanece aberta por decisões funcionais e operacionais que não podem ser inventadas pela equipe técnica.
