@@ -1,4 +1,5 @@
 using NeaLotoBingo.Dominio.Cartelas;
+using NeaLotoBingo.Dominio.Sorteio;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 using Npgsql;
