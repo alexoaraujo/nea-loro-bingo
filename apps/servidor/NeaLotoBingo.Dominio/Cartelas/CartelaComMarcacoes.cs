@@ -8,6 +8,11 @@ public sealed record CartelaComMarcacoes(
     CartelaDistribuida Distribuida,
     IReadOnlySet<int> NumerosMarcados)
 {
+    public IReadOnlyList<PosicaoCartela90> PosicoesMarcadas3x9 =>
+        Distribuida.Matriz.Posicoes
+            .Where(posicao => NumerosMarcados.Contains(posicao.Numero))
+            .ToArray();
+
     public IReadOnlyList<int> PosicoesMarcadas =>
         Distribuida.Cartela.Numeros
             .Select((numero, indice) => (numero, indice))
