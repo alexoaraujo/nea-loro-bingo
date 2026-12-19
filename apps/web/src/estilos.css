@@ -217,3 +217,11 @@ select { min-width: 0; border: 1px solid var(--borda); border-radius: 9px; paddi
   .grade-form-sala { grid-template-columns: 1fr; }
   .form-associar { flex-direction: column; }
 }
+
+
+.painel-salas-jogador { margin-bottom: 18px; }
+.seletor-sala { display: grid; max-width: 560px; gap: 7px; color: var(--texto-suave); font-size: .82rem; font-weight: 750; }
+.lista-rodadas-publicas { margin-top: 12px; }
+.rodada-publica { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--borda); }
+.rodada-publica strong { display: block; color: var(--azul); }
+.rodada-publica small { display: block; margin-top: 4px; color: var(--texto-suave); font-size: .75rem; }
