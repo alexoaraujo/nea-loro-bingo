@@ -65,13 +65,14 @@ O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes 
 ## Limites atuais
 
 - OIDC está implementado na API, mas ainda não foi ligado a um tenant real nem validado com tokens de homologação.
-- O Hub SignalR está autenticado, mas ainda não autoriza ingresso em salas/rodadas e não transmite bolas.
+- O Hub SignalR está autenticado; a Outbox publica bolas e etapas aos participantes ativos por usuário. Ainda não há grupos por sala e os testes reais de transporte/reconexão estão pendentes.
 - O publicador SignalR e backoff limitado estão implementados; dead-letter, métricas, alertas e testes de transporte/reconexão ainda faltam.
 - Testes automatizados específicos de 401/403, claims, Hub e reconexão ainda faltam.
 - Não foi executada migração no banco Neon novo.
 - A cartela segue a matriz tradicional 3x9 com projeção compacta 3x5; a equivalência visual com o legado não foi certificada.
 - Distribuição e consulta de cartelas, marcação automática pelo servidor e apuração tradicional transacional estão implementadas; reivindicação manual auditada e homologação funcional ainda pendentes.
+- Salas públicas/privadas, listagem, criação de rodadas, inativação segura e limite transacional de participantes estão implementados; entrada voluntária do jogador ainda pendente.
 - Perfil de jogador e persistência de nome público foram adicionados; homologação HTTP e regras de moderação do nome permanecem pendentes.
-- Os padrões de vitória continuam configuráveis e aguardam homologação funcional.
+- As etapas tradicionais de premiação (uma linha, duas linhas e cartela cheia) estão implementadas e testadas; o encerramento automático da rodada após cartela cheia aguarda política final.
 
 **PRODUCTION: HOLD.** A aprovação do CI não certifica integração com Neon, segurança ponta a ponta, operação ou homologação.
