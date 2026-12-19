@@ -975,7 +975,7 @@ O teste executa as 90 bolas sem cartelas, confirma estado CONCLUIDA, zero ganhad
 - Branch `main` preservada; nenhuma integração foi realizada.
 - Nenhuma Pull Request aberta.
 - A API do GitHub informa que a branch de trabalho não está protegida (`protected=false`). Configurar regras de proteção/CI obrigatório antes de qualquer integração.
-- O CI do servidor mais recente (run 219) aprovou 58/58 testes; o CI web mais recente (run 59) aprovou 3/3 testes e build com 66 módulos.
+- O CI do servidor mais recente (run 227) aprovou 33 PostgreSQL + 25 domínio + 6 HTTP = 64/64 testes; o CI web mais recente (run 59) aprovou 3/3 testes e build com 66 módulos.
 
 **PRODUCTION: HOLD.** Não iniciar implantação pública ou promover código para `main` sem homologação integrada, OIDC real, banco Neon preparado, backup/restauração e aceite dos testes pendentes.
 
@@ -1004,3 +1004,9 @@ O teste executa as 90 bolas sem cartelas, confirma estado CONCLUIDA, zero ganhad
 - Total: **64/64 aprovados**.
 
 Os seis testes HTTP verificam: saúde pública (200), identidade anônima (401), identidade autenticada (200), jogador impedido de criar sala (403), jogador impedido de consultar auditoria (403) e auditor impedido de solicitar marcação de jogador (403). A fábrica registra dependências de persistência com connection string fictícia e não abre conexão ao banco.
+
+### Revalidação do README e da suíte HTTP — run 227
+
+- Run **50544075269** (run 227): **SUCCESS**.
+- PostgreSQL: 33/33; domínio: 25/25; API HTTP: 6/6.
+- Total: **64/64 testes aprovados**.
