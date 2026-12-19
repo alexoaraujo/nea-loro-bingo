@@ -37,10 +37,10 @@ jobs:
       NEA_TEST_DATABASE_URL: Host=localhost;Port=5432;Database=nea_loto_bingo_teste;Username=postgres;Password=postgres
     steps:
       - name: Obter código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Configurar .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
 
@@ -64,7 +64,7 @@ jobs:
 
       - name: Publicar relatório de testes
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: testes-servidor-dotnet
           path: "**/TestResults/*.trx"
