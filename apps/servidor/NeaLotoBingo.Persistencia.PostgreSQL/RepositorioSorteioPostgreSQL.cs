@@ -30,7 +30,7 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
 
         await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
         await using var transacao = await conexao.BeginTransactionAsync(
-            System.Data.IsolationLevel.Serializable, cancellationToken);
+            System.Data.IsolationLevel.ReadCommitted, cancellationToken);
 
         try
         {
