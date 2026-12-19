@@ -92,3 +92,14 @@ Foi adicionado o teste `ParticipanteRevogadoNaoPodeReivindicarPremiacao`, que:
 ## 9. Resultado
 
 Empates simultâneos e reivindicação baseada em ganhador previamente validado já estão implementados e possuem testes de integração. Foi acrescentado reforço de teste para participante revogado; sua aprovação depende da execução de CI correspondente. A equivalência histórica e qualquer política de prêmio permanecem separadas da lógica técnica de validação.
+
+
+## 10. Resultado do CI — teste de participação revogada
+
+Run **245**, ID **50555162344**, commit `d239ed8c3bae66e207fafc267c865a38df205cc4`: **SUCCESS**.
+- PostgreSQL: **34/34**.
+- Domínio: **36/36**.
+- API HTTP: **7/7**.
+- Total: **77/77**.
+
+O teste adicional confirmou que participante revogado recebe rejeição de autorização ao reivindicar e não deixa registro de reivindicação. Execução feita em PostgreSQL 18 efêmero; nenhuma migration aplicada ao Neon.
