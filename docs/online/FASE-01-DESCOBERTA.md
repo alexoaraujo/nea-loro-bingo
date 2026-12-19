@@ -110,3 +110,12 @@ Documentos complementares:
 - [Evidências de cartela, sorteio e apuração](EVIDENCIAS-LEGADAS-CARTELA-SORTEIO-APURACAO.md)
 - [Comparação dos dados e novo modelo](COMPARACAO-DADOS-E-NOVO-MODELO.md)
 - [Linha de base do banco Neon](BASE-NEON-ISOLAMENTO-LEGADO.md)
+
+
+## 11. Padronização obrigatória de idioma — 19/12/2026
+
+Por determinação do responsável pelo produto, o idioma oficial de todo o projeto é **português do Brasil (pt-BR)**. Os documentos técnicos da plataforma on-line foram publicados em versões pt-BR, com nomes de arquivos em português, e os documentos dos três aplicativos de computador também foram traduzidos e tiveram seus nomes de arquivo padronizados.
+
+A regra abrange documentação, requisitos, decisões, relatórios, manuais, telas, mensagens, validações, comentários e instruções operacionais. Novos nomes de classes, métodos, variáveis, tabelas e campos devem preferir português do Brasil sem acentos, salvo exigência de biblioteca, protocolo ou contrato externo. Identificadores históricos, nomes de bibliotecas, protocolos, APIs e artefatos legados são preservados literalmente quando necessários à compatibilidade.
+
+O índice oficial é [INDICE-DOCUMENTACAO-PT-BR.md](INDICE-DOCUMENTACAO-PT-BR.md). A tradução documental não altera código executável, contratos históricos nem resultados de testes; a revisão de textos de interface e mensagens será critério de aceite nas fases de implementação.
