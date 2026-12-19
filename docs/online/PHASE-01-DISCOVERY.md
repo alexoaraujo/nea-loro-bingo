@@ -209,3 +209,30 @@ Foi provisionado projeto Neon exclusivo `nea-loto-bingo-online` (`red-violet-872
 Foram publicados `NEW-NEON-DATABASE-BASELINE.md`, `DATABASE-COMPARISON-AND-NEW-MODEL.md` e `MVP-UI-COMPONENT-CATALOG.md`. O modelo normaliza cartelas em 15 posições e separa eventos, padrões, reivindicações e validações. Códigos e componentes estão catalogados como propostas, sem regras vencedoras inventadas.
 
 A proteção da branch foi tentada e não está disponível no plano atual do Neon. A tentativa não alterou a branch. Nenhum teste de aplicação foi executado. Fase 01 continua PARTIAL.
+
+
+## 15. Revisão de evidências de cartela, sorteio e padrões — 2026-12-19
+
+Foi concluída nova leitura estática de fontes recuperadas da branch `decompiler` do repositório `alexoaraujo/sorteio` e de páginas ASP da branch `main` do repositório `alexoaraujo/loto`. A síntese está em [LEGACY-CARD-DRAW-WINNING-RULES-EVIDENCE.md](LEGACY-CARD-DRAW-WINNING-RULES-EVIDENCE.md).
+
+### Conclusões adicionais
+
+- O vetor legado é inicializado com 1..90 e embaralhado por Fisher–Yates descendente usando `Randomize/Rnd` do VB6, sem argumento explícito. O legado não usa CSPRNG e não será reutilizado como motor do NEA.
+- O consumidor da sequência chama o binder ADO configurado para `sp_SORTEIO`; o corpo T-SQL permanece ausente.
+- O contrato TypeLib de `ctrlCartela15.ocx` declara 15 posições; o dump de `NumerosCartela` percorre três blocos de cinco. Isso reforça a estrutura lógica 3×5 aprovada, mas não aprova distribuição numérica nem layout responsivo final.
+- `Sorteado(Long)` executa realce visual por grupo. O realce de quatro/cinco posições restantes não é evidência de vitória.
+- `Jogo_Ganhador.asp` apresenta Linha/Bingo para códigos 10/11 naquele fluxo. Não revela as máscaras, geometria, progressão, empate ou catálogo completo.
+- `Jogo_MostraCartelas.asp` apresenta `Bola01..Bola15`; não demonstra distribuição numérica por faixa/coluna.
+- Foi registrado risco de concatenação de parâmetros da query string em SQL na página ASP de ganhadores; o NEA usará consultas parametrizadas.
+
+### Critérios atualizados
+
+- [x] Algoritmo de embaralhamento legado identificado estaticamente e classificado como não reutilizável.
+- [x] Contrato de 15 posições e processamento lógico em três grupos de cinco reconciliados.
+- [x] Comportamento visual de marcação separado formalmente da apuração de ganhadores.
+- [x] Rótulos Linha/Bingo e códigos 10/11 identificados como evidência local, não regra universal.
+- [ ] Distribuição numérica da cartela e restrições por grupo aprovadas.
+- [ ] Máscaras/padrões vencedores e progressão aprovados.
+- [ ] Política de empate, reivindicação e encerramento aprovada.
+
+**Resultado permanece PARTIAL.** A leitura estática foi documentada; não foram executados binários, testes dinâmicos, testes do futuro motor ou consultas a bancos legados. Nenhuma migration foi aplicada.
