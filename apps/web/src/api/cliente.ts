@@ -175,3 +175,16 @@ export function solicitarMarcacaoManual(
     }
   );
 }
+
+export async function obterPainelPublico(rodadaId: string) {
+  const resposta = await fetch(
+    `/api/v1/painel-publico/rodadas/${encodeURIComponent(rodadaId)}`,
+    { headers: { Accept: "application/json" } }
+  );
+  if (!resposta.ok) {
+    throw new Error(resposta.status === 404
+      ? "Rodada pública não encontrada."
+      : `Falha ao consultar painel público (HTTP ${resposta.status}).`);
+  }
+  return await resposta.json() as import("../modelos").PainelPublicoApi;
+}
