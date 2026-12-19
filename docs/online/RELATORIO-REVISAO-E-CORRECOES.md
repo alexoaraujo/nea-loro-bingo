@@ -70,3 +70,11 @@ Idioma: português do Brasil
 - Total: **65/65**.
 - O novo endpoint de consulta de eventos de sala foi compilado e o teste HTTP confirmou que Jogador recebe 403.
 - O teste de integração consulta a trilha persistida e confirma ator e estados anterior/novo.
+
+
+### Idempotência da auditoria de salas — run 240
+
+- Run **50545458529**: **SUCCESS**.
+- PostgreSQL: 33/33; domínio: 25/25; API HTTP: 7/7.
+- Total: **65/65**.
+- Teste confirma que uma tentativa de inativação recusada não grava evento; uma alteração permitida grava ator e transição; repetir o estado final não duplica evento.
