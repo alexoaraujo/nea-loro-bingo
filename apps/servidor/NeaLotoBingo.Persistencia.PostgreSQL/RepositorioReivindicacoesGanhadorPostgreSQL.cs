@@ -187,14 +187,27 @@ public sealed class RepositorioReivindicacoesGanhadorPostgreSQL(NpgsqlDataSource
     {
         await using var comando = new NpgsqlCommand(
             """
-            SELECT estado
-              FROM etapas_premiacao_rodada
-             WHERE rodada_id = @rodada AND etapa_codigo = @etapa
+            SELECT r.estado, e.estado
+              FROM rodadas r
+              LEFT JOIN etapas_premiacao_rodada e
+                ON e.rodada_id = r.id
+               AND e.etapa_codigo = @etapa
+             WHERE r.id = @rodada
             """, conexao, transacao);
         comando.Parameters.AddWithValue("rodada", rodadaId);
         comando.Parameters.AddWithValue("etapa", etapaCodigo);
-        var estado = await comando.ExecuteScalarAsync(cancelamento) as string;
-        return estado switch
+        await using var leitor = await comando.ExecuteReaderAsync(cancelamento);
+        if (!await leitor.ReadAsync(cancelamento))
+            return "RODADA_NAO_ENCONTRADA";
+
+        var estadoRodada = leitor.GetString(0);
+        var estadoEtapa = leitor.IsDBNull(1) ? null : leitor.GetString(1);
+        if (estadoRodada == "CANCELADA")
+            return "RODADA_CANCELADA";
+        if (estadoRodada == "CONCLUIDA" && estadoEtapa != "ENCERRADA")
+            return "RODADA_ENCERRADA_SEM_GANHADOR";
+
+        return estadoEtapa switch
         {
             null => "ETAPA_AINDA_NAO_INICIADA",
             "ABERTA" => "ETAPA_AINDA_ABERTA",
