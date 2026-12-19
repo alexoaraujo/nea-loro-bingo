@@ -42,6 +42,8 @@ public sealed class Cartela90
         {
             var faixa = ObterFaixaColuna(coluna);
             var daColuna = _posicoes.Where(x => x.Coluna == coluna).OrderBy(x => x.Linha).ToArray();
+            if (daColuna.Length is < 1 or > 3)
+                throw new ArgumentException("Cada coluna deve possuir de um a três números.", nameof(posicoes));
             if (daColuna.Any(x => x.Numero < faixa.Inicio || x.Numero > faixa.Fim))
                 throw new ArgumentException("Número incompatível com a faixa da coluna.", nameof(posicoes));
             if (!daColuna.Select(x => x.Numero).SequenceEqual(daColuna.Select(x => x.Numero).Order()))
