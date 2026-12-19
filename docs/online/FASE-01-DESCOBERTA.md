@@ -119,3 +119,13 @@ Por determinação do responsável pelo produto, o idioma oficial de todo o proj
 A regra abrange documentação, requisitos, decisões, relatórios, manuais, telas, mensagens, validações, comentários e instruções operacionais. Novos nomes de classes, métodos, variáveis, tabelas e campos devem preferir português do Brasil sem acentos, salvo exigência de biblioteca, protocolo ou contrato externo. Identificadores históricos, nomes de bibliotecas, protocolos, APIs e artefatos legados são preservados literalmente quando necessários à compatibilidade.
 
 O índice oficial é [INDICE-DOCUMENTACAO-PT-BR.md](INDICE-DOCUMENTACAO-PT-BR.md). A tradução documental não altera código executável, contratos históricos nem resultados de testes; a revisão de textos de interface e mensagens será critério de aceite nas fases de implementação.
+
+## 12. Atualização de descoberta — catálogo de jogadas e finalização (19/12/2026)
+
+A leitura adicional dos artefatos recuperados de `alexoaraujo/sorteio@decompiler` identificou a função VB6 reconstruída `DescJogadaRecuperada`, com os códigos 10 e 11 descritos como **Quina** e **Loto**. Isso diverge dos rótulos **Linha** e **Bingo** encontrados na página ASP `Jogo_Ganhador.asp`. A divergência está registrada como ambiguidade entre subsistemas; nenhum desses códigos será adotado como padrão vencedor do NEA.
+
+Também foram detalhados os parâmetros de entrada e saída do binder `sp_SORTEIO` e o fluxo parcial de `FinalizarRodada`. O corpo T-SQL das procedures não foi recuperado, e não há comprovação de atomicidade ou idempotência do fluxo legado de atualização de prêmios.
+
+A documentação complementar está em [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md).
+
+**Efeito sobre o aceite:** os itens de distribuição de cartelas, máscaras vencedoras, empates, reivindicações e encerramento continuam pendentes. Esta descoberta amplia a rastreabilidade, mas não libera a implementação da apuração. Nenhum teste de aplicação ou operação de banco foi executado nesta atualização.
