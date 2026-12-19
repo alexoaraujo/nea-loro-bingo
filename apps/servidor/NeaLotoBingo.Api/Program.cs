@@ -6,6 +6,7 @@ using NeaLotoBingo.Api;
 using NeaLotoBingo.Api.TempoReal;
 using NeaLotoBingo.Api.Rodadas;
 using NeaLotoBingo.Api.Servicos;
+using NeaLotoBingo.Api.Cartelas;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 using Npgsql;
 
@@ -18,6 +19,7 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
 {
     construtor.Services.AddSingleton(NpgsqlDataSource.Create(conexaoBanco));
     construtor.Services.AddSingleton<RepositorioParticipacaoRodadaPostgreSQL>();
+    construtor.Services.AddSingleton<RepositorioCartelasPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioEventosRodadaPostgreSQL>();
     construtor.Services.AddHostedService<PublicadorOutboxSignalR>();
 }
@@ -159,6 +161,8 @@ aplicacao.MapGet("/api/v1/identidade", (ClaimsPrincipal usuario) =>
 // O Hub só é mapeado após a inclusão do tipo HubBingo no mesmo commit de validação.
 aplicacao.MapHub<HubBingo>("/hubs/bingo")
     .RequireAuthorization();
+
+aplicacao.MapRotasCartelas();
 
 aplicacao.MapPost("/api/v1/rodadas/{rodadaId:guid}/participantes", async (
     Guid rodadaId,
