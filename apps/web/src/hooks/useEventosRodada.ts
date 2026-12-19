@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   HubConnectionBuilder,
   HubConnectionState,
+  type HubConnection,
   LogLevel
 } from "@microsoft/signalr";
 import { obterEventos } from "../api/cliente";
@@ -14,7 +15,7 @@ export function useEventosRodada(token: string | undefined, rodadaId: string) {
   const [conectado, setConectado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const cursor = useRef(0);
-  const conexao = useRef<ReturnType<HubConnectionBuilder["build"]> | null>(null);
+  const conexao = useRef<HubConnection | null>(null);
 
   const recuperar = useCallback(async () => {
     if (!token || !rodadaId) return;
@@ -48,7 +49,7 @@ export function useEventosRodada(token: string | undefined, rodadaId: string) {
     if (!token || !rodadaId) return;
 
     let ativo = true;
-    const urlHub = `${baseApi}/hubs/bingo`;
+    const urlHub = baseApi ? `${baseApi.replace(/\/$/, "")}/hubs/bingo` : "/hubs/bingo";
     const novaConexao = new HubConnectionBuilder()
       .withUrl(urlHub, { accessTokenFactory: () => token })
       .withAutomaticReconnect()
