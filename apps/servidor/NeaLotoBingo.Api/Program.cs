@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using NeaLotoBingo.Api;
 using NeaLotoBingo.Api.TempoReal;
 using NeaLotoBingo.Api.Rodadas;
+using NeaLotoBingo.Api.Servicos;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 using Npgsql;
 
@@ -17,6 +18,7 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
 {
     construtor.Services.AddSingleton(NpgsqlDataSource.Create(conexaoBanco));
     construtor.Services.AddSingleton<RepositorioParticipacaoRodadaPostgreSQL>();
+    construtor.Services.AddHostedService<PublicadorOutboxSignalR>();
 }
 
 var autoridadeOidc = construtor.Configuration["NEA_OIDC_AUTHORITY"];
