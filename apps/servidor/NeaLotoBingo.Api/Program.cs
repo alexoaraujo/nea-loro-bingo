@@ -18,6 +18,7 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
 {
     construtor.Services.AddSingleton(NpgsqlDataSource.Create(conexaoBanco));
     construtor.Services.AddSingleton<RepositorioParticipacaoRodadaPostgreSQL>();
+    construtor.Services.AddSingleton<RepositorioEventosRodadaPostgreSQL>();
     construtor.Services.AddHostedService<PublicadorOutboxSignalR>();
 }
 
@@ -196,6 +197,57 @@ aplicacao.MapPost("/api/v1/rodadas/{rodadaId:guid}/participantes", async (
     .WithName("AssociarParticipanteRodada")
     .WithTags("Rodadas")
     .WithSummary("Associa um usuário autenticado a uma rodada; somente administrador ou operador.");
+
+aplicacao.MapGet("/api/v1/rodadas/{rodadaId:guid}/eventos", async (
+    Guid rodadaId,
+    int? aposSequencia,
+    int? limite,
+    ClaimsPrincipal usuario,
+    IServiceProvider servicos,
+    CancellationToken cancelamento) =>
+{
+    var sub = usuario.FindFirst("sub")?.Value;
+    if (string.IsNullOrWhiteSpace(sub))
+        return Results.Unauthorized();
+
+    var participacoes = servicos.GetService<RepositorioParticipacaoRodadaPostgreSQL>();
+    var eventos = servicos.GetService<RepositorioEventosRodadaPostgreSQL>();
+    if (participacoes is null || eventos is null)
+        return Results.Json(
+            new RespostaProntidao("indisponivel", "Persistência não configurada."),
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+
+    var acessoPrivilegiado = usuario.IsInRole("administrador")
+        || usuario.IsInRole("operador")
+        || usuario.IsInRole("auditor");
+    if (!acessoPrivilegiado &&
+        !await participacoes.UsuarioParticipaAsync(rodadaId, sub, cancelamento))
+        return Results.Forbid();
+
+    try
+    {
+        var resultado = await eventos.ObterAposAsync(
+            rodadaId, aposSequencia ?? 0, limite ?? 100, cancelamento);
+        return Results.Ok(new
+        {
+            rodadaId,
+            aposSequencia = aposSequencia ?? 0,
+            quantidade = resultado.Count,
+            ultimaSequencia = resultado.Count == 0 ? aposSequencia ?? 0 : resultado[^1].Sequencia,
+            eventos = resultado
+        });
+    }
+    catch (ArgumentException erro)
+    {
+        return Results.BadRequest(new { mensagem = erro.Message });
+    }
+})
+    .RequireAuthorization()
+    .WithName("ConsultarEventosRodada")
+    .WithTags("Rodadas")
+    .WithSummary("Recupera eventos persistidos após uma sequência, com autorização de participação.");
+
+
 
 
 
