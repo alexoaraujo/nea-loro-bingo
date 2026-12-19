@@ -1,6 +1,7 @@
 using NeaLotoBingo.Persistencia.PostgreSQL;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 using Npgsql;
+using System.Text.Json;
 
 namespace NeaLotoBingo.Persistencia.Testes;
 
@@ -118,7 +119,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
         var mensagem = Assert.Single(lote);
         Assert.Equal("BOLA_SORTEADA", mensagem.TipoEvento);
-        Assert.Contains("\"numero\":63", mensagem.ConteudoJson);
+        using var documento = JsonDocument.Parse(mensagem.ConteudoJson);
+        Assert.Equal(63, documento.RootElement.GetProperty("numero").GetInt32());
         Assert.Equal(1, mensagem.Tentativas);
 
         Assert.True(await _outbox.MarcarPublicadaAsync(
