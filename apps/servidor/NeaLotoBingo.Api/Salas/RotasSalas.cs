@@ -3,6 +3,8 @@ using NeaLotoBingo.Persistencia.PostgreSQL;
 
 namespace NeaLotoBingo.Api.Salas;
 
+public sealed record AlterarEstadoSalaRequest(string Estado);
+
 public sealed record CriarSalaRequest(
     string Nome,
     string? Descricao,
@@ -49,6 +51,43 @@ public static class RotasSalas
         .WithName("CriarSala")
         .WithTags("Salas")
         .WithSummary("Cria sala pública ou privada com capacidade limitada.");
+
+
+        rotas.MapPut("/api/v1/salas/{salaId:guid}/estado", async (
+            Guid salaId,
+            AlterarEstadoSalaRequest requisicao,
+            IServiceProvider servicos,
+            CancellationToken cancelamento) =>
+        {
+            var repositorio = servicos.GetService<RepositorioSalasPostgreSQL>();
+            if (repositorio is null)
+                return Results.Json(new { mensagem = "Persistência não configurada." },
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+
+            try
+            {
+                var sala = await repositorio.AlterarEstadoAsync(
+                    salaId, requisicao.Estado.Trim().ToUpperInvariant(),
+                    DateTimeOffset.UtcNow, cancelamento);
+                return Results.Ok(sala);
+            }
+            catch (KeyNotFoundException)
+            {
+                return Results.NotFound();
+            }
+            catch (ArgumentException erro)
+            {
+                return Results.BadRequest(new { mensagem = erro.Message });
+            }
+            catch (InvalidOperationException erro)
+            {
+                return Results.Conflict(new { mensagem = erro.Message });
+            }
+        })
+        .RequireAuthorization("Operador")
+        .WithName("AlterarEstadoSala")
+        .WithTags("Salas")
+        .WithSummary("Ativa ou inativa sala; impede inativação enquanto houver rodada não concluída/cancelada.");
 
         rotas.MapGet("/api/v1/salas", async (
             ClaimsPrincipal usuario,
