@@ -136,6 +136,16 @@ public sealed class AutorizacaoHttpTests : IClassFixture<FabricaApiTeste>
     }
 
     [Fact]
+    public async Task JogadorNaoPodeConsultarAuditoriaDeSalas()
+    {
+        using var requisicao = new HttpRequestMessage(
+            HttpMethod.Get, $"/api/v1/auditoria/salas/{Guid.NewGuid()}/eventos");
+        requisicao.Headers.Add("X-Test-Role", "jogador");
+        var resposta = await _cliente.SendAsync(requisicao);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
+    }
+
+    [Fact]
     public async Task AuditorNaoPodeSolicitarMarcacaoDeCartela()
     {
         using var requisicao = new HttpRequestMessage(
