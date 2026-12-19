@@ -21,11 +21,13 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _fonteDados = NpgsqlDataSource.Create(_connectionString);
         _repositorio = new RepositorioSorteioPostgreSQL(_fonteDados);
 
-        var migrationPath = Path.Combine(AppContext.BaseDirectory, "001_fundacao_sorteio.sql");
-        var migration = await File.ReadAllTextAsync(migrationPath);
         await using var conexao = await _fonteDados.OpenConnectionAsync();
-        await using var comando = new NpgsqlCommand(migration, conexao);
-        await comando.ExecuteNonQueryAsync();
+        foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
+        {
+            var migration = await File.ReadAllTextAsync(migrationPath);
+            await using var comando = new NpgsqlCommand(migration, conexao);
+            await comando.ExecuteNonQueryAsync();
+        }
     }
 
     public async Task DisposeAsync()
@@ -52,6 +54,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         // a comparação de identidade do evento não depende dos ticks do relógio local.
         Assert.Equal(primeiro.OcorridoEmUtc.ToUnixTimeMilliseconds(), replay.OcorridoEmUtc.ToUnixTimeMilliseconds());
         Assert.Equal(1, await ContarBolasAsync(rodadaId));
+        Assert.Equal(1, await ContarMensagensOutboxAsync(rodadaId));
         Assert.Equal("SORTEANDO", await ObterEstadoAsync(rodadaId));
     }
 
@@ -117,6 +120,15 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         await using var comando = new NpgsqlCommand(
             "SELECT COUNT(*) FROM bolas_sorteadas WHERE rodada_id = @id", conexao);
+        comando.Parameters.AddWithValue("id", rodadaId);
+        return Convert.ToInt32(await comando.ExecuteScalarAsync());
+    }
+
+    private async Task<int> ContarMensagensOutboxAsync(Guid rodadaId)
+    {
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            "SELECT COUNT(*) FROM outbox_mensagens WHERE agregado_id = @id", conexao);
         comando.Parameters.AddWithValue("id", rodadaId);
         return Convert.ToInt32(await comando.ExecuteScalarAsync());
     }
