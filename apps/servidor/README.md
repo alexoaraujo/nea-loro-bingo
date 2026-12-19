@@ -4,7 +4,7 @@ Código do servidor em .NET 10. Todo o conteúdo e as mensagens da aplicação d
 
 ## Módulos
 
-- `NeaLotoBingo.Dominio`: regras puras de sorteio LOTO 90, cartelas 15 posições, vínculo cartela/jogador/rodada, avaliação de padrões e máquina de estados.
+- `NeaLotoBingo.Dominio`: regras puras de sorteio LOTO 90, cartela lógica tradicional 3x9 (15 números) e projeção compacta 3x5 da mesma cartela, vínculo cartela/jogador/rodada, marcação automática, padrões tradicionais de premiação e máquina de estados.
 - `NeaLotoBingo.Persistencia.PostgreSQL`: persistência Npgsql, gravação atômica de bolas e chaves idempotentes, Outbox transacional e trilha de eventos/transições de rodadas.
 - `NeaLotoBingo.Api`: API ASP.NET Core, OIDC/JWT, políticas RBAC, endpoint de identidade, Hub SignalR autenticado e verificações operacionais.
 - `NeaLotoBingo.Dominio.Testes`: testes unitários do domínio.
@@ -12,7 +12,7 @@ Código do servidor em .NET 10. Todo o conteúdo e as mensagens da aplicação d
 
 ## Sorteio e persistência
 
-O motor usa Fisher-Yates e `RandomNumberGenerator.GetInt32`. A persistência bloqueia a linha da rodada com `SELECT ... FOR UPDATE`, valida estado, sequência e unicidade do número, grava a bola, a chave idempotente e a mensagem `BOLA_SORTEADA` na Outbox dentro da mesma transação. O evento só é retornado após o commit.
+A cartela tradicional possui matriz 3x9, cinco números por linha, um a três números por coluna nas faixas 1–9, 10–19, 20–29, 30–39, 40–49, 50–59, 60–69, 70–79 e 80–90. A apresentação 3x5 é derivada das mesmas posições por linha. O gerador usa fonte criptograficamente segura (`RandomNumberGenerator`). O catálogo tradicional reconhece uma linha, duas linhas e cartela cheia. A persistência bloqueia a linha da rodada com `SELECT ... FOR UPDATE`, valida estado, sequência e unicidade do número, grava a bola, a chave idempotente e a mensagem `BOLA_SORTEADA` na Outbox dentro da mesma transação. O evento só é retornado após o commit.
 
 A persistência usa `READ COMMITTED` com bloqueio explícito da rodada. O teste concorrente verifica 24 solicitações para a mesma rodada. A entrega da Outbox é pelo menos uma vez; o consumidor deverá deduplicar por identificador de mensagem.
 
