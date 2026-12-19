@@ -101,3 +101,15 @@ Production permanece HOLD até:
 4. Aprovar formalmente os ADRs e fechar Fase 01.
 5. Somente então iniciar Fase 02: solução mínima compilável e pipeline, sem conectar a produção.
 6. Implementar schema e migrations em PostgreSQL descartável após revisão.
+
+
+## Banco novo e comparação documental — 2026-12-19
+
+- [x] Projeto Neon exclusivo `nea-loto-bingo-online` provisionado (PostgreSQL 18, região sa-east-1).
+- [x] Database `nea_loto_bingo` e branch `main` inspecionados read-only.
+- [x] Zero tabelas/views de aplicação confirmado no banco novo.
+- [x] Política explícita: não conectar ao SQL Server legado, Neon `sorteio` ou clone `dbbingo`.
+- [x] Comparação estrutural documentada sem conexão ao legado.
+- [x] Catálogo inicial de códigos e componentes/layouts documentado.
+- [ ] Fase 03: migrations e papéis separados no novo banco, após revisão e regras funcionais suficientes.
+- [ ] Branch protection no Neon; indisponível no plano atual.
