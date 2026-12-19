@@ -129,6 +129,9 @@ Evidência legada: `GanhadoresRodada` é consultada por rodada/jogada no ASP `Jo
 | NFR-MAINT-001 | Arquitetura modular e contratos versionados | P1 | Testes de contrato e revisão de dependências |
 | NFR-OBS-001 | Logs sem senha, token ou dados sensíveis | P0 | Teste de redaction |
 | NFR-OPS-001 | Ambientes separados Development, Preview/Homologação e Production | P0 | Configuração e segregação verificadas |
+| NFR-DATA-004 | Banco exclusivo do NEA no Neon; proibir conexões ao SQL Server legado e ao clone dbBingo | P0 | Revisão de secrets/configuração, allowlist de hosts e testes negativos |
+| NFR-DATA-005 | API usa papel runtime sem DDL/ownership; migrations com papel separado | P0 | Testes de grants e conexão por papel |
+| NFR-AUDIT-001 | Comparações do legado somente por relatórios/artefatos exportados, sem conexão | P0 | Evidência de origem e revisão de configuração |
 
 Metas quantitativas (SLO, usuários simultâneos, p95, RTO/RPO, retenção) não serão inventadas; devem ser aprovadas com base no volume esperado e orçamento.
 
@@ -174,3 +177,12 @@ A Fase 01 somente será ACCEPTED quando:
 - riscos P0 resolvidos ou formalmente aceitos.
 
 Estado atual: **PARTIAL**. Modalidade LOTO 90 e estrutura 15 posições/3 grupos de cinco aprovadas. Distribuição dos números, padrões vencedores, empate e transições ainda precisam de confirmação.
+
+
+## 8. Baseline de dados e UX aprovada/proposta
+
+- Banco exclusivo provisionado: Neon `nea-loto-bingo-online`, PostgreSQL 18.7, database `nea_loto_bingo`; schema `public` vazio na inspeção inicial.
+- NFR-DATA-004 proíbe conexão ao SQL Server legado, ao projeto Neon `sorteio` e ao clone `dbbingo` pela aplicação nova.
+- Modelo proposto normaliza cartelas como `cards` + `card_positions` (15 posições, três grupos de cinco), sem colunas posicionais `Bola01..Bola16`.
+- Catálogo de códigos novos, estados propostos e componentes de UI está documentado em `DATABASE-COMPARISON-AND-NEW-MODEL.md` e `MVP-UI-COMPONENT-CATALOG.md`.
+- Migrations de domínio não foram aplicadas; aguardam Fase 03 e aprovação das regras de distribuição e apuração.
