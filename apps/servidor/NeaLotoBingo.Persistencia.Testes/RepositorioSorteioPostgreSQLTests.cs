@@ -23,6 +23,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     private RepositorioParticipacaoRodadaPostgreSQL _participacoes = null!;
     private RepositorioEventosRodadaPostgreSQL _eventos = null!;
     private RepositorioCartelasPostgreSQL _cartelas = null!;
+    private RepositorioJogadoresPostgreSQL _jogadores = null!;
 
     public async Task InitializeAsync()
     {
@@ -33,6 +34,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _participacoes = new RepositorioParticipacaoRodadaPostgreSQL(_fonteDados);
         _eventos = new RepositorioEventosRodadaPostgreSQL(_fonteDados);
         _cartelas = new RepositorioCartelasPostgreSQL(_fonteDados);
+        _jogadores = new RepositorioJogadoresPostgreSQL(_fonteDados);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
@@ -363,7 +365,23 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             _cartelas.DistribuirAsync(cartela, CancellationToken.None));
     }
 
-    private async Task<Guid> CriarRodadaAsync(string estado)
+
+    [Fact]
+    public async Task PerfilJogadorAtualizaNomeSemAlterarIdentidadeOuExporOutroPerfil()
+    {
+        const string jogadorSub = "oidc|perfil-jogador";
+        var criado = await _jogadores.SalvarPerfilAsync(
+            jogadorSub, "Jogador Um", DateTimeOffset.UtcNow, CancellationToken.None);
+        var atualizado = await _jogadores.SalvarPerfilAsync(
+            jogadorSub, "Jogador Atualizado", DateTimeOffset.UtcNow.AddMinutes(1), CancellationToken.None);
+
+        Assert.Equal(jogadorSub, atualizado.UsuarioSub);
+        Assert.Equal("Jogador Atualizado", atualizado.NomeExibicao);
+        Assert.Equal(criado.CriadoEmUtc, atualizado.CriadoEmUtc);
+        Assert.NotNull(await _jogadores.ObterPerfilAsync(jogadorSub, CancellationToken.None));
+        Assert.Null(await _jogadores.ObterPerfilAsync("oidc|outro-jogador", CancellationToken.None));
+    }
+\n    private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
         await using var conexao = await _fonteDados.OpenConnectionAsync();
