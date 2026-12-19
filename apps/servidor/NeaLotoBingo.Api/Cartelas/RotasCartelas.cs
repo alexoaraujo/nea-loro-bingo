@@ -67,13 +67,13 @@ public static class RotasCartelas
             if (string.IsNullOrWhiteSpace(sub))
                 return Results.Unauthorized();
 
-            var cartelas = await repositorio.ListarDoUsuarioAsync(rodadaId, sub, cancelamento);
+            var cartelas = await repositorio.ListarDoUsuarioComMarcacoesAsync(rodadaId, sub, cancelamento);
             return Results.Ok(new { rodadaId, quantidade = cartelas.Count, cartelas });
         })
         .RequireAuthorization("Jogador")
         .WithName("ListarMinhasCartelas")
         .WithTags("Cartelas")
-        .WithSummary("Lista somente as cartelas ativas pertencentes ao usuário autenticado.");
+        .WithSummary("Lista as cartelas do usuário com marcações calculadas pelas bolas persistidas.");
 
         return rotas;
     }
