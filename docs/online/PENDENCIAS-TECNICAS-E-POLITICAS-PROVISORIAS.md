@@ -1151,3 +1151,10 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 - Cancelamento exige confirmação explícita na interface e política `Operador` no servidor.
 - Pendente homologar se operador pode cancelar ou se a permissão deve ser exclusiva do administrador.
 - Pendente E2E com duas sessões, pausa/retomada, cancelamento concorrente e perda de conexão.
+
+
+### 14.1 Resultado final da execução 245
+- Run **245** — ID **50555162344** — commit `d239ed8c3bae66e207fafc267c865a38df205cc4`: **SUCCESS**.
+- PostgreSQL **34/34**, domínio **36/36**, API HTTP **7/7** — total **77/77**.
+- O novo teste confirma que participante revogado não pode reivindicar prêmio e não gera registro de auditoria.
+- PostgreSQL 18 foi efêmero no CI. Nenhum banco Neon ou legado foi alterado.
