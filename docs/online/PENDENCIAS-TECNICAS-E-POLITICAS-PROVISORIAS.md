@@ -39,7 +39,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 |---|---|---|
 | TEC-001 | Implementação PostgreSQL de `IRepositorioSorteio` | Implementação inicial criada e compilada; testes de integração/concorrência com PostgreSQL em execução no CI |
 | TEC-002 | Migrations e papéis do Neon novo | Migration SQL inicial criada, ainda não aplicada; revisar e aplicar somente em `nea_loto_bingo` e criar papéis mínimos |
-| TEC-003 | Máquina de estados da rodada | **Domínio implementado** em `Rodadas/MaquinaEstadosRodada.cs`; persistência transacional, concorrência e trilha imutável ainda pendentes |
+| TEC-003 | Máquina de estados da rodada | Domínio e persistência transacional de transições implementados; CI PostgreSQL aprovado; privilégios append-only, ator autenticado e testes de recuperação pendentes |
 | TEC-004 | Outbox transacional | **Persistência e reserva implementadas**; publicador SignalR, backoff, dead-letter e métricas pendentes |
 | TEC-005 | SignalR e recuperação de eventos | Reconexão, cursor de sequência e deduplicação testados |
 | TEC-006 | API REST | Contratos, validação, autenticação, autorização e OpenAPI |
@@ -242,3 +242,30 @@ Adicionados:
 A criação de rodada começa em RASCUNHO e grava evento inicial. As transições usam bloqueio `FOR UPDATE`, validam a máquina de estados de domínio e registram o evento sequencial em `eventos_rodada`, além de uma mensagem Outbox, na mesma transação. A trilha é append-only pela implementação do repositório; restrições de privilégios PostgreSQL e política de retenção ainda serão configuradas.
 
 Testes de integração adicionados para transições válidas e rejeição de saltos de estado sem alteração da trilha. A nova suíte deve chegar a oito testes PostgreSQL, mas o total só será considerado confirmado após CI.
+
+
+## 18. Homologação automatizada da API, persistência, Outbox e rodadas
+
+A execução **50535540311** (commit `0084fbac0242cf63f52893a94a45dfffb34e10f1`) concluiu com **SUCCESS**. Etapas concluídas:
+- build do módulo PostgreSQL: sucesso;
+- build da API ASP.NET Core: sucesso;
+- build dos testes de integração: sucesso;
+- PostgreSQL 18 efêmero: inicializado;
+- testes de persistência/rodadas/Outbox: **8 aprovados, 0 reprovados**;
+- testes de domínio: **19 aprovados, 0 reprovados**.
+
+Os oito testes PostgreSQL cobrem:
+1. persistência e replay idempotente;
+2. substituição de candidato já sorteado;
+3. rejeição de rodada pausada;
+4. 24 chamadas concorrentes com sequência/números únicos;
+5. reserva e confirmação de mensagem Outbox;
+6. liberação e nova reserva após falha de publicação;
+7. criação e transições válidas com trilha sequencial;
+8. rejeição de salto de estado sem evento adicional.
+
+**Total confirmado nessa execução: 27 testes aprovados (19 domínio + 8 PostgreSQL), nenhum reprovado.**
+
+A API foi compilada com a dependência Microsoft.OpenApi fixada em 2.7.5 para evitar a versão 2.0.0 sinalizada pelo advisory GHSA-v5pm-xwqc-g5wc. A execução não iniciou servidor HTTP em ambiente implantado e não testa OIDC, SignalR, Neon, papéis de banco, backup ou interface.
+
+Aprovação restrita ao commit testado. Commits documentais posteriores não alteram o código validado, mas qualquer alteração de código subsequente deve disparar e passar novamente pelo CI.
