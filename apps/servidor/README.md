@@ -21,9 +21,10 @@ A persistência usa `READ COMMITTED` com bloqueio explícito da rodada. O teste 
 A API valida tokens JWT por OIDC com validação de emissor, audiência, assinatura e expiração. A configuração é feita por `NEA_OIDC_AUTHORITY`, `NEA_OIDC_AUDIENCE` e `NEA_OIDC_ROLE_CLAIM_TYPE`. Os papéis previstos são `administrador`, `operador`, `jogador` e `auditor`. A política de fallback exige autenticação em novas rotas, salvo declaração explícita de acesso anônimo.
 
 - `GET /api/v1/identidade`: retorna identidade autenticada e papéis do token.
-- `/hubs/bingo`: Hub SignalR autenticado; associa a conexão ao grupo privado do próprio usuário.
+- `/hubs/bingo`: Hub SignalR autenticado; o identificador SignalR deriva do claim OIDC `sub`.
+- `POST /api/v1/rodadas/{rodadaId}/participantes`: administrador/operador associa um jogador à rodada.
 
-O Hub ainda não permite ingressar em salas/rodadas nem publica eventos de jogo. Isso aguarda autorização de propriedade e integração do publicador Outbox. A configuração do tenant OIDC e os testes com tokens reais também permanecem pendentes. Consulte [Identidade, autorização e comunicação em tempo real](../../docs/online/IDENTIDADE-E-AUTORIZACAO-OIDC.md).
+O publicador da Outbox consulta participantes ativos no PostgreSQL e entrega eventos com `Clients.Users`, sem grupo público de rodada. A revogação impede novas entregas consultadas após sua gravação; uma mensagem já em trânsito pode completar. Quando não há participantes, a mensagem permanece pendente e é tentada novamente. A entrega é pelo menos uma vez; clientes devem deduplicar pelo identificador do evento e reconciliar sequências. O tenant OIDC real e os testes com tokens reais ainda permanecem pendentes. Consulte [Identidade, autorização e comunicação em tempo real](../../docs/online/IDENTIDADE-E-AUTORIZACAO-OIDC.md).
 
 ## Migrações
 
@@ -31,6 +32,7 @@ O Hub ainda não permite ingressar em salas/rodadas nem publica eventos de jogo.
 - `002_outbox_transacional.sql`: mensagens transacionais.
 - `003_reserva_outbox.sql`: reserva temporária de mensagens por publicador.
 - `004_auditoria_rodada.sql`: eventos sequenciais e auditáveis de rodada.
+- `005_participantes_rodada.sql`: associação e revogação auditável de participantes.
 
 As migrations ainda não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
 
@@ -49,7 +51,7 @@ O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes 
 
 - OIDC está implementado na API, mas ainda não foi ligado a um tenant real nem validado com tokens de homologação.
 - O Hub SignalR está autenticado, mas ainda não autoriza ingresso em salas/rodadas e não transmite bolas.
-- O publicador SignalR da Outbox, backoff, dead-letter, métricas e alertas ainda faltam.
+- O publicador SignalR e backoff limitado estão implementados; dead-letter, métricas, alertas e testes de transporte/reconexão ainda faltam.
 - Testes automatizados específicos de 401/403, claims, Hub e reconexão ainda faltam.
 - Não foi executada migração no banco Neon novo.
 - A cartela gerada por seleção de 15 números é política provisória, sem equivalência certificada ao legado.
