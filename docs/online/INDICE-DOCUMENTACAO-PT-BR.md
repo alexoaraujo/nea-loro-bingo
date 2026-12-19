@@ -37,3 +37,17 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 A Fase 01 permanece **PARCIAL**. As decisões aprovadas são LOTO de 90 bolas (1..90) e cartela com 15 posições em três grupos de cinco. Distribuição numérica, geometria final, padrões vencedores, empate, encerramento, identidade e hospedagem ainda precisam de aprovação.
 
 O banco Neon novo permanece isolado, sem migrações de domínio. Não conectar ao banco SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. Produção permanece **BLOQUEADA**.
+
+## Documentação dos aplicativos para computador
+
+- [Visão geral do repositório](../../README.md)
+- [AlterarConfig — instruções e limites](../../projects/alterarconfig/README.md)
+- [AlterarConfig — notas de compatibilidade](../../projects/alterarconfig/docs/notas-de-compatibilidade.md)
+- [AlterarConfig — matriz de evidências](../../projects/alterarconfig/docs/matriz-de-evidencias.md)
+- [AlterarConfig — validação dinâmica no Windows](../../projects/alterarconfig/docs/validacao-dinamica-windows.md)
+- [Sorteio — instruções e limites](../../projects/sorteio/README.md)
+- [Sorteio — inventário de formulários](../../projects/sorteio/docs/inventario-de-formularios.md)
+- [Gerencial — instruções e limites](../../projects/gerencial/README.md)
+- [Gerencial — inventário de evidências](../../projects/gerencial/docs/inventario-de-evidencias.md)
+
+Os nomes originais de bibliotecas, controles, classes VB6, procedures, protocolos e APIs permanecem literais quando necessários à rastreabilidade técnica. Os textos explicativos são apresentados em português do Brasil.
