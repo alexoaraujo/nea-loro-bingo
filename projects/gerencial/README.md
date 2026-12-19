@@ -9,7 +9,7 @@ O posicionamento visual é uma proposta Qt, não uma cópia certificada da geome
 - `alexoaraujo/loto`, ramificação `loto`: `Gerencial/Gerencial.exe` e `Gerencial/Gerencial.bas`.
 - `alexoaraujo/sorteio`, ramificação `decompiler`: leitura complementar de conexão do Gerencial.
 
-O VB Decompiler listou 96 objetos em `Gerencial.bas`, incluindo `mdiLOTOGer`, formulários de cadastro, financeiro, programação e relatórios. Inventário em `docs/inventory.md`.
+O VB Decompiler listou 96 objetos em `Gerencial.bas`, incluindo `mdiLOTOGer`, formulários de cadastro, financeiro, programação e relatórios. Inventário em `docs/inventario-de-evidencias.md`.
 
 ## Por que a interface ainda é uma estrutura básica
 
