@@ -838,3 +838,15 @@ Inclui a verificação de que outro usuário não consegue solicitar marcação 
 - Atualização atual por polling a cada 3 segundos; não há grupo SignalR público.
 
 Pendências: teste de integração da rota HTTP anônima, rate limit/antiabuso, teste de tela em TV real, ajuste de legibilidade a distância, e confirmação da política de retenção/visibilidade de resultados públicos.
+
+
+### CI do painel público e atualização automática das cartelas
+
+- Run **50541816076** (run 192), commit `108ef9c4110e1c6b2ce4547ef0e7de98965e1e53`: **SUCCESS**.
+- Integração PostgreSQL: **29/29 aprovados**.
+- Domínio: **25/25 aprovados**.
+- Total: **54/54 aprovados**.
+- O teste verifica que o painel consulta sala pública, apresenta bolas/etapas e não serializa o claim `sub`; rodada de sala privada retorna não encontrada.
+- Run **50541910504** (run 36), commit `e24256ee...`: **SUCCESS** — 3/3 testes web e build Vite com 65 módulos.
+
+A atualização do painel do jogador também foi corrigida: após cada novo evento recuperado, o cliente consulta novamente cartelas e premiações, para que as marcações automáticas apareçam sem depender de clique manual. O painel público usa a URL base configurada e atualiza a cada 3 segundos.
