@@ -27,6 +27,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     private RepositorioJogadoresPostgreSQL _jogadores = null!;
     private RepositorioApuracaoPostgreSQL _apuracao = null!;
     private RepositorioSalasPostgreSQL _salas = null!;
+    private RepositorioMarcacoesManuaisPostgreSQL _marcacoesManuais = null!;
 
     public async Task InitializeAsync()
     {
@@ -40,6 +41,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _jogadores = new RepositorioJogadoresPostgreSQL(_fonteDados);
         _apuracao = new RepositorioApuracaoPostgreSQL(_fonteDados);
         _salas = new RepositorioSalasPostgreSQL(_fonteDados);
+        _marcacoesManuais = new RepositorioMarcacoesManuaisPostgreSQL(_fonteDados);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
@@ -833,6 +835,64 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             _participacoes.AssociarAsync(
                 rodadaPublica, "oidc|novo-jogador", "oidc|novo-jogador",
                 agora.AddSeconds(7), CancellationToken.None, exigirSalaPublica: true));
+    }
+
+
+    [Fact]
+    public async Task MarcacaoManualAceitaSomenteNumeroDaCartelaJaSorteadoEÉIdempotente()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
+        const string jogadorSub = "oidc|jogador-marcacao-manual";
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorSub, "oidc|operador", agora, CancellationToken.None);
+
+        var cartela = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, jogadorSub, 1,
+            GeradorCartela15.GerarCartela90(), agora);
+        await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador", false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador", false, agora.AddSeconds(2), CancellationToken.None);
+
+        var numeroSorteado = cartela.Cartela.Numeros[0];
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, numeroSorteado, "marcacao-bola-1",
+            agora.AddSeconds(3), CancellationToken.None);
+
+        var aceita = await _marcacoesManuais.SolicitarAsync(
+            rodadaId, cartela.Id, jogadorSub, numeroSorteado,
+            "marcacao-chave-1", agora.AddSeconds(4), CancellationToken.None);
+        Assert.Equal("ACEITA", aceita.Resultado);
+        Assert.Equal("NUMERO_JA_SORTEADO", aceita.Motivo);
+        Assert.NotNull(aceita.BolaId);
+
+        var repetida = await _marcacoesManuais.SolicitarAsync(
+            rodadaId, cartela.Id, jogadorSub, 90,
+            "marcacao-chave-1", agora.AddSeconds(5), CancellationToken.None);
+        Assert.Equal(aceita.Id, repetida.Id);
+        Assert.Equal(aceita.Numero, repetida.Numero);
+
+        var numeroAindaNaoSorteado = cartela.Cartela.Numeros.First(numero => numero != numeroSorteado);
+        var rejeitadaPorNaoSorteio = await _marcacoesManuais.SolicitarAsync(
+            rodadaId, cartela.Id, jogadorSub, numeroAindaNaoSorteado,
+            "marcacao-chave-2", agora.AddSeconds(6), CancellationToken.None);
+        Assert.Equal("REJEITADA", rejeitadaPorNaoSorteio.Resultado);
+        Assert.Equal("NUMERO_AINDA_NAO_SORTEADO", rejeitadaPorNaoSorteio.Motivo);
+
+        var numeroForaDaCartela = Enumerable.Range(1, 90)
+            .First(numero => !cartela.Cartela.Numeros.Contains(numero));
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, numeroForaDaCartela, "marcacao-bola-2",
+            agora.AddSeconds(7), CancellationToken.None);
+        var rejeitadaFora = await _marcacoesManuais.SolicitarAsync(
+            rodadaId, cartela.Id, jogadorSub, numeroForaDaCartela,
+            "marcacao-chave-3", agora.AddSeconds(8), CancellationToken.None);
+        Assert.Equal("REJEITADA", rejeitadaFora.Resultado);
+        Assert.Equal("NUMERO_FORA_CARTELA", rejeitadaFora.Motivo);
     }
 
     private async Task<Guid> CriarRodadaAsync(string estado)
