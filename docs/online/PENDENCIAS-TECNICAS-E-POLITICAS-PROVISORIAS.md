@@ -287,3 +287,42 @@ Resultados repetidos nessa execução:
 Essa execução confirma que a correção da dependência OpenAPI (Microsoft.OpenApi 2.7.5), a auditoria persistida de rodadas, as migrations 001–004 e os testes Outbox/rodadas compilam e passam no PostgreSQL efêmero do CI.
 
 Ainda não houve aplicação das migrations ao Neon novo nem teste de conexão da API implantada. A próxima etapa de dados reais exige revisão explícita e execução controlada no banco `nea_loto_bingo`; nenhum banco legado será conectado.
+
+
+## 14. Identidade OIDC, autorização e SignalR — implementação inicial
+
+Arquivos adicionados/alterados:
+- `apps/servidor/NeaLotoBingo.Api/Program.cs`
+- `apps/servidor/NeaLotoBingo.Api/NeaLotoBingo.Api.csproj`
+- `apps/servidor/NeaLotoBingo.Api/TempoReal/HubBingo.cs`
+- `docs/online/IDENTIDADE-E-AUTORIZACAO-OIDC.md`
+
+Implementado:
+- validação JWT Bearer por autoridade OIDC configurável;
+- validação de emissor, audiência, assinatura e expiração;
+- metadados HTTPS obrigatórios e tolerância de relógio de 60 segundos;
+- papéis `administrador`, `operador`, `jogador` e `auditor`, com políticas nomeadas;
+- política global de fallback que exige autenticação;
+- endpoints de saúde e prontidão explicitamente anônimos;
+- endpoint autenticado `GET /api/v1/identidade`;
+- Hub SignalR autenticado em `/hubs/bingo`;
+- associação da conexão ao grupo privado `usuario:{sub}`;
+- leitura de `access_token` da query string limitada ao caminho do Hub, para compatibilidade WebSocket.
+
+Limites deliberados:
+- nenhum método de ingresso em sala/rodada foi exposto;
+- não há publicação de bolas nem consumidor SignalR da Outbox;
+- autorização de propriedade de cartela/rodada ainda não existe;
+- tenant OIDC real, claims de papel reais e tokens de homologação ainda não foram configurados;
+- testes específicos 401/403, assinatura, emissor, audiência, expiração, papéis, handshake e reconexão ainda estão pendentes;
+- tokens em query string exigem HTTPS/WSS e redação de logs para evitar vazamento.
+
+### Execuções de CI desta camada
+
+- Run **50536103289**: **FAILURE** na compilação da API porque a alteração do código foi publicada antes da dependência `Microsoft.AspNetCore.Authentication.JwtBearer`; a falha de ordenação entre commits foi identificada nos logs.
+- Run **50536106822**: **SUCCESS** após a dependência ser incluída; compilação da API, compilação dos testes PostgreSQL, testes de integração PostgreSQL e testes de domínio concluídos com sucesso.
+- Run **50536188434**: execução acionada pela inclusão do Hub SignalR; estava em andamento na última consulta e precisa ser inspecionada antes de marcar o transporte como compilado.
+
+A aprovação da run 50536106822 cobre a camada OIDC/RBAC sem o Hub adicionado depois. Não usar essa aprovação para declarar SignalR validado.
+
+**Estado:** OIDC/RBAC implementado em nível inicial; Hub SignalR adicionado e aguardando CI; homologação real pendente. **PRODUCTION: HOLD.**
