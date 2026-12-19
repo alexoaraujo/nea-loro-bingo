@@ -1043,6 +1043,12 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             _reivindicacoes.SolicitarAsync(
                 rodadaId, cartela.Id, "oidc|outro-jogador", "UMA_LINHA",
                 "reivindicacao-intruso", agora.AddSeconds(13), CancellationToken.None));
+
+        var auditoria = await _reivindicacoes.ListarAuditoriaAsync(
+            rodadaId, 100, CancellationToken.None);
+        Assert.Equal(2, auditoria.Count);
+        Assert.Contains(auditoria, item => item.Resultado == "CONFIRMADA");
+        Assert.Contains(auditoria, item => item.Resultado == "REJEITADA");
     }
 
 
