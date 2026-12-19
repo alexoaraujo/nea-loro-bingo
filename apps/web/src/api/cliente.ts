@@ -2,7 +2,11 @@ import type {
   CartelaApi,
   EtapaPremiacao,
   PerfilJogador,
-  RespostaEventos
+  RespostaEventos,
+  IdentidadeApi,
+  SalaApi,
+  RodadaSalaApi,
+  BolaSorteadaApi
 } from "../modelos";
 
 const baseApi = import.meta.env.VITE_API_URL ?? "";
@@ -69,4 +73,70 @@ export function obterEventos(
     `/api/v1/rodadas/${encodeURIComponent(rodadaId)}/eventos?${consulta}`,
     token
   );
+}
+
+export function obterIdentidade(token: string): Promise<IdentidadeApi> {
+  return requisitar("/api/v1/identidade", token);
+}
+
+export async function obterSalas(token: string): Promise<SalaApi[]> {
+  const resposta = await requisitar<{ salas: SalaApi[] }>("/api/v1/salas", token);
+  return resposta.salas;
+}
+
+export async function obterRodadasSala(token: string, salaId: string): Promise<RodadaSalaApi[]> {
+  const resposta = await requisitar<{ rodadas: RodadaSalaApi[] }>(
+    `/api/v1/salas/${encodeURIComponent(salaId)}/rodadas`, token
+  );
+  return resposta.rodadas;
+}
+
+export function criarSala(
+  token: string,
+  dados: { nome: string; descricao: string | null; tipoAcesso: string; capacidadeJogadores: number }
+): Promise<SalaApi> {
+  return requisitar("/api/v1/salas", token, {
+    method: "POST",
+    body: JSON.stringify(dados)
+  });
+}
+
+export async function criarRodadaNaSala(token: string, salaId: string): Promise<{ rodadaId: string; salaId: string; estado: string }> {
+  return requisitar(`/api/v1/salas/${encodeURIComponent(salaId)}/rodadas`, token, {
+    method: "POST"
+  });
+}
+
+export function alterarEstadoSala(token: string, salaId: string, estado: string): Promise<SalaApi> {
+  return requisitar(`/api/v1/salas/${encodeURIComponent(salaId)}/estado`, token, {
+    method: "PUT",
+    body: JSON.stringify({ estado })
+  });
+}
+
+export function associarParticipante(token: string, rodadaId: string, usuarioSub: string): Promise<void> {
+  return requisitar(`/api/v1/rodadas/${encodeURIComponent(rodadaId)}/participantes`, token, {
+    method: "POST",
+    body: JSON.stringify({ usuarioSub })
+  });
+}
+
+export function transicionarRodada(
+  token: string,
+  rodadaId: string,
+  estado: string,
+  motivo: string,
+  cancelamentoAutorizado = false
+): Promise<unknown> {
+  return requisitar(`/api/v1/rodadas/${encodeURIComponent(rodadaId)}/transicoes`, token, {
+    method: "POST",
+    body: JSON.stringify({ estado, motivo, cancelamentoAutorizado })
+  });
+}
+
+export function sortearProximaBola(token: string, rodadaId: string): Promise<BolaSorteadaApi> {
+  return requisitar(`/api/v1/rodadas/${encodeURIComponent(rodadaId)}/sorteio/proxima`, token, {
+    method: "POST",
+    body: JSON.stringify({ chaveIdempotencia: crypto.randomUUID() })
+  });
 }
