@@ -158,6 +158,10 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
                 await comando.ExecuteNonQueryAsync(cancellationToken);
             }
 
+            await ApuradorTradicionalPostgreSQL.ApurarAsync(
+                conexao, transacao, rodadaId, eventoId, sequencia,
+                numero, ocorridoEmUtc, cancellationToken);
+
             if (estado == "ABERTA")
             {
                 await using var comando = new NpgsqlCommand(
