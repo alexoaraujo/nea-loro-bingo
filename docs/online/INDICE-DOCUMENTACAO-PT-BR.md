@@ -23,11 +23,12 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 13. [Evidências legadas de cartela, sorteio e apuração](EVIDENCIAS-LEGADAS-CARTELA-SORTEIO-APURACAO.md)
 14. [AUD-01 — Auditoria da geração e estrutura das cartelas](AUDITORIA-GERACAO-E-ESTRUTURA-CARTELAS.md)
 15. [AUD-02 — Auditoria das interfaces, responsividade e acessibilidade](AUDITORIA-INTERFACES-RESPONSIVIDADE-ACESSIBILIDADE.md)
-16. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
-17. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
-18. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
-19. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
-20. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
+16. [AUD-03 — Auditoria da apuração tradicional e encerramento](AUDITORIA-APURACAO-TRADICIONAL-E-ENCERRAMENTO.md)
+17. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
+18. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
+19. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
+20. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
+21. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
 
 ## Regras de idioma e nomenclatura
 
