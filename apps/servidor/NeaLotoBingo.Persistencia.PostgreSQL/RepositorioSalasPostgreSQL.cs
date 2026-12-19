@@ -4,6 +4,8 @@ using NpgsqlTypes;
 
 namespace NeaLotoBingo.Persistencia.PostgreSQL;
 
+public sealed record RodadaSalaResumo(Guid Id, string Estado, DateTimeOffset CriadaEmUtc);
+
 public sealed record SalaResumo(
     Guid Id,
     string Codigo,
@@ -97,6 +99,40 @@ public sealed class RepositorioSalasPostgreSQL(NpgsqlDataSource fonteDados)
                 leitor.GetFieldValue<DateTimeOffset>(7)));
         }
         return salas;
+    }
+
+
+    public async Task<IReadOnlyList<RodadaSalaResumo>> ListarRodadasAsync(
+        Guid salaId,
+        bool incluirPrivadas,
+        CancellationToken cancelamento = default)
+    {
+        if (salaId == Guid.Empty)
+            throw new ArgumentException("Identificador da sala inválido.", nameof(salaId));
+
+        await using var conexao = await fonteDados.OpenConnectionAsync(cancelamento);
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT r.id, r.estado, r.criada_em_utc
+              FROM rodadas r
+              JOIN salas s ON s.id = r.sala_id
+             WHERE r.sala_id = @sala_id
+               AND s.estado = 'ATIVA'
+               AND (@incluir_privadas OR s.tipo_acesso = 'PUBLICA')
+             ORDER BY r.criada_em_utc DESC
+            """, conexao);
+        comando.Parameters.AddWithValue("sala_id", salaId);
+        comando.Parameters.AddWithValue("incluir_privadas", incluirPrivadas);
+
+        var rodadas = new List<RodadaSalaResumo>();
+        await using var leitor = await comando.ExecuteReaderAsync(cancelamento);
+        while (await leitor.ReadAsync(cancelamento))
+        {
+            rodadas.Add(new RodadaSalaResumo(
+                leitor.GetGuid(0), leitor.GetString(1),
+                leitor.GetFieldValue<DateTimeOffset>(2)));
+        }
+        return rodadas;
     }
 
     private static string GerarCodigo()
