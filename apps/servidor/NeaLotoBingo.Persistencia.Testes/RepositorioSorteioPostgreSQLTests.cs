@@ -415,6 +415,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
         Assert.Contains(numeroSorteado, visao.NumerosMarcados);
         Assert.Contains(0, visao.PosicoesMarcadas);
+        var posicaoMatriz = cartela.Matriz.Posicoes.Single(posicao => posicao.Numero == numeroSorteado);
+        Assert.Contains(posicaoMatriz, visao.PosicoesMarcadas3x9);
         Assert.Single(visao.NumerosMarcados);
     }
 
