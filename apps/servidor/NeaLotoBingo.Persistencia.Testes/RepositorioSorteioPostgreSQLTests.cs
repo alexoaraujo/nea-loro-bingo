@@ -18,12 +18,14 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     private NpgsqlDataSource _fonteDados = null!;
     private RepositorioSorteioPostgreSQL _repositorio = null!;
     private RepositorioOutboxPostgreSQL _outbox = null!;
+    private RepositorioRodadaPostgreSQL _rodadas = null!;
 
     public async Task InitializeAsync()
     {
         _fonteDados = NpgsqlDataSource.Create(_connectionString);
         _repositorio = new RepositorioSorteioPostgreSQL(_fonteDados);
         _outbox = new RepositorioOutboxPostgreSQL(_fonteDados);
+        _rodadas = new RepositorioRodadaPostgreSQL(_fonteDados);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
@@ -108,6 +110,42 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RodadaRegistraTransicoesDeFormaAtomicaEOrdenada()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("operador-teste", agora, CancellationToken.None);
+
+        var pronta = await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Configuração concluída.", "operador-teste", false, agora.AddSeconds(1), CancellationToken.None);
+        var aberta = await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Início autorizado.", "operador-teste", false, agora.AddSeconds(2), CancellationToken.None);
+
+        Assert.Equal(NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Rascunho, pronta.EstadoAnterior);
+        Assert.Equal(NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta, pronta.EstadoNovo);
+        Assert.Equal(NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta, aberta.EstadoNovo);
+        Assert.Equal(3, await ContarEventosRodadaAsync(rodadaId));
+        Assert.Equal("ABERTA", await ObterEstadoAsync(rodadaId));
+    }
+
+    [Fact]
+    public async Task RodadaRejeitaSaltoDeEstadoSemRegistrarEvento()
+    {
+        var rodadaId = await _rodadas.CriarAsync(
+            "operador-teste", DateTimeOffset.UtcNow, CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _rodadas.TransicionarAsync(
+                rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+                "Tentativa inválida.", "operador-teste", false,
+                DateTimeOffset.UtcNow, CancellationToken.None));
+
+        Assert.Equal(1, await ContarEventosRodadaAsync(rodadaId));
+        Assert.Equal("RASCUNHO", await ObterEstadoAsync(rodadaId));
+    }
+
+    [Fact]
     public async Task OutboxReservaMensagemEConfirmaPublicacao()
     {
         var rodadaId = await CriarRodadaAsync("ABERTA");
@@ -169,6 +207,15 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         await using var comando = new NpgsqlCommand(
             "SELECT COUNT(*) FROM bolas_sorteadas WHERE rodada_id = @id", conexao);
+        comando.Parameters.AddWithValue("id", rodadaId);
+        return Convert.ToInt32(await comando.ExecuteScalarAsync());
+    }
+
+    private async Task<int> ContarEventosRodadaAsync(Guid rodadaId)
+    {
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            "SELECT COUNT(*) FROM eventos_rodada WHERE rodada_id = @id", conexao);
         comando.Parameters.AddWithValue("id", rodadaId);
         return Convert.ToInt32(await comando.ExecuteScalarAsync());
     }
