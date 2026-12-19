@@ -145,7 +145,7 @@ input:focus { border-color: var(--azul-claro); box-shadow: 0 0 0 3px rgba(27, 82
 .cartela-cabecalho span { color: var(--texto-suave); font-size: .78rem; }
 .matriz-3x9 { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; }
 .matriz-3x5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
-.celula { display: grid; place-items: center; min-width: 0; aspect-ratio: 1; border: 1px solid #d7e0e8; border-radius: 8px; color: var(--azul); background: #fff; font-size: clamp(.75rem, 2vw, 1.1rem); font-weight: 850; }
+.celula { display: grid; place-items: center; padding: 0; font-family: inherit; cursor: pointer; min-width: 0; aspect-ratio: 1; border: 1px solid #d7e0e8; border-radius: 8px; color: var(--azul); background: #fff; font-size: clamp(.75rem, 2vw, 1.1rem); font-weight: 850; }
 .matriz-3x9 .celula { border-radius: 6px; font-size: clamp(.62rem, 1.4vw, .92rem); }
 .celula.vazia { border-color: transparent; background: #edf2f6; }
 .celula.marcada { color: #fff; border-color: var(--verde); background: var(--verde); box-shadow: inset 0 0 0 2px rgba(255,255,255,.15); }
@@ -225,3 +225,7 @@ select { min-width: 0; border: 1px solid var(--borda); border-radius: 9px; paddi
 .rodada-publica { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--borda); }
 .rodada-publica strong { display: block; color: var(--azul); }
 .rodada-publica small { display: block; margin-top: 4px; color: var(--texto-suave); font-size: .75rem; }
+
+.celula:focus-visible { outline: 3px solid var(--dourado); outline-offset: 2px; }
+.celula:disabled { cursor: default; }
+.feedback-marcacao { margin: 10px 0 0; color: var(--azul-claro); font-size: .78rem; font-weight: 700; }
