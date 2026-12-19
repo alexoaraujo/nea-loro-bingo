@@ -431,3 +431,15 @@ Essas execuções ainda precisam terminar. Os testes de API e de transporte Sign
 ### Ajuste operacional do publicador
 
 O lote foi reduzido para cinco mensagens e a reserva ampliada para dez minutos. Isso evita que o processamento sequencial de um lote com backoff por falha ultrapasse facilmente o prazo da reserva. O dead-letter e as métricas continuam pendentes.
+
+
+### Resultado da correção do teste da Outbox
+
+- Run **50537424632** (run 68), commit `a61fddc86a5e22efbc9c928276886d5c1fc65b43`: testes concluídos com **SUCCESS**.
+- Persistência PostgreSQL: **13 aprovados, 0 reprovados, 0 ignorados**.
+- Domínio: **19 aprovados, 0 reprovados, 0 ignorados**.
+- Total: **32/32 aprovados**.
+- Compilações: 0 erros. Essa execução ainda apresentou avisos xUnit2031 em duas asserções, corrigidos no commit `9b43e9b33201228886db54d76c4b9f018b5f6d74`.
+- A falha das runs 64–67 foi causada pela asserção global do teste Outbox e foi corrigida; não se deve ocultar as execuções FAILURE do histórico.
+
+Runs **50537466433** (run 69), **50537475073** (run 70), **50537485394** (run 71), **50537501810** (run 72) e **50537524077** (run 73) estão validando os ajustes seguintes, incluindo retry isolado, endpoint de revogação e remoção dos avisos xUnit. Registrar o resultado final após conclusão.
