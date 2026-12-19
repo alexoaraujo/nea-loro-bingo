@@ -942,3 +942,12 @@ O teste distribui uma cartela, sorteia seus 15 números e confirma um ganhador d
 - A API de auditoria lista reivindicações confirmadas/rejeitadas sem chaves de idempotência.
 - O painel Auditor/Administrador consulta solicitações de marcação e reivindicações por rodada.
 - A cartela do jogador permite selecionar etapa e solicitar validação; o servidor não cria ganhadores, apenas confirma os já registrados pela apuração automática.
+
+
+### CI após reconciliação documental e auditoria completa — runs 217 e 56
+
+- Servidor run **50543026596** (run 217): **SUCCESS**, 32 PostgreSQL + 25 domínio = **57/57**.
+- Web run **50543036133** (run 56): **SUCCESS**, 3/3 testes e build Vite com 66 módulos.
+- A migration 010 e a consulta de auditoria das reivindicações foram compiladas/testadas no PostgreSQL descartável.
+- O painel de auditoria mostra solicitações manuais e reivindicações, separadas por categoria.
+- O painel do jogador oferece reivindicação por etapa, mas o servidor só confirma ganhadores já persistidos pelo motor.
