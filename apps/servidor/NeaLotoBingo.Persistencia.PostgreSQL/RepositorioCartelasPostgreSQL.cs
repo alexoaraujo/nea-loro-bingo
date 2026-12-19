@@ -104,7 +104,7 @@ public sealed class RepositorioCartelasPostgreSQL(NpgsqlDataSource fonteDados)
         await using var comando = new NpgsqlCommand(
             """
             SELECT c.id, c.ordem, c.criada_em_utc,
-                   n.posicao, n.numero
+                   n.posicao, n.linha, n.coluna, n.numero
               FROM cartelas c
               JOIN cartela_numeros n ON n.cartela_id = c.id
              WHERE c.rodada_id = @rodada_id
@@ -120,16 +120,16 @@ public sealed class RepositorioCartelasPostgreSQL(NpgsqlDataSource fonteDados)
         Guid? idAtual = null;
         short ordemAtual = 0;
         DateTimeOffset criadaAtual = default;
-        var numeros = new List<int>(Cartela15.QuantidadePosicoes);
+        var posicoes = new List<PosicaoCartela90>(Cartela90.QuantidadeNumeros);
 
-        async Task FinalizarAtualAsync()
+        void FinalizarAtual()
         {
             if (idAtual is null) return;
-            if (numeros.Count != Cartela15.QuantidadePosicoes)
+            if (posicoes.Count != Cartela90.QuantidadeNumeros)
                 throw new InvalidOperationException("Cartela persistida com quantidade de posições inválida.");
+            var matriz = new Cartela90(posicoes);
             cartelas.Add(CartelaDistribuida.Criar(
-                idAtual.Value, rodadaId, usuarioSub, ordemAtual, numeros, criadaAtual));
-            await Task.CompletedTask;
+                idAtual.Value, rodadaId, usuarioSub, ordemAtual, matriz, criadaAtual));
         }
 
         await using var leitor = await comando.ExecuteReaderAsync(cancelamento);
@@ -138,20 +138,21 @@ public sealed class RepositorioCartelasPostgreSQL(NpgsqlDataSource fonteDados)
             var id = leitor.GetGuid(0);
             if (idAtual != id)
             {
-                await FinalizarAtualAsync();
-                numeros.Clear();
+                FinalizarAtual();
+                posicoes.Clear();
                 idAtual = id;
                 ordemAtual = leitor.GetInt16(1);
                 criadaAtual = leitor.GetFieldValue<DateTimeOffset>(2);
             }
 
             var posicao = leitor.GetInt16(3);
-            if (posicao != numeros.Count)
+            if (posicao != posicoes.Count)
                 throw new InvalidOperationException("Sequência de posições da cartela inconsistente.");
-            numeros.Add(leitor.GetInt16(4));
+            posicoes.Add(new PosicaoCartela90(
+                leitor.GetInt16(4), leitor.GetInt16(5), leitor.GetInt16(6)));
         }
 
-        await FinalizarAtualAsync();
+        FinalizarAtual();
         return cartelas;
     }
 
@@ -167,7 +168,8 @@ public sealed class RepositorioCartelasPostgreSQL(NpgsqlDataSource fonteDados)
         await using var comando = new NpgsqlCommand(
             """
             SELECT c.id, c.ordem, c.criada_em_utc,
-                   n.posicao, n.numero, (b.numero IS NOT NULL) AS marcado
+                   n.posicao, n.linha, n.coluna, n.numero,
+                   (b.numero IS NOT NULL) AS marcado
               FROM cartelas c
               JOIN cartela_numeros n ON n.cartela_id = c.id
               LEFT JOIN bolas_sorteadas b
@@ -186,16 +188,17 @@ public sealed class RepositorioCartelasPostgreSQL(NpgsqlDataSource fonteDados)
         Guid? idAtual = null;
         short ordemAtual = 0;
         DateTimeOffset criadaAtual = default;
-        var numeros = new List<int>(Cartela15.QuantidadePosicoes);
+        var posicoes = new List<PosicaoCartela90>(Cartela90.QuantidadeNumeros);
         var marcados = new HashSet<int>();
 
         void FinalizarAtual()
         {
             if (idAtual is null) return;
-            if (numeros.Count != Cartela15.QuantidadePosicoes)
+            if (posicoes.Count != Cartela90.QuantidadeNumeros)
                 throw new InvalidOperationException("Cartela persistida com quantidade de posições inválida.");
+            var matriz = new Cartela90(posicoes);
             var distribuida = CartelaDistribuida.Criar(
-                idAtual.Value, rodadaId, usuarioSub, ordemAtual, numeros, criadaAtual);
+                idAtual.Value, rodadaId, usuarioSub, ordemAtual, matriz, criadaAtual);
             cartelas.Add(CartelaComMarcacoes.Criar(distribuida, marcados));
         }
 
@@ -206,7 +209,7 @@ public sealed class RepositorioCartelasPostgreSQL(NpgsqlDataSource fonteDados)
             if (idAtual != id)
             {
                 FinalizarAtual();
-                numeros.Clear();
+                posicoes.Clear();
                 marcados.Clear();
                 idAtual = id;
                 ordemAtual = leitor.GetInt16(1);
@@ -214,11 +217,13 @@ public sealed class RepositorioCartelasPostgreSQL(NpgsqlDataSource fonteDados)
             }
 
             var posicao = leitor.GetInt16(3);
-            if (posicao != numeros.Count)
+            if (posicao != posicoes.Count)
                 throw new InvalidOperationException("Sequência de posições da cartela inconsistente.");
-            var numero = leitor.GetInt16(4);
-            numeros.Add(numero);
-            if (leitor.GetBoolean(5))
+            var linha = leitor.GetInt16(4);
+            var coluna = leitor.GetInt16(5);
+            var numero = leitor.GetInt16(6);
+            posicoes.Add(new PosicaoCartela90(linha, coluna, numero));
+            if (leitor.GetBoolean(7))
                 marcados.Add(numero);
         }
 
