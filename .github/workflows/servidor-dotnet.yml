@@ -1,0 +1,43 @@
+name: Testes do servidor .NET
+
+on:
+  push:
+    branches: [platform/online-foundation]
+    paths:
+      - "apps/servidor/**"
+      - ".github/workflows/servidor-dotnet.yml"
+  pull_request:
+    paths:
+      - "apps/servidor/**"
+      - ".github/workflows/servidor-dotnet.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes-dominio:
+    name: Compilar e testar domínio
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restaurar dependências
+        run: dotnet restore apps/servidor/NeaLotoBingo.Dominio.Testes/NeaLotoBingo.Dominio.Testes.csproj
+
+      - name: Compilar e executar testes
+        run: dotnet test apps/servidor/NeaLotoBingo.Dominio.Testes/NeaLotoBingo.Dominio.Testes.csproj --configuration Release --no-restore --logger "trx;LogFileName=resultado.trx"
+
+      - name: Publicar relatório de testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testes-servidor-dotnet
+          path: "**/TestResults/*.trx"
+          if-no-files-found: ignore
