@@ -1,0 +1,46 @@
+name: Web React e PWA
+
+on:
+  push:
+    branches:
+      - platform/online-foundation
+    paths:
+      - "apps/web/**"
+      - ".github/workflows/web-react.yml"
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - ".github/workflows/web-react.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-react-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar-web:
+    name: Testar e compilar painel web
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Instalar dependências
+        working-directory: apps/web
+        run: npm install --no-audit --no-fund
+
+      - name: Executar testes
+        working-directory: apps/web
+        run: npm test
+
+      - name: Compilar aplicação
+        working-directory: apps/web
+        run: npm run build
