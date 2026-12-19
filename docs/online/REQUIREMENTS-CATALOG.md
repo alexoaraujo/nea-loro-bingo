@@ -62,7 +62,7 @@ Papéis iniciais propostos: Administrador, Operador, Auditor, Jogador e Visitant
 | FR-CARD-005 | Distribuir cartelas gratuitamente/controladas | P1 | PROPOSTO | Histórico de distribuição e autorização |
 | FR-CARD-006 | Preservar histórico de cartela e alterações | P0 | PROPOSTO | Auditoria reproduzível |
 
-Evidência legada relevante: TypeLib de `ctrlCartela15.ocx` declara `NumerosCartela(SAFEARRAY(BSTR) unidimensional de 15 posições, máscara Integer, BSTR opcional)`. Isso comprova uma interface de 15 posições do controle VB6, não a geometria completa da cartela nem a regra universal do novo sistema. A rotina `Sorteado(Long)` agrupa posições de cinco para efeitos visuais de realce; isso não prova padrão vencedor.
+Evidência legada relevante: TypeLib de `ctrlCartela15.ocx` declara `NumerosCartela(SAFEARRAY(BSTR) unidimensional de 15 posições, máscara Integer, BSTR opcional)`. A máscara é processada em três grupos de cinco; a reconstrução visual representa três fileiras de cinco, mas a equivalência dinâmica da geometria não está certificada. A rotina `Sorteado(Long)` realça posições restantes de um grupo quando quatro ou cinco estão marcadas; isso não prova padrão vencedor.
 
 ### Sorteio e eventos
 
