@@ -799,6 +799,13 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             Assert.False(await leitor.ReadAsync());
         }
 
+        var eventosAuditoria = await _salas.ListarAuditoriaAsync(
+            sala.Id, 200, CancellationToken.None);
+        var eventoAuditoria = Assert.Single(eventosAuditoria);
+        Assert.Equal("oidc|operador", eventoAuditoria.AtorSub);
+        Assert.Equal("ATIVA", eventoAuditoria.EstadoAnterior);
+        Assert.Equal("INATIVA", eventoAuditoria.EstadoNovo);
+
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _rodadas.CriarNaSalaAsync(
                 sala.Id, "oidc|operador", agora.AddSeconds(4), CancellationToken.None));
