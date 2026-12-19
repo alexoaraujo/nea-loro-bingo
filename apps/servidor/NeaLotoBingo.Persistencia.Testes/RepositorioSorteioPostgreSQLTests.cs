@@ -839,7 +839,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
 
     [Fact]
-    public async Task MarcacaoManualAceitaSomenteNumeroDaCartelaJaSorteadoEÉIdempotente()
+    public async Task MarcacaoManualAceitaSomenteNumeroDaCartelaJaSorteadoEIdempotente()
     {
         var agora = DateTimeOffset.UtcNow;
         var rodadaId = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
