@@ -5,7 +5,8 @@ Código do servidor em .NET 10. Todo o conteúdo e as mensagens da aplicação d
 ## Módulos
 
 - `NeaLotoBingo.Dominio`: regras puras de sorteio LOTO 90, cartelas 15 posições, avaliação de padrões e máquina de estados.
-- `NeaLotoBingo.Persistencia.PostgreSQL`: persistência Npgsql, gravação atômica de bolas e chaves idempotentes, além da Outbox transacional.
+- `NeaLotoBingo.Persistencia.PostgreSQL`: persistência Npgsql, gravação atômica de bolas e chaves idempotentes, Outbox transacional e trilha de eventos/transições de rodadas.
+- `NeaLotoBingo.Api`: base ASP.NET Core com verificações operacionais e OpenAPI restrito ao ambiente Development.
 - `NeaLotoBingo.Dominio.Testes`: testes unitários do domínio.
 - `NeaLotoBingo.Persistencia.Testes`: testes de integração com PostgreSQL efêmero no GitHub Actions.
 
@@ -20,6 +21,7 @@ A persistência usa `READ COMMITTED` com bloqueio explícito da rodada. O teste 
 - `001_fundacao_sorteio.sql`: rodadas, bolas sorteadas e chaves idempotentes.
 - `002_outbox_transacional.sql`: mensagens transacionais.
 - `003_reserva_outbox.sql`: reserva temporária de mensagens por publicador.
+- `004_auditoria_rodada.sql`: eventos sequenciais e auditáveis de rodada.
 
 As migrations ainda não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
 
@@ -37,7 +39,7 @@ O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes 
 ## Limites atuais
 
 - Não existe ainda publicador SignalR consumindo a Outbox.
-- Não existe API REST de comandos de rodada, nem autenticação OIDC/RBAC.
+- A API contém apenas endpoints operacionais de saúde/prontidão; comandos de jogo aguardam OIDC/RBAC.
 - Ainda faltam política de retentativa com backoff, dead-letter, métricas e alertas.
 - Não foi executada migração no banco Neon novo.
 - A cartela gerada por seleção de 15 números é política provisória, sem equivalência certificada ao legado.
