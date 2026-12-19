@@ -63,7 +63,7 @@ public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
             """, conexao, transacao))
         {
             comando.Parameters.AddWithValue("id", rodadaId);
-            comando.Parameters.AddWithValue("sala_id", (object?)salaId ?? DBNull.Value);
+            comando.Parameters.Add("sala_id", NpgsqlDbType.Uuid).Value = (object?)salaId ?? DBNull.Value;
             comando.Parameters.AddWithValue("estado", estado);
             comando.Parameters.AddWithValue("agora", agoraUtc);
             await comando.ExecuteNonQueryAsync(cancellationToken);
