@@ -158,7 +158,7 @@ Metas de usuários simultâneos, p95, disponibilidade, RTO/RPO e retenção não
 1. Homologação visual da matriz 3x9 e sua projeção 3x5 em dispositivos reais; equivalência visual com o legado não certificada.
 2. Política de encerramento automático após CARTELA_CHEIA e tratamento de rodada sem vencedor após 90 bolas.
 3. Teste de concorrência distribuída e reconciliação após falha durante publicação SignalR.
-4. Reivindicação manual de ganhador, relatório de solicitações de marcação rejeitadas e fluxo de contestação.
+4. Relatório de reivindicações de ganhador, exportação de tentativas de marcação e fluxo formal de contestação.
 5. OIDC real, claims/roles do tenant, testes HTTP 401/403 e testes E2E de navegador.
 6. Aplicação das migrations 001–009 e criação dos papéis separados no Neon de homologação, ainda não executadas.
 7. Hospedagem, SLO, RTO/RPO, backup/restauração e retenção aprovados.
