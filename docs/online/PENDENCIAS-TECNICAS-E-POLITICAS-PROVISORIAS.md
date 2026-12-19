@@ -338,4 +338,12 @@ A aprovação da run 50536106822 cobre a camada OIDC/RBAC sem o Hub adicionado d
 - Testes de domínio: **19 aprovados, 0 reprovados, 0 ignorados**.
 - Total desta execução: **27 aprovados, 0 reprovados, 0 ignorados**.
 
-A execução **50536316190** (run number 46), acionada pelo commit de sincronização subsequente, ainda estava em andamento na última consulta. A run 45 já valida a compilação do Hub e as suítes existentes, mas não inclui testes específicos de autenticação HTTP ou handshake SignalR.
+A execução **50536316190** (run number 46), commit `fe9d5a7952c8de9d97641bcd0853bc6cdd7e8e46`, concluiu com **SUCCESS**. A API e o Hub SignalR compilaram com 0 avisos e 0 erros; os testes PostgreSQL passaram (8/8) e os testes de domínio passaram (19/19). Essa run confirma o conjunto no commit sincronizado. Ainda não inclui testes específicos de autenticação HTTP ou handshake SignalR.
+
+
+A execução de confirmação final **50536316190** terminou **SUCCESS**:
+- API com Hub SignalR: compilação aprovada, 0 avisos e 0 erros.
+- Persistência: compilação aprovada.
+- Integração PostgreSQL: **8/8 aprovados**.
+- Domínio: **19/19 aprovados**.
+- Total: **27/27 aprovados, 0 reprovados, 0 ignorados**.
