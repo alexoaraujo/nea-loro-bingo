@@ -1009,7 +1009,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
             "Aberta.", "oidc|operador", false, agora.AddSeconds(2), CancellationToken.None);
 
-        var primeiraLinha = cartela.Cartela.Matriz3x9[0]
+        var primeiraLinha = cartela.Matriz.Matriz3x9[0]
             .Where(numero => numero.HasValue)
             .Select(numero => numero!.Value)
             .ToArray();
@@ -1025,7 +1025,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             "reivindicacao-chave-1", agora.AddSeconds(10), CancellationToken.None);
         Assert.Equal("CONFIRMADA", confirmada.Resultado);
         Assert.Equal("GANHADOR_VALIDADO_AUTOMATICAMENTE", confirmada.Motivo);
-        Assert.Equal(5, confirmada.SequenciaBola);
+        Assert.Equal((short?)5, confirmada.SequenciaBola);
 
         var repetida = await _reivindicacoes.SolicitarAsync(
             rodadaId, cartela.Id, jogadorSub, "DUAS_LINHAS",
