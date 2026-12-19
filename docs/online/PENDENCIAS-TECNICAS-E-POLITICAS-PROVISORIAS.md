@@ -971,7 +971,7 @@ O teste executa as 90 bolas sem cartelas, confirma estado CONCLUIDA, zero ganhad
 ## 33. Governança do repositório e estado de integração
 
 - Branch de trabalho: `platform/online-foundation`.
-- HEAD documental consultado: `5c16266464838090513805e160f9fbb64b70c2ba` (documentos posteriores foram atualizados nesta branch).
+- HEAD acompanha as atualizações desta branch; consultar o SHA diretamente no GitHub para evitar registrar referência documental obsoleta.
 - Branch `main` preservada; nenhuma integração foi realizada.
 - Nenhuma Pull Request aberta.
 - A API do GitHub informa que a branch de trabalho não está protegida (`protected=false`). Configurar regras de proteção/CI obrigatório antes de qualquer integração.
