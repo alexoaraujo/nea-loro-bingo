@@ -1,5 +1,3 @@
-using NeaLotoBingo.Dominio.Cartelas;
-
 namespace NeaLotoBingo.Dominio.Cartelas;
 
 /// <summary>Representa uma cartela atribuída a um participante em uma rodada.</summary>
