@@ -198,6 +198,40 @@ aplicacao.MapPost("/api/v1/rodadas/{rodadaId:guid}/participantes", async (
     .WithTags("Rodadas")
     .WithSummary("Associa um usuário autenticado a uma rodada; somente administrador ou operador.");
 
+aplicacao.MapPost("/api/v1/rodadas/{rodadaId:guid}/participantes/revogacoes", async (
+    Guid rodadaId,
+    RevogarParticipanteRequest requisicao,
+    ClaimsPrincipal usuario,
+    IServiceProvider servicos,
+    CancellationToken cancelamento) =>
+{
+    var ator = usuario.FindFirst("sub")?.Value;
+    if (string.IsNullOrWhiteSpace(ator))
+        return Results.Unauthorized();
+
+    var participacoes = servicos.GetService<RepositorioParticipacaoRodadaPostgreSQL>();
+    if (participacoes is null)
+        return Results.Json(
+            new RespostaProntidao("indisponivel", "Persistência não configurada."),
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+
+    try
+    {
+        var revogado = await participacoes.RevogarAsync(
+            rodadaId, requisicao.UsuarioSub, ator,
+            DateTimeOffset.UtcNow, cancelamento);
+        return revogado ? Results.NoContent() : Results.NotFound();
+    }
+    catch (ArgumentException erro)
+    {
+        return Results.BadRequest(new { mensagem = erro.Message });
+    }
+})
+    .RequireAuthorization("Operador")
+    .WithName("RevogarParticipanteRodada")
+    .WithTags("Rodadas")
+    .WithSummary("Revoga a participação de um usuário; somente administrador ou operador.");
+
 aplicacao.MapGet("/api/v1/rodadas/{rodadaId:guid}/eventos", async (
     Guid rodadaId,
     int? aposSequencia,
