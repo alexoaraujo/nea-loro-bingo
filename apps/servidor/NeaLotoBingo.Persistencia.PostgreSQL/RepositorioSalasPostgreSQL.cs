@@ -16,6 +16,15 @@ public sealed record SalaResumo(
     short CapacidadeJogadores,
     DateTimeOffset CriadaEmUtc);
 
+
+public sealed record EventoSalaAuditoria(
+    Guid Id,
+    Guid SalaId,
+    string EstadoAnterior,
+    string EstadoNovo,
+    string AtorSub,
+    DateTimeOffset OcorridoEmUtc);
+
 public sealed class RepositorioSalasPostgreSQL(NpgsqlDataSource fonteDados)
 {
     public async Task<SalaResumo> CriarAsync(
@@ -159,6 +168,43 @@ public sealed class RepositorioSalasPostgreSQL(NpgsqlDataSource fonteDados)
         await leitor.DisposeAsync();
         await transacao.CommitAsync(cancelamento);
         return sala;
+    }
+
+    public async Task<IReadOnlyList<EventoSalaAuditoria>> ListarAuditoriaAsync(
+        Guid salaId,
+        int limite = 200,
+        CancellationToken cancelamento = default)
+    {
+        if (salaId == Guid.Empty)
+            throw new ArgumentException("Identificador da sala inválido.", nameof(salaId));
+        if (limite is < 1 or > 200)
+            throw new ArgumentOutOfRangeException(nameof(limite), "O limite deve estar entre 1 e 200.");
+
+        await using var conexao = await fonteDados.OpenConnectionAsync(cancelamento);
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT id, sala_id, estado_anterior, estado_novo, ator_sub, ocorrido_em_utc
+              FROM eventos_sala
+             WHERE sala_id = @sala_id
+             ORDER BY ocorrido_em_utc DESC, id DESC
+             LIMIT @limite
+            """, conexao);
+        comando.Parameters.AddWithValue("sala_id", salaId);
+        comando.Parameters.AddWithValue("limite", limite);
+
+        var eventos = new List<EventoSalaAuditoria>();
+        await using var leitor = await comando.ExecuteReaderAsync(cancelamento);
+        while (await leitor.ReadAsync(cancelamento))
+        {
+            eventos.Add(new EventoSalaAuditoria(
+                leitor.GetGuid(0),
+                leitor.GetGuid(1),
+                leitor.GetString(2),
+                leitor.GetString(3),
+                leitor.GetString(4),
+                leitor.GetFieldValue<DateTimeOffset>(5)));
+        }
+        return eventos;
     }
 
     public async Task<IReadOnlyList<SalaResumo>> ListarAsync(
