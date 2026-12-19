@@ -664,6 +664,32 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal(new[] { jogadorAtivo }, ganhadores);
     }
 
+
+    [Fact]
+    public async Task OrdemDeCartelaDuplicadaParaMesmoJogadorEhRejeitada()
+    {
+        var rodadaId = await CriarRodadaAsync("RASCUNHO");
+        const string jogadorSub = "oidc|jogador-ordem-duplicada";
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorSub, "oidc|operador",
+            DateTimeOffset.UtcNow, CancellationToken.None);
+
+        var primeira = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, jogadorSub, 1,
+            GeradorCartela15.GerarCartela90(), DateTimeOffset.UtcNow);
+        var segunda = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, jogadorSub, 1,
+            GeradorCartela15.GerarCartela90(), DateTimeOffset.UtcNow);
+
+        await _cartelas.DistribuirAsync(primeira, CancellationToken.None);
+        await Assert.ThrowsAsync<PostgresException>(() =>
+            _cartelas.DistribuirAsync(segunda, CancellationToken.None));
+
+        var cartelas = await _cartelas.ListarDoUsuarioAsync(
+            rodadaId, jogadorSub, CancellationToken.None);
+        Assert.Single(cartelas);
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
