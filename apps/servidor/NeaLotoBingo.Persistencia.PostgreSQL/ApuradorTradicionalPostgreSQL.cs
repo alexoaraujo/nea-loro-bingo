@@ -145,6 +145,10 @@ internal static class ApuradorTradicionalPostgreSQL
                    n.posicao, n.linha, n.coluna, n.numero
               FROM cartelas c
               JOIN cartela_numeros n ON n.cartela_id = c.id
+              JOIN participantes_rodada p
+                ON p.rodada_id = c.rodada_id
+               AND p.usuario_sub = c.usuario_sub
+               AND p.revogado_em_utc IS NULL
              WHERE c.rodada_id = @rodada_id
                AND c.estado = 'ATIVA'
              ORDER BY c.id, n.posicao
