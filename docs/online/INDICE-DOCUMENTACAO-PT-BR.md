@@ -23,6 +23,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 15. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
 16. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
 17. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
+18. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
 
 ## Regras de idioma e nomenclatura
 
