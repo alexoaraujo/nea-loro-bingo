@@ -140,3 +140,9 @@ export function sortearProximaBola(token: string, rodadaId: string, chaveIdempot
     body: JSON.stringify({ chaveIdempotencia })
   });
 }
+
+export function entrarRodadaPublica(token: string, rodadaId: string): Promise<void> {
+  return requisitar(`/api/v1/rodadas/${encodeURIComponent(rodadaId)}/participantes/entrada`, token, {
+    method: "POST"
+  });
+}
