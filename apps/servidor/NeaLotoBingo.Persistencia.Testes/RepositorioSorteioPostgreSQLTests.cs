@@ -25,6 +25,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     private RepositorioEventosRodadaPostgreSQL _eventos = null!;
     private RepositorioCartelasPostgreSQL _cartelas = null!;
     private RepositorioJogadoresPostgreSQL _jogadores = null!;
+    private RepositorioApuracaoPostgreSQL _apuracao = null!;
 
     public async Task InitializeAsync()
     {
@@ -36,6 +37,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _eventos = new RepositorioEventosRodadaPostgreSQL(_fonteDados);
         _cartelas = new RepositorioCartelasPostgreSQL(_fonteDados);
         _jogadores = new RepositorioJogadoresPostgreSQL(_fonteDados);
+        _apuracao = new RepositorioApuracaoPostgreSQL(_fonteDados);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
@@ -434,6 +436,9 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await _participacoes.AssociarAsync(
             rodadaId, jogadorDois, "oidc|operador", agora, CancellationToken.None);
 
+        await _jogadores.SalvarPerfilAsync(jogadorUm, "Jogador Um", agora, CancellationToken.None);
+        await _jogadores.SalvarPerfilAsync(jogadorDois, "Jogador Dois", agora, CancellationToken.None);
+
         var matriz = GeradorCartela15.GerarCartela90();
         var cartelaUm = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaId, jogadorUm, 1, matriz, agora);
@@ -505,6 +510,14 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             var criadaEtapa = leitor.GetFieldValue<DateTimeOffset>(1);
             Assert.True(criadaEtapa > criadaBola);
         }
+
+        var resumo = await _apuracao.ObterResumoAsync(rodadaId, CancellationToken.None);
+        var etapaLinha = Assert.Single(resumo, etapa => etapa.Codigo == "UMA_LINHA");
+        Assert.Equal("ENCERRADA", etapaLinha.Estado);
+        Assert.Equal(2, etapaLinha.Ganhadores.Count);
+        Assert.Equal(
+            new[] { "Jogador Dois", "Jogador Um" },
+            etapaLinha.Ganhadores.Select(ganhador => ganhador.NomeExibicao).Order().ToArray());
 
         var eventoFinal = ultimaBola ?? throw new InvalidOperationException("A sequência não produziu a última bola esperada.");
         var replay = await _repositorio.PersistirProximaBolaAsync(
