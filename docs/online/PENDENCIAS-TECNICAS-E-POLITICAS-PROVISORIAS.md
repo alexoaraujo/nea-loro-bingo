@@ -20,12 +20,12 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 
 | ID | Pendência | Política provisória de desenvolvimento | Tratamento |
 |---|---|---|---|
-| PEND-001 | Distribuição numérica da cartela | Selecionar 15 números distintos uniformemente em 1..90, ordenar e dividir em três grupos consecutivos de cinco | Implementar por gerador substituível; homologação posterior |
+| PEND-001 | Distribuição numérica da cartela | Selecionar 15 números distintos uniformemente em 1..90, ordenar e dividir em três grupos consecutivos de cinco | Implementado por gerador substituível; homologação posterior |
 | PEND-002 | Geometria visual final da cartela | Três grupos/linhas de cinco posições; não presumir colunas por dezenas | Implementar componente responsivo com layout configurável |
-| PEND-003 | Padrões Linha, Quina, Loto e Bingo | Não fixar máscaras padrão sem confirmação | Implementar avaliador genérico de máscaras versionadas |
+| PEND-003 | Padrões Linha, Quina, Loto e Bingo | Não fixar máscaras padrão sem confirmação | Implementado avaliador genérico de máscaras versionadas |
 | PEND-004 | Quantidade mínima de marcas para reivindicação | Não inferir vitória a partir de quatro marcas ou realce visual | Servidor valida máscara completa configurada |
 | PEND-005 | Empates e múltiplos ganhadores | Aceitar todos os cartões válidos cuja máscara esteja completa no mesmo evento de corte | Implementar apuração determinística; política final configurável |
-| PEND-006 | Encerramento da rodada | Encerrar após regra/padrão configurado ou cancelamento autorizado; impedir novas bolas após conclusão | Implementar máquina de estados com transições explícitas |
+| PEND-006 | Encerramento da rodada | Encerrar após regra/padrão configurado ou cancelamento autorizado; impedir novas bolas após conclusão | Máquina de estados de domínio implementada; persistência concorrente e auditoria pendentes |
 | PEND-007 | Reivindicação manual | Tratar solicitação do cliente apenas como pedido; revalidar no servidor | Implementar endpoint/command idempotente |
 | PEND-008 | Distribuição de cartelas por jogador | Uma cartela pertence a uma atribuição explícita de rodada e jogador | Implementar modelo; limites comerciais não fazem parte do MVP |
 | PEND-009 | Identidade e provedor OIDC | Abstrair provedor por configuração; exigir OIDC antes de liberar contas reais | Implementar autorização independente do provedor |
@@ -39,7 +39,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 |---|---|---|
 | TEC-001 | Implementação PostgreSQL de `IRepositorioSorteio` | Transação por rodada, lock/serialização, idempotência e constraints |
 | TEC-002 | Migrations e papéis do Neon novo | Migrações revisadas e aplicadas somente em `nea_loto_bingo` |
-| TEC-003 | Máquina de estados da rodada | Transições válidas, concorrência e trilha imutável testadas |
+| TEC-003 | Máquina de estados da rodada | **Domínio implementado** em `Rodadas/MaquinaEstadosRodada.cs`; persistência transacional, concorrência e trilha imutável ainda pendentes |
 | TEC-004 | Outbox transacional | Evento gravado junto ao estado e publicado após commit |
 | TEC-005 | SignalR e recuperação de eventos | Reconexão, cursor de sequência e deduplicação testados |
 | TEC-006 | API REST | Contratos, validação, autenticação, autorização e OpenAPI |
@@ -80,6 +80,18 @@ A primeira execução do fluxo `Testes do servidor .NET` (run **50531296418**, c
 - não há compilação confirmada;
 - não há teste xUnit executado;
 - não classificar a implementação como aprovada;
-- diagnosticar a configuração/execução do GitHub Actions e obter uma execução com etapas registradas antes de considerar o domínio validado.
+- obter uma nova execução com etapas registradas e analisar eventual erro de compilação/teste antes de considerar o domínio validado.
 
-O fluxo permanece configurado para novos commits que alterem `apps/servidor/**` ou o próprio arquivo de workflow.
+Os novos arquivos do domínio e dos testes foram enviados à branch `platform/online-foundation`; a execução automática correspondente precisa ser inspecionada.
+
+## 8. Entrega desta continuação — máquina de estados
+
+Arquivos adicionados:
+- `apps/servidor/NeaLotoBingo.Dominio/Rodadas/EstadoRodada.cs`
+- `apps/servidor/NeaLotoBingo.Dominio/Rodadas/TransicaoRodada.cs`
+- `apps/servidor/NeaLotoBingo.Dominio/Rodadas/MaquinaEstadosRodada.cs`
+- `apps/servidor/NeaLotoBingo.Dominio.Testes/MaquinaEstadosRodadaTests.cs`
+
+O domínio agora representa os estados Rascunho, Pronta, Aberta, Pausada, Sorteando, Finalizando, Concluida e Cancelada. A máquina rejeita saltos de etapa, reabertura de estados terminais e cancelamento sem autorização explícita. Isso é validação de domínio em memória, não substitui transação nem controle de concorrência no PostgreSQL.
+
+**Validação:** os testes foram escritos, mas ainda não foram executados. A máquina não está certificada até uma execução real do pipeline.
