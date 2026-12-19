@@ -20,11 +20,11 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 
 | ID | Pendência | Política provisória de desenvolvimento | Tratamento |
 |---|---|---|---|
-| PEND-001 | Distribuição numérica da cartela | Selecionar 15 números distintos uniformemente em 1..90, ordenar e dividir em três grupos consecutivos de cinco | Implementado por gerador substituível; homologação posterior |
-| PEND-002 | Geometria visual final da cartela | Três grupos/linhas de cinco posições; não presumir colunas por dezenas | Implementar componente responsivo com layout configurável |
-| PEND-003 | Padrões Linha, Quina, Loto e Bingo | Não fixar máscaras padrão sem confirmação | Implementado avaliador genérico de máscaras versionadas |
+| PEND-001 | Distribuição numérica da cartela | Gerar matriz lógica tradicional 3x9 com 15 números, cinco por linha, um a três por coluna nas faixas 1–9, 10–19, …, 80–90; visão 3x5 compacta derivada das mesmas posições | Implementado por gerador substituível; homologação posterior |
+| PEND-002 | Geometria visual final da cartela | 3x9 é a matriz lógica tradicional; 3x5 é projeção compacta da mesma cartela, sem duplicar a cartela | Implementar componente responsivo com layout configurável |
+| PEND-003 | Padrões Linha, Quina, Loto e Bingo | Premiação tradicional em uma linha, duas linhas e cartela cheia; máscaras por linha da mesma cartela | Catálogo e avaliador tradicional implementados; persistência de apuração pendente |
 | PEND-004 | Quantidade mínima de marcas para reivindicação | Não inferir vitória a partir de quatro marcas ou realce visual | Servidor valida máscara completa configurada |
-| PEND-005 | Empates e múltiplos ganhadores | Aceitar todos os cartões válidos cuja máscara esteja completa no mesmo evento de corte | Implementar apuração determinística; política final configurável |
+| PEND-005 | Empates e múltiplos ganhadores | Aceitar todos os cartões válidos cuja etapa seja completada no mesmo evento de corte | Apuração simultânea por etapa, com persistência determinística pendente |
 | PEND-006 | Encerramento da rodada | Encerrar após regra/padrão configurado ou cancelamento autorizado; impedir novas bolas após conclusão | Máquina de estados de domínio implementada; persistência concorrente e auditoria pendentes |
 | PEND-007 | Reivindicação manual | Tratar solicitação do cliente apenas como pedido; revalidar no servidor | Implementar endpoint/command idempotente |
 | PEND-008 | Distribuição de cartelas por jogador | Uma cartela pertence a uma atribuição explícita de rodada e jogador | Implementar modelo; limites comerciais não fazem parte do MVP |
@@ -560,3 +560,21 @@ Adicionado:
 As marcações não são gravadas como estado autoritativo separado: são derivadas da trilha persistida de bolas, evitando divergência entre cartela e sorteio e impedindo que o cliente declare números marcados. A consulta é restrita pelo claim `sub`.
 
 A validação CI dessa camada está em execução a partir do commit `63570a0b...`; aguardar o resultado antes de declarar a marcação automática aprovada. Reivindicação de vitória, padrões configuráveis e validação de premiação continuam pendentes.
+
+
+## 20. Reconciliação obrigatória das apresentações e premiação tradicional
+
+A decisão funcional anterior foi recuperada: “both” significa oferecer as duas apresentações da mesma cartela, e não dois cartões diferentes:
+- **3x9:** matriz lógica tradicional do bingo de 90 bolas, com 15 números, cinco por linha, um a três números em cada coluna e faixas numéricas tradicionais;
+- **3x5:** apresentação compacta das mesmas 15 posições, agrupadas pelas três linhas. Não gera nem compra uma cartela adicional.
+
+A regra de premiação **traditional** define três etapas:
+1. uma linha completa;
+2. duas linhas completas;
+3. cartela cheia.
+
+O domínio recebeu Cartela90, PosicaoCartela90, geração CSPRNG com validação por faixa/linha/coluna, projeção compacta 3x5, catálogo de máscaras e avaliador das etapas tradicionais. A migration 006 foi ampliada com coordenadas de linha/coluna e validação diferida no PostgreSQL para exigir 15 posições, cinco por linha, uma a três por coluna, faixas numéricas e ordenação vertical.
+
+A API de distribuição passa a retornar a matriz 3x9 e a visão compacta 3x5. A persistência passa a gravar as coordenadas para reconstruir ambas as apresentações. A implementação ainda depende da confirmação do CI após a correção SQL; a falha detectada na validação de coluna ambígua foi registrada e corrigida no commit 228715af.
+
+Permanecem pendentes: interface visual 3x9/3x5, persistência de apurações por etapa, ganhadores simultâneos, política de encerramento e homologação funcional das regras tradicionais. **PRODUCTION: HOLD.**
