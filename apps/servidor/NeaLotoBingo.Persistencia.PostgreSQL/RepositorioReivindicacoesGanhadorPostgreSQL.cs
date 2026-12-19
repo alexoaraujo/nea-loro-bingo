@@ -14,6 +14,10 @@ public sealed record ReivindicacaoGanhador(
     string ChaveIdempotencia,
     DateTimeOffset CriadaEmUtc);
 
+public sealed record ReivindicacaoGanhadorAuditoria(
+    Guid Id, Guid CartelaId, string UsuarioSub, string EtapaCodigo, string Resultado,
+    string Motivo, short? SequenciaBola, DateTimeOffset CriadaEmUtc);
+
 public sealed class RepositorioReivindicacoesGanhadorPostgreSQL(NpgsqlDataSource fonteDados)
 {
     private static readonly HashSet<string> EtapasValidas =
@@ -135,6 +139,43 @@ public sealed class RepositorioReivindicacoesGanhadorPostgreSQL(NpgsqlDataSource
 
         await transacao.CommitAsync(cancelamento);
         return reivindicacao;
+    }
+
+
+    public async Task<IReadOnlyList<ReivindicacaoGanhadorAuditoria>> ListarAuditoriaAsync(
+        Guid rodadaId,
+        int limite = 200,
+        CancellationToken cancelamento = default)
+    {
+        if (rodadaId == Guid.Empty)
+            throw new ArgumentException("Identificador da rodada inválido.", nameof(rodadaId));
+        if (limite is < 1 or > 500)
+            throw new ArgumentOutOfRangeException(nameof(limite));
+
+        await using var conexao = await fonteDados.OpenConnectionAsync(cancelamento);
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT id, cartela_id, usuario_sub, etapa_codigo, resultado,
+                   motivo, sequencia_bola, criada_em_utc
+              FROM reivindicacoes_ganhador
+             WHERE rodada_id = @rodada
+             ORDER BY criada_em_utc DESC, id
+             LIMIT @limite
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada", rodadaId);
+        comando.Parameters.AddWithValue("limite", limite);
+
+        var registros = new List<ReivindicacaoGanhadorAuditoria>();
+        await using var leitor = await comando.ExecuteReaderAsync(cancelamento);
+        while (await leitor.ReadAsync(cancelamento))
+        {
+            registros.Add(new ReivindicacaoGanhadorAuditoria(
+                leitor.GetGuid(0), leitor.GetGuid(1), leitor.GetString(2),
+                leitor.GetString(3), leitor.GetString(4), leitor.GetString(5),
+                leitor.IsDBNull(6) ? null : leitor.GetInt16(6),
+                leitor.GetFieldValue<DateTimeOffset>(7)));
+        }
+        return registros;
     }
 
     private static async Task<string> ObterMotivoRejeicaoAsync(
