@@ -135,3 +135,14 @@ export interface ReivindicacaoGanhadorApi {
   sequenciaBola: number | null;
   criadaEmUtc: string;
 }
+
+export interface ReivindicacaoGanhadorAuditoriaApi {
+  id: string;
+  cartelaId: string;
+  usuarioSub: string;
+  etapaCodigo: string;
+  resultado: "CONFIRMADA" | "REJEITADA";
+  motivo: string;
+  sequenciaBola: number | null;
+  criadaEmUtc: string;
+}
