@@ -506,10 +506,10 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             Assert.True(criadaEtapa > criadaBola);
         }
 
-        Assert.NotNull(ultimaBola);
+        var eventoFinal = ultimaBola ?? throw new InvalidOperationException("A sequência não produziu a última bola esperada.");
         var replay = await _repositorio.PersistirProximaBolaAsync(
             rodadaId, 90, "apuracao-4", agora.AddMinutes(1), CancellationToken.None);
-        Assert.Equal(ultimaBola.EventoId, replay.EventoId);
+        Assert.Equal(eventoFinal.EventoId, replay.EventoId);
     }
 
     private async Task<Guid> CriarRodadaAsync(string estado)
