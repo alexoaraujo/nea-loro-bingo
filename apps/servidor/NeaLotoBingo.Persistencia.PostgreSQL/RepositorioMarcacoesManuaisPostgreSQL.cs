@@ -15,6 +15,10 @@ public sealed record SolicitacaoMarcacaoManual(
     string ChaveIdempotencia,
     DateTimeOffset CriadaEmUtc);
 
+public sealed record MarcacaoManualAuditoria(
+    Guid Id, Guid CartelaId, string UsuarioSub, short Numero, string Resultado,
+    string Motivo, Guid? BolaId, short? SequenciaBola, DateTimeOffset CriadaEmUtc);
+
 public sealed class RepositorioMarcacoesManuaisPostgreSQL(NpgsqlDataSource fonteDados)
 {
     public async Task<SolicitacaoMarcacaoManual> SolicitarAsync(
@@ -138,6 +142,44 @@ public sealed class RepositorioMarcacoesManuaisPostgreSQL(NpgsqlDataSource fonte
 
         await transacao.CommitAsync(cancelamento);
         return solicitacao;
+    }
+
+
+    public async Task<IReadOnlyList<MarcacaoManualAuditoria>> ListarAuditoriaAsync(
+        Guid rodadaId,
+        int limite = 200,
+        CancellationToken cancelamento = default)
+    {
+        if (rodadaId == Guid.Empty)
+            throw new ArgumentException("Identificador da rodada inválido.", nameof(rodadaId));
+        if (limite is < 1 or > 500)
+            throw new ArgumentOutOfRangeException(nameof(limite));
+
+        await using var conexao = await fonteDados.OpenConnectionAsync(cancelamento);
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT id, cartela_id, usuario_sub, numero, resultado, motivo,
+                   bola_id, sequencia_bola, criada_em_utc
+              FROM solicitacoes_marcacao_manual
+             WHERE rodada_id = @rodada
+             ORDER BY criada_em_utc DESC, id
+             LIMIT @limite
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada", rodadaId);
+        comando.Parameters.AddWithValue("limite", limite);
+
+        var registros = new List<MarcacaoManualAuditoria>();
+        await using var leitor = await comando.ExecuteReaderAsync(cancelamento);
+        while (await leitor.ReadAsync(cancelamento))
+        {
+            registros.Add(new MarcacaoManualAuditoria(
+                leitor.GetGuid(0), leitor.GetGuid(1), leitor.GetString(2),
+                leitor.GetInt16(3), leitor.GetString(4), leitor.GetString(5),
+                leitor.IsDBNull(6) ? null : leitor.GetGuid(6),
+                leitor.IsDBNull(7) ? null : leitor.GetInt16(7),
+                leitor.GetFieldValue<DateTimeOffset>(8)));
+        }
+        return registros;
     }
 
     private static async Task<SolicitacaoMarcacaoManual?> ObterPorChaveAsync(
