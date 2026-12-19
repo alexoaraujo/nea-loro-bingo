@@ -56,7 +56,7 @@ public static class RotasCartelas
         .RequireAuthorization("Operador")
         .WithName("DistribuirCartela")
         .WithTags("Cartelas")
-        .WithSummary("Gera e distribui cartela 3x5 para participante ativo antes da abertura da rodada.");
+        .WithSummary("Gera e distribui cartela tradicional 3x9, com visão compacta 3x5, para participante ativo antes da abertura.");
 
         rotas.MapGet("/api/v1/rodadas/{rodadaId:guid}/minhas-cartelas", async (
             Guid rodadaId,
