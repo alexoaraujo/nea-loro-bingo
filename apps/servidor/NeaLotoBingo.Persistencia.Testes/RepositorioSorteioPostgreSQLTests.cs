@@ -381,7 +381,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.NotNull(await _jogadores.ObterPerfilAsync(jogadorSub, CancellationToken.None));
         Assert.Null(await _jogadores.ObterPerfilAsync("oidc|outro-jogador", CancellationToken.None));
     }
-\n    private async Task<Guid> CriarRodadaAsync(string estado)
+
+    private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
         await using var conexao = await _fonteDados.OpenConnectionAsync();
