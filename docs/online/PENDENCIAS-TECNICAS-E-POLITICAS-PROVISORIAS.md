@@ -321,8 +321,21 @@ Limites deliberados:
 
 - Run **50536103289**: **FAILURE** na compilação da API porque a alteração do código foi publicada antes da dependência `Microsoft.AspNetCore.Authentication.JwtBearer`; a falha de ordenação entre commits foi identificada nos logs.
 - Run **50536106822**: **SUCCESS** após a dependência ser incluída; compilação da API, compilação dos testes PostgreSQL, testes de integração PostgreSQL e testes de domínio concluídos com sucesso.
-- Run **50536188434**: execução acionada pela inclusão do Hub SignalR; estava em andamento na última consulta e precisa ser inspecionada antes de marcar o transporte como compilado.
+- Run **50536188434**: **FAILURE** porque o commit do `Program.cs` foi testado antes de o arquivo `HubBingo.cs` estar presente no commit verificado; erro `CS0234` de namespace ausente, causado pela ordem dos commits. O arquivo já foi incluído na branch e uma execução posterior validou o conjunto completo.
 
 A aprovação da run 50536106822 cobre a camada OIDC/RBAC sem o Hub adicionado depois. Não usar essa aprovação para declarar SignalR validado.
 
 **Estado:** OIDC/RBAC implementado em nível inicial; Hub SignalR adicionado e aguardando CI; homologação real pendente. **PRODUCTION: HOLD.**
+
+
+### CI do Hub SignalR
+
+- Run **50536261870** (run number 45), commit **92d8fbb0c722e1d323e560aae7d8fcabaea71c6f**: **SUCCESS**.
+- Compilação da persistência PostgreSQL: sucesso, 0 avisos e 0 erros.
+- Compilação da API com OIDC/RBAC e Hub SignalR: sucesso, 0 avisos e 0 erros.
+- Compilação dos testes de integração: sucesso.
+- Testes PostgreSQL: **8 aprovados, 0 reprovados, 0 ignorados**.
+- Testes de domínio: **19 aprovados, 0 reprovados, 0 ignorados**.
+- Total desta execução: **27 aprovados, 0 reprovados, 0 ignorados**.
+
+A execução **50536316190** (run number 46), acionada pelo commit de sincronização subsequente, ainda estava em andamento na última consulta. A run 45 já valida a compilação do Hub e as suítes existentes, mas não inclui testes específicos de autenticação HTTP ou handshake SignalR.
