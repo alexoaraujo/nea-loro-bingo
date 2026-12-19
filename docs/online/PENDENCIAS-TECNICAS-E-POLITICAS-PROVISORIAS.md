@@ -1185,3 +1185,10 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 - Criado teste de integração `MarcacaoManualRejeitaReferenciaDeBolaDeOutraRodada`, que deve receber SQLSTATE 23503 ao tentar gravar uma bola de rodada diferente.
 - Atualizado índice pt-BR e plano de homologação Neon para incluir a migration 012.
 - **Pendente:** execução e aprovação do CI da migration e do teste. Não aplicar no Neon até o CI e a revisão de privilégios serem concluídos.
+
+
+### 16.1 Causa raiz da primeira falha da migration 012
+- Runs **246** e **247** falharam com PostgreSQL SQLSTATE **42710**: a constraint `fk_marcacao_manual_bola_rodada` já existia quando o runner reaplicou a migration.
+- Causa: a migration removia a FK antiga, mas não removia a nova FK composta antes de recriá-la.
+- Correção aplicada: migration 012 agora remove as duas constraints possíveis antes de criar a FK composta.
+- Run **248**, ID **50555526123**, commit `399f3004067a7ad3eaa0e5097f8e34726adb26d3`: **QUEUED**. A migration continua bloqueada para Neon até o resultado verde.
