@@ -1,8 +1,9 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { AuthProvider, useAuth } from "react-oidc-context";
 import { obterCartelas, obterPerfil, obterPremiacoes, salvarPerfil } from "./api/cliente";
 import { useEventosRodada } from "./hooks/useEventosRodada";
 import type { CartelaApi, EtapaPremiacao, PerfilJogador } from "./modelos";
+import { obterChavePosicao, obterLinhasCompactas } from "./utilitarios/cartela";
 
 const autoridade = import.meta.env.VITE_OIDC_AUTHORITY;
 const clienteOidc = import.meta.env.VITE_OIDC_CLIENT_ID;
@@ -362,7 +363,7 @@ function CartelaVisual({ cartela, layout }: { cartela: CartelaApi; layout: "3x9"
           {matriz.flatMap((linha, indiceLinha) =>
             linha.map((numero, indiceColuna) => (
               <div
-                key={`${indiceLinha}-${indiceColuna}`}
+                key={obterChavePosicao(indiceLinha, indiceColuna)}
                 className={numero === null ? "celula vazia" : marcados.has(numero) ? "celula marcada" : "celula"}
               >
                 {numero ?? ""}
@@ -372,8 +373,8 @@ function CartelaVisual({ cartela, layout }: { cartela: CartelaApi; layout: "3x9"
         </div>
       ) : (
         <div className="matriz-3x5" role="group" aria-label="Cartela compacta 3 por 5">
-          {Array.from({ length: 3 }, (_, linha) =>
-            numeros.slice(linha * 5, linha * 5 + 5).map((numero) => (
+          {obterLinhasCompactas(numeros).map((linhaNumeros, linha) =>
+            linhaNumeros.map((numero) => (
               <div key={numero} className={marcados.has(numero) ? "celula marcada" : "celula"}>{numero}</div>
             ))
           )}
