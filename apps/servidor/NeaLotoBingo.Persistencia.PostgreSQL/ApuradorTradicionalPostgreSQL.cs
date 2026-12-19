@@ -266,8 +266,7 @@ internal static class ApuradorTradicionalPostgreSQL
             numero_bola = numeroBola,
             ganhadores = vencedores.Select(x => new
             {
-                cartela_id = x.CartelaId,
-                usuario_sub = x.UsuarioSub
+                cartela_id = x.CartelaId
             })
         });
 
@@ -281,7 +280,7 @@ internal static class ApuradorTradicionalPostgreSQL
         comandoOutbox.Parameters.AddWithValue("id", Guid.NewGuid());
         comandoOutbox.Parameters.AddWithValue("rodada_id", rodadaId);
         comandoOutbox.Parameters.AddWithValue("conteudo", NpgsqlDbType.Jsonb, conteudo);
-        comandoOutbox.Parameters.AddWithValue("criada", ocorridoEmUtc);
+        comandoOutbox.Parameters.AddWithValue("criada", ocorridoEmUtc.AddTicks(10 * (int)ConverterEtapa(etapaCodigo)));
         await comandoOutbox.ExecuteNonQueryAsync(cancelamento);
     }
 
