@@ -1,5 +1,6 @@
 using NeaLotoBingo.Dominio.Apuracao;
 using NeaLotoBingo.Dominio.Cartelas;
+using NeaLotoBingo.Dominio.Apuracao;
 using NeaLotoBingo.Dominio.Sorteio;
 
 namespace NeaLotoBingo.Dominio.Testes;
@@ -64,6 +65,33 @@ public sealed class RegrasBasicasTests
                 .Select(numero => numero!.Value);
             Assert.Equal(numerosMatriz, cartela.Compacta3x5.ObterGrupo(linha));
         }
+    }
+
+
+    [Fact]
+    public void PremiacoesTradicionaisReconhecemUmaLinhaDuasLinhasECartelaCheia()
+    {
+        var cartela = GeradorCartela15.Gerar();
+        var umaLinha = AvaliadorPremiacaoTradicional.Avaliar(
+            cartela, cartela.ObterGrupo(0));
+        Assert.Contains(EtapaPremiacaoTradicional.UmaLinha, umaLinha);
+        Assert.DoesNotContain(EtapaPremiacaoTradicional.DuasLinhas, umaLinha);
+
+        var duasLinhas = AvaliadorPremiacaoTradicional.Avaliar(
+            cartela, cartela.ObterGrupo(0).Concat(cartela.ObterGrupo(1)));
+        Assert.Contains(EtapaPremiacaoTradicional.DuasLinhas, duasLinhas);
+
+        var cartelaCheia = AvaliadorPremiacaoTradicional.Avaliar(
+            cartela, cartela.Numeros);
+        Assert.Contains(EtapaPremiacaoTradicional.CartelaCheia, cartelaCheia);
+    }
+
+    [Fact]
+    public void CatalogoTradicionalPossuiTresAlternativasDeLinhaEDuasLinhas()
+    {
+        Assert.Equal(3, CatalogoPadroesTradicionais.Obter(EtapaPremiacaoTradicional.UmaLinha).Count);
+        Assert.Equal(3, CatalogoPadroesTradicionais.Obter(EtapaPremiacaoTradicional.DuasLinhas).Count);
+        Assert.Single(CatalogoPadroesTradicionais.Obter(EtapaPremiacaoTradicional.CartelaCheia));
     }
 
     [Fact]
