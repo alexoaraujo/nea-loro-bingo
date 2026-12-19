@@ -29,6 +29,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     private RepositorioSalasPostgreSQL _salas = null!;
     private RepositorioMarcacoesManuaisPostgreSQL _marcacoesManuais = null!;
     private RepositorioPainelPublicoPostgreSQL _painelPublico = null!;
+    private RepositorioReivindicacoesGanhadorPostgreSQL _reivindicacoes = null!;
 
     public async Task InitializeAsync()
     {
@@ -44,6 +45,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _salas = new RepositorioSalasPostgreSQL(_fonteDados);
         _marcacoesManuais = new RepositorioMarcacoesManuaisPostgreSQL(_fonteDados);
         _painelPublico = new RepositorioPainelPublicoPostgreSQL(_fonteDados, _apuracao);
+        _reivindicacoes = new RepositorioReivindicacoesGanhadorPostgreSQL(_fonteDados);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
@@ -985,6 +987,62 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var resultados = await Task.WhenAll(tarefas);
         Assert.Equal(5, resultados.Count(resultado => resultado));
         Assert.Equal(5, resultados.Count(resultado => !resultado));
+    }
+
+
+    [Fact]
+    public async Task ReivindicacaoManualConfirmaSomenteGanhadorJaValidadoPeloMotor()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
+        const string jogadorSub = "oidc|jogador-reivindicacao";
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorSub, "oidc|operador", agora, CancellationToken.None);
+        var cartela = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, jogadorSub, 1,
+            GeradorCartela15.GerarCartela90(), agora);
+        await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador", false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador", false, agora.AddSeconds(2), CancellationToken.None);
+
+        var primeiraLinha = cartela.Cartela.Matriz3x9[0]
+            .Where(numero => numero.HasValue)
+            .Select(numero => numero!.Value)
+            .ToArray();
+        for (var indice = 0; indice < primeiraLinha.Length; indice++)
+        {
+            await _repositorio.PersistirProximaBolaAsync(
+                rodadaId, primeiraLinha[indice], $"reivindicacao-bola-{indice}",
+                agora.AddSeconds(indice + 3), CancellationToken.None);
+        }
+
+        var confirmada = await _reivindicacoes.SolicitarAsync(
+            rodadaId, cartela.Id, jogadorSub, "UMA_LINHA",
+            "reivindicacao-chave-1", agora.AddSeconds(10), CancellationToken.None);
+        Assert.Equal("CONFIRMADA", confirmada.Resultado);
+        Assert.Equal("GANHADOR_VALIDADO_AUTOMATICAMENTE", confirmada.Motivo);
+        Assert.Equal(5, confirmada.SequenciaBola);
+
+        var repetida = await _reivindicacoes.SolicitarAsync(
+            rodadaId, cartela.Id, jogadorSub, "DUAS_LINHAS",
+            "reivindicacao-chave-1", agora.AddSeconds(11), CancellationToken.None);
+        Assert.Equal(confirmada.Id, repetida.Id);
+        Assert.Equal("UMA_LINHA", repetida.EtapaCodigo);
+
+        var rejeitada = await _reivindicacoes.SolicitarAsync(
+            rodadaId, cartela.Id, jogadorSub, "DUAS_LINHAS",
+            "reivindicacao-chave-2", agora.AddSeconds(12), CancellationToken.None);
+        Assert.Equal("REJEITADA", rejeitada.Resultado);
+        Assert.Equal("ETAPA_AINDA_ABERTA", rejeitada.Motivo);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _reivindicacoes.SolicitarAsync(
+                rodadaId, cartela.Id, "oidc|outro-jogador", "UMA_LINHA",
+                "reivindicacao-intruso", agora.AddSeconds(13), CancellationToken.None));
     }
 
     private async Task<Guid> CriarRodadaAsync(string estado)
