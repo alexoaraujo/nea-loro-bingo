@@ -884,3 +884,13 @@ A consulta de auditoria está protegida pela política Auditor; o relatório nã
 - Build TypeScript/Vite: sucesso, **66 módulos transformados**.
 
 O cliente agora carrega a identidade antes de exibir módulos: Administrador/Operador acessam o painel operacional; Administrador/Auditor acessam auditoria; Jogador/Operador/Administrador acessam o painel de jogador. O catálogo de jogador filtra somente salas públicas ativas. O hook SignalR e as chamadas de cartelas não são iniciados para um perfil somente Auditor.
+
+
+### Concorrência de capacidade por sala — run 200
+
+- Run **50542375878** (run 200), commit `7230ddb388d39d76a3d85ff90a5774b89ad29fb7`: **SUCCESS**.
+- Integração PostgreSQL: **30/30 aprovados**.
+- Domínio: **25/25 aprovados**.
+- Total: **55/55 aprovados**.
+
+O teste dispara dez associações concorrentes em dez rodadas diferentes da mesma sala com capacidade cinco. Exatamente cinco associações são aceitas e cinco rejeitadas, comprovando o bloqueio da sala e a contagem global entre rodadas não terminais.
