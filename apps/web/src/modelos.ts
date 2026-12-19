@@ -66,3 +66,34 @@ export interface RespostaEventos {
   ultimaSequencia: number;
   eventos: EventoRodada[];
 }
+
+export interface IdentidadeApi {
+  identificador: string;
+  nome?: string;
+  papeis: string[];
+}
+
+export interface SalaApi {
+  id: string;
+  codigo: string;
+  nome: string;
+  descricao: string | null;
+  tipoAcesso: "PUBLICA" | "PRIVADA";
+  estado: "ATIVA" | "INATIVA";
+  capacidadeJogadores: number;
+  criadaEmUtc: string;
+}
+
+export interface RodadaSalaApi {
+  id: string;
+  estado: string;
+  criadaEmUtc: string;
+}
+
+export interface BolaSorteadaApi {
+  eventoId: string;
+  rodadaId: string;
+  sequencia: number;
+  numero: number;
+  ocorridoEmUtc: string;
+}
