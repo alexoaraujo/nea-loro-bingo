@@ -142,6 +142,22 @@ function PainelJogador() {
   }, [token, rodadaId]);
 
   useEffect(() => {
+    if (!token || !rodadaId || eventos.length === 0) return;
+    let ativo = true;
+    void Promise.all([
+      obterCartelas(token, rodadaId),
+      obterPremiacoes(token, rodadaId)
+    ]).then(([resultadoCartelas, resultadoEtapas]) => {
+      if (!ativo) return;
+      setCartelas(resultadoCartelas);
+      setEtapas(resultadoEtapas);
+    }).catch((falha: unknown) => {
+      if (ativo) setErro(falha instanceof Error ? falha.message : "Falha ao atualizar marcações e premiações.");
+    });
+    return () => { ativo = false; };
+  }, [token, rodadaId, eventos.length, eventos.at(-1)?.eventoId]);
+
+  useEffect(() => {
     if (!token || !rodadaId) return;
     const intervalo = window.setInterval(() => {
       void obterPremiacoes(token, rodadaId)
