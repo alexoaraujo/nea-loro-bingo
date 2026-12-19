@@ -1192,3 +1192,11 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 - Causa: a migration removia a FK antiga, mas não removia a nova FK composta antes de recriá-la.
 - Correção aplicada: migration 012 agora remove as duas constraints possíveis antes de criar a FK composta.
 - Run **248**, ID **50555526123**, commit `399f3004067a7ad3eaa0e5097f8e34726adb26d3`: **QUEUED**. A migration continua bloqueada para Neon até o resultado verde.
+
+
+### 16.2 Resultado final da migration 012
+- Run **248** — ID **50555526123** — commit `399f3004067a7ad3eaa0e5097f8e34726adb26d3`: **SUCCESS**.
+- PostgreSQL **35/35**, domínio **36/36**, API HTTP **7/7** — total **78/78**.
+- O teste cruzado confirmou rejeição da bola de outra rodada pela FK composta (SQLSTATE 23503).
+- A migration passou por reaplicação no runner sem colisão após remover também a constraint composta anterior.
+- A aprovação vale para PostgreSQL 18 efêmero do CI. **Aplicação no Neon permanece PENDENTE**, aguardando criação dos papéis separados, grants, backup/restore e homologação.
