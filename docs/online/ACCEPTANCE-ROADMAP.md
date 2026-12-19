@@ -113,3 +113,27 @@ Production permanece HOLD até:
 - [x] Catálogo inicial de códigos e componentes/layouts documentado.
 - [ ] Fase 03: migrations e papéis separados no novo banco, após revisão e regras funcionais suficientes.
 - [ ] Branch protection no Neon; indisponível no plano atual.
+
+
+## Atualização de evolução — 2026-12-19 (Discovery de cartela e apuração)
+
+**Concluído nesta sequência:**
+- [x] Inspecionada a reconstrução estática do gerador legado 1..90 e Fisher–Yates VB6.
+- [x] Confirmado que a rotina usa `Randomize/Rnd` sem seed explícita; classificada como inadequada para o novo motor CSPRNG.
+- [x] Confirmado que o consumidor usa binder ADO `sp_SORTEIO`; corpo T-SQL ausente.
+- [x] Reconciliados TypeLib e dump de `ctrlCartela15.ocx`: 15 posições em três grupos de cinco.
+- [x] Separados realce visual do ActiveX e regra de vitória.
+- [x] Identificados rótulos Linha/Bingo para códigos 10/11 na página ASP específica, sem presumir máscaras.
+- [x] Publicado `LEGACY-CARD-DRAW-WINNING-RULES-EVIDENCE.md`.
+
+**Ainda pendente para aceitar Fase 01:**
+- [ ] Distribuição dos números por posição/grupo e invariantes do gerador de cartelas.
+- [ ] Geometria final e ordem de leitura da cartela.
+- [ ] Máscaras e padrões vencedores Linha/Bingo (ou novos padrões do produto), com casos de teste.
+- [ ] Coexistência/progressão/precedência dos padrões.
+- [ ] Empates, reivindicações simultâneas e janela de validação.
+- [ ] Encerramento quando as 90 bolas terminarem sem vencedor.
+- [ ] Aprovação de stack, OIDC, hospedagem persistente, SLO, RTO/RPO e retenção.
+- [ ] Revisão final do threat model e matriz de rastreabilidade.
+
+Nenhum teste do novo sistema foi executado nesta sequência, pois ainda não há engine, API ou frontend implementados. Banco novo permanece vazio e sem migrations. Production permanece HOLD.
