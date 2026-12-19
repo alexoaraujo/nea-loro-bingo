@@ -525,6 +525,82 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal(eventoFinal.EventoId, replay.EventoId);
     }
 
+
+    [Fact]
+    public async Task ApuracaoTradicionalConcluiUmaLinhaDuasLinhasECartelaCheiaEmSequencia()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
+        const string jogadorSub = "oidc|jogador-etapas";
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorSub, "oidc|operador", agora, CancellationToken.None);
+
+        var matriz = GeradorCartela15.GerarCartela90();
+        var cartela = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, jogadorSub, 1, matriz, agora);
+        await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
+
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador", false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador", false, agora.AddSeconds(2), CancellationToken.None);
+
+        var sequencia = 0;
+        for (var linha = 0; linha < 3; linha++)
+        {
+            foreach (var numero in matriz.Compacta3x5.ObterGrupo(linha))
+            {
+                await _repositorio.PersistirProximaBolaAsync(
+                    rodadaId, numero, $"etapas-{sequencia}",
+                    agora.AddSeconds(3 + sequencia), CancellationToken.None);
+                sequencia++;
+            }
+        }
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT etapa_codigo, estado, sequencia_bola
+              FROM etapas_premiacao_rodada
+             WHERE rodada_id = @rodada_id
+             ORDER BY ordem
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada_id", rodadaId);
+
+        var resultados = new List<(string Codigo, string Estado, short Sequencia)>();
+        await using (var leitor = await comando.ExecuteReaderAsync())
+        {
+            while (await leitor.ReadAsync())
+                resultados.Add((leitor.GetString(0), leitor.GetString(1), leitor.GetInt16(2)));
+        }
+
+        Assert.Equal(3, resultados.Count);
+        Assert.Equal(("UMA_LINHA", "ENCERRADA", (short)5), resultados[0]);
+        Assert.Equal(("DUAS_LINHAS", "ENCERRADA", (short)10), resultados[1]);
+        Assert.Equal(("CARTELA_CHEIA", "ENCERRADA", (short)15), resultados[2]);
+
+        await using var comandoContagem = new NpgsqlCommand(
+            """
+            SELECT etapa_codigo, COUNT(*)
+              FROM ganhadores
+             WHERE rodada_id = @rodada_id
+             GROUP BY etapa_codigo
+            """, conexao);
+        comandoContagem.Parameters.AddWithValue("rodada_id", rodadaId);
+        var contagens = new Dictionary<string, int>();
+        await using (var leitor = await comandoContagem.ExecuteReaderAsync())
+        {
+            while (await leitor.ReadAsync())
+                contagens[leitor.GetString(0)] = leitor.GetInt32(1);
+        }
+
+        Assert.Equal(1, contagens["UMA_LINHA"]);
+        Assert.Equal(1, contagens["DUAS_LINHAS"]);
+        Assert.Equal(1, contagens["CARTELA_CHEIA"]);
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
