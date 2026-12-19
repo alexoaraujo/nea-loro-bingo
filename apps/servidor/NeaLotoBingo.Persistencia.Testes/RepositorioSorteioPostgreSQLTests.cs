@@ -601,6 +601,69 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal(1, contagens["CARTELA_CHEIA"]);
     }
 
+
+    [Fact]
+    public async Task ParticipanteRevogadoNaoConsultaCartelaNemRecebePremiacao()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
+        const string jogadorAtivo = "oidc|jogador-ativo-premio";
+        const string jogadorRevogado = "oidc|jogador-revogado-premio";
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorAtivo, "oidc|operador", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, jogadorRevogado, "oidc|operador", agora, CancellationToken.None);
+
+        var matriz = GeradorCartela15.GerarCartela90();
+        await _cartelas.DistribuirAsync(
+            CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, jogadorAtivo, 1, matriz, agora),
+            CancellationToken.None);
+        await _cartelas.DistribuirAsync(
+            CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, jogadorRevogado, 1, matriz, agora),
+            CancellationToken.None);
+        await _participacoes.RevogarAsync(
+            rodadaId, jogadorRevogado, "oidc|operador", agora.AddSeconds(1), CancellationToken.None);
+
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador", false, agora.AddSeconds(2), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador", false, agora.AddSeconds(3), CancellationToken.None);
+
+        var sequencia = 0;
+        foreach (var numero in matriz.Compacta3x5.ObterGrupo(0))
+        {
+            await _repositorio.PersistirProximaBolaAsync(
+                rodadaId, numero, $"revogacao-{sequencia}",
+                agora.AddSeconds(4 + sequencia), CancellationToken.None);
+            sequencia++;
+        }
+
+        var visaoAtivo = await _cartelas.ListarDoUsuarioComMarcacoesAsync(
+            rodadaId, jogadorAtivo, CancellationToken.None);
+        var visaoRevogado = await _cartelas.ListarDoUsuarioComMarcacoesAsync(
+            rodadaId, jogadorRevogado, CancellationToken.None);
+        Assert.Single(visaoAtivo);
+        Assert.Empty(visaoRevogado);
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT usuario_sub
+              FROM ganhadores
+             WHERE rodada_id = @rodada_id
+               AND etapa_codigo = 'UMA_LINHA'
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada_id", rodadaId);
+        var ganhadores = new List<string>();
+        await using var leitor = await comando.ExecuteReaderAsync();
+        while (await leitor.ReadAsync())
+            ganhadores.Add(leitor.GetString(0));
+
+        Assert.Equal(new[] { jogadorAtivo }, ganhadores);
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
