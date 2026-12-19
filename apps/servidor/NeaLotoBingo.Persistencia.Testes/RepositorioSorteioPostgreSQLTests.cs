@@ -967,7 +967,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 sala.Id, "oidc|operador", agora.AddMilliseconds(indice + 1), CancellationToken.None));
         }
 
-        var tarefas = rodadas.Select(async (rodadaId, indice) =>
+        var tarefas = rodadas.Select(async rodadaId =>
         {
             try
             {
