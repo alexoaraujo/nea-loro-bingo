@@ -1158,3 +1158,21 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 - PostgreSQL **34/34**, domínio **36/36**, API HTTP **7/7** — total **77/77**.
 - O novo teste confirma que participante revogado não pode reivindicar prêmio e não gera registro de auditoria.
 - PostgreSQL 18 foi efêmero no CI. Nenhum banco Neon ou legado foi alterado.
+
+
+## 15. Continuação — segurança, OIDC e privilégios Neon
+
+- Criado `AUDITORIA-SEGURANCA-OIDC-E-PRIVILEGIOS-NEON.md`.
+- Revisadas as políticas atuais: Administrador, Operador, Jogador e Auditor.
+- Confirmado que o endpoint de reivindicação deriva o jogador do claim `sub`, verifica propriedade/participação ativa e só confirma ganhador previamente persistido.
+- Confirmado que a consulta de auditoria exige política Auditor e as rotas de sorteio/transição exigem Operador.
+- O projeto Neon dedicado permanece vazio; apenas `nea_loto_owner` existe. `nea_loto_migrator`, `nea_loto_runtime` e `nea_loto_audit_reader` ainda não foram criados.
+- Nenhuma migration foi aplicada ao Neon; CI usa PostgreSQL 18 efêmero.
+- Corrigido o plano de homologação para incluir a migration 011 de auditoria de salas.
+
+### Bloqueios críticos
+1. Criar papéis separados e grants mínimas no Neon dedicado.
+2. Testar runtime sem DDL e leitor de auditoria sem escrita.
+3. Homologar tenant OIDC real e claims de papéis.
+4. Testar 401/403, Hub, revogação e recuperação.
+5. Definir MFA de administradores, retenção, backup independente e restauração.
