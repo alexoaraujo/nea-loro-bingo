@@ -123,8 +123,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             "Início autorizado.", "operador-teste", false, agora.AddSeconds(2), CancellationToken.None);
 
         Assert.Equal(NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Rascunho, pronta.EstadoAnterior);
-        Assert.Equal(NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta, pronta.EstadoNovo);
-        Assert.Equal(NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta, aberta.EstadoNovo);
+        Assert.Equal(NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta, pronta.EstadoAtual);
+        Assert.Equal(NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta, aberta.EstadoAtual);
         Assert.Equal(3, await ContarEventosRodadaAsync(rodadaId));
         Assert.Equal("ABERTA", await ObterEstadoAsync(rodadaId));
     }
