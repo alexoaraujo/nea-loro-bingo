@@ -291,3 +291,6 @@ select { min-width: 0; border: 1px solid var(--borda); border-radius: 9px; paddi
 
 .reivindicacao-cartela { display: flex; gap: 8px; margin-top: 12px; }
 .reivindicacao-cartela select { flex: 1; }
+
+.secao-auditoria-reivindicacoes { margin-top: 22px; }
+.secao-auditoria-reivindicacoes h3 { color: var(--azul); margin-bottom: 10px; }
