@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.IdentityModel.Tokens;
 using NeaLotoBingo.Api;
+using NeaLotoBingo.Api.TempoReal;
 using Npgsql;
 
 var construtor = WebApplication.CreateBuilder(args);
@@ -40,6 +42,20 @@ construtor.Services
             RoleClaimType = tipoReivindicacaoPapel,
             ClockSkew = TimeSpan.FromSeconds(60)
         };
+        opcoes.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = contexto =>
+            {
+                var token = contexto.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(token) &&
+                    contexto.HttpContext.Request.Path.StartsWithSegments("/hubs/bingo"))
+                {
+                    contexto.Token = token;
+                }
+
+                return Task.CompletedTask;
+            }
+        };
     });
 
 construtor.Services.AddAuthorization(opcoes =>
@@ -57,6 +73,8 @@ construtor.Services.AddAuthorization(opcoes =>
     opcoes.AddPolicy("Auditor", politica =>
         politica.RequireAuthenticatedUser().RequireRole("administrador", "auditor"));
 });
+
+construtor.Services.AddSignalR();
 
 var aplicacao = construtor.Build();
 
@@ -130,6 +148,9 @@ aplicacao.MapGet("/api/v1/identidade", (ClaimsPrincipal usuario) =>
     .WithName("ConsultarIdentidade")
     .WithTags("Identidade")
     .WithSummary("Retorna a identidade autenticada e os papéis emitidos pelo provedor OIDC.");
+
+aplicacao.MapHub<HubBingo>("/hubs/bingo")
+    .RequireAuthorization();
 
 aplicacao.Run();
 
