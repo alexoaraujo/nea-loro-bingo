@@ -28,6 +28,30 @@ public sealed class RepositorioParticipacaoRodadaPostgreSQL(NpgsqlDataSource fon
         return (bool)(await comando.ExecuteScalarAsync(cancellationToken) ?? false);
     }
 
+    public async Task<IReadOnlyList<string>> ObterUsuariosAtivosAsync(
+        Guid rodadaId, CancellationToken cancellationToken)
+    {
+        if (rodadaId == Guid.Empty)
+            return Array.Empty<string>();
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var comando = new NpgsqlCommand("""
+            SELECT usuario_sub
+            FROM participantes_rodada
+            WHERE rodada_id = @rodada
+              AND revogado_em_utc IS NULL
+            ORDER BY usuario_sub
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada", rodadaId);
+
+        var usuarios = new List<string>();
+        await using var leitor = await comando.ExecuteReaderAsync(cancellationToken);
+        while (await leitor.ReadAsync(cancellationToken))
+            usuarios.Add(leitor.GetString(0));
+
+        return usuarios;
+    }
+
     public async Task AssociarAsync(
         Guid rodadaId, string usuarioSub, string associadoPor,
         DateTimeOffset agoraUtc, CancellationToken cancellationToken)
