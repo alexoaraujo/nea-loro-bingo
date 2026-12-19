@@ -61,12 +61,15 @@ public static class RotasCartelas
         rotas.MapGet("/api/v1/rodadas/{rodadaId:guid}/minhas-cartelas", async (
             Guid rodadaId,
             ClaimsPrincipal usuario,
+            RepositorioParticipacaoRodadaPostgreSQL participacoes,
             RepositorioCartelasPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             var sub = usuario.FindFirst("sub")?.Value;
             if (string.IsNullOrWhiteSpace(sub))
                 return Results.Unauthorized();
+            if (!await participacoes.UsuarioParticipaAsync(rodadaId, sub, cancelamento))
+                return Results.Forbid();
 
             var cartelas = await repositorio.ListarDoUsuarioComMarcacoesAsync(rodadaId, sub, cancelamento);
             return Results.Ok(new { rodadaId, quantidade = cartelas.Count, cartelas });
