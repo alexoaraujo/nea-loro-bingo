@@ -899,6 +899,12 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             "marcacao-chave-3", agora.AddSeconds(8), CancellationToken.None);
         Assert.Equal("REJEITADA", rejeitadaFora.Resultado);
         Assert.Equal("NUMERO_FORA_CARTELA", rejeitadaFora.Motivo);
+
+        var auditoria = await _marcacoesManuais.ListarAuditoriaAsync(
+            rodadaId, 100, CancellationToken.None);
+        Assert.Equal(3, auditoria.Count);
+        Assert.Contains(auditoria, registro => registro.Resultado == "ACEITA");
+        Assert.Equal(2, auditoria.Count(registro => registro.Resultado == "REJEITADA"));
     }
 
 
