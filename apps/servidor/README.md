@@ -23,11 +23,17 @@ A API valida tokens JWT por OIDC com validação de emissor, audiência, assinat
 - `GET /api/v1/identidade`: retorna identidade autenticada e papéis do token.
 - `/hubs/bingo`: Hub SignalR autenticado; o identificador SignalR deriva do claim OIDC `sub`.
 - `POST /api/v1/rodadas/{rodadaId}/participantes`: administrador/operador associa um jogador à rodada.
-- `POST /api/v1/rodadas/{rodadaId}/participantes/revogacoes`: administrador/operador revoga a participação.\n- `POST /api/v1/rodadas/{rodadaId}/cartelas`: operador distribui cartela gerada no servidor para participante ativo, antes da abertura.\n- `GET /api/v1/rodadas/{rodadaId}/minhas-cartelas`: jogador consulta somente suas próprias cartelas.
-- `PUT /api/v1/jogadores/meu-perfil`: cria/atualiza o nome público do jogador autenticado.\n- `GET /api/v1/jogadores/meu-perfil`: consulta o próprio perfil pelo claim `sub`.
+- `POST /api/v1/rodadas/{rodadaId}/participantes/revogacoes`: administrador/operador revoga a participação.
+- `POST /api/v1/rodadas/{rodadaId}/cartelas`: operador distribui cartela gerada no servidor para participante ativo, antes da abertura.
+- `GET /api/v1/rodadas/{rodadaId}/minhas-cartelas`: jogador consulta somente suas próprias cartelas.
+- `PUT /api/v1/jogadores/meu-perfil`: cria/atualiza o nome público do jogador autenticado.
+- `GET /api/v1/jogadores/meu-perfil`: consulta o próprio perfil pelo claim `sub`.
 - `GET /api/v1/rodadas/{rodadaId}/premiacoes`: jogador participante consulta etapas tradicionais e ganhadores simultâneos.
-- `POST /api/v1/salas`, `GET /api/v1/salas`, `GET /api/v1/salas/{salaId}/rodadas`: criação e listagem de salas/rodadas por visibilidade.\n- `POST /api/v1/salas/{salaId}/rodadas`: operador cria rodada em sala ativa.
-- `PUT /api/v1/salas/{salaId}/estado`: operador ativa/inativa sala; inativação exige ausência de rodadas não terminais.\n- `POST /api/v1/rodadas/{rodadaId}/transicoes`: operador executa transição validada.\n- `POST /api/v1/rodadas/{rodadaId}/sorteio/proxima`: operador solicita próxima bola, persistida e apurada antes da resposta.
+- `POST /api/v1/salas`, `GET /api/v1/salas`, `GET /api/v1/salas/{salaId}/rodadas`: criação e listagem de salas/rodadas por visibilidade.
+- `POST /api/v1/salas/{salaId}/rodadas`: operador cria rodada em sala ativa.
+- `PUT /api/v1/salas/{salaId}/estado`: operador ativa/inativa sala; inativação exige ausência de rodadas não terminais.
+- `POST /api/v1/rodadas/{rodadaId}/transicoes`: operador executa transição validada.
+- `POST /api/v1/rodadas/{rodadaId}/sorteio/proxima`: operador solicita próxima bola, persistida e apurada antes da resposta.
 - `GET /api/v1/rodadas/{rodadaId}/eventos?aposSequencia=0&limite=100`: recupera a trilha persistida após a sequência informada; respeita participação e papéis privilegiados.
 
 A trilha `eventos_rodada` registra em sequência única transições e bolas sorteadas. O endpoint de recuperação permite buscar eventos perdidos por cursor após reconexão. O publicador da Outbox consulta participantes ativos no PostgreSQL e entrega eventos com `Clients.Users`, sem grupo público de rodada. A capacidade da sala é aplicada transacionalmente ao associar jogadores. A apuração tradicional (uma linha, duas linhas e cartela cheia) ocorre na mesma transação da bola. Todos os cartões vencedores no mesmo corte são persistidos e publicados pela Outbox antes da confirmação de entrega. A revogação impede novas entregas consultadas após sua gravação; uma mensagem já em trânsito pode completar. Quando não há participantes, a mensagem permanece pendente e é tentada novamente. As marcações das cartelas são calculadas no servidor por junção entre as posições da cartela e as bolas persistidas da mesma rodada; não são aceitas marcações enviadas pelo navegador. A entrega é pelo menos uma vez; clientes devem deduplicar pelo identificador do evento e reconciliar sequências. O tenant OIDC real e os testes com tokens reais ainda permanecem pendentes. Consulte [Identidade, autorização e comunicação em tempo real](../../docs/online/IDENTIDADE-E-AUTORIZACAO-OIDC.md).
@@ -38,7 +44,8 @@ A trilha `eventos_rodada` registra em sequência única transições e bolas sor
 - `002_outbox_transacional.sql`: mensagens transacionais.
 - `003_reserva_outbox.sql`: reserva temporária de mensagens por publicador.
 - `004_auditoria_rodada.sql`: eventos sequenciais e auditáveis de rodada.
-- `005_participantes_rodada.sql`: associação e revogação auditável de participantes.\n- `006_jogadores_cartelas.sql`: perfis básicos de jogadores e cartelas 3x9 com coordenadas, projetadas em 3x5.
+- `005_participantes_rodada.sql`: associação e revogação auditável de participantes.
+- `006_jogadores_cartelas.sql`: perfis básicos de jogadores e cartelas 3x9 com coordenadas, projetadas em 3x5.
 - `007_apuracao_tradicional.sql`: etapas de premiação e ganhadores simultâneos.
 - `008_salas.sql`: salas públicas/privadas e vínculo com rodadas.
 
@@ -62,7 +69,9 @@ O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes 
 - O publicador SignalR e backoff limitado estão implementados; dead-letter, métricas, alertas e testes de transporte/reconexão ainda faltam.
 - Testes automatizados específicos de 401/403, claims, Hub e reconexão ainda faltam.
 - Não foi executada migração no banco Neon novo.
-- A cartela gerada por seleção de 15 números é política provisória, sem equivalência certificada ao legado.\n- A distribuição/consulta de cartelas está implementada inicialmente; perfil de jogador, marcação automática, reivindicação manual e apuração ainda faltam.\n- Perfil de jogador e persistência de nome público foram adicionados; homologação HTTP e regras de moderação do nome permanecem pendentes.
+- A cartela segue a matriz tradicional 3x9 com projeção compacta 3x5; a equivalência visual com o legado não foi certificada.
+- Distribuição e consulta de cartelas, marcação automática pelo servidor e apuração tradicional transacional estão implementadas; reivindicação manual auditada e homologação funcional ainda pendentes.
+- Perfil de jogador e persistência de nome público foram adicionados; homologação HTTP e regras de moderação do nome permanecem pendentes.
 - Os padrões de vitória continuam configuráveis e aguardam homologação funcional.
 
 **PRODUCTION: HOLD.** A aprovação do CI não certifica integração com Neon, segurança ponta a ponta, operação ou homologação.
