@@ -85,9 +85,7 @@ export function PainelAuditoria({ token }: { token: string }) {
             </tbody>
           </table>
         </div>
-      ) : (
-        !carregando && rodadaId && !erro && <p className="texto-suave">Nenhuma solicitação encontrada.</p>
-      )}
+      ) : null}
       {reivindicacoes.length > 0 && (
         <div className="secao-auditoria-reivindicacoes">
           <h3>Reivindicações de ganhador</h3>
