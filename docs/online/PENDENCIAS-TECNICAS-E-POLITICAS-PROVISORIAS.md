@@ -36,7 +36,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | PEND-014 | Premiação e acumulado | Quadra, Linha, Dupla Linha, Bingo principal, Consolação e Top Bola especificados; empates devem dividir integralmente a faixa | Preço/valores, percentuais, saldo inicial, contribuição, precisão, arredondamento, resíduo, destino da Consolação sem ganhador e estornos. Hipótese técnica de rateio por cartela requer confirmação antes da ativação financeira |
 | PEND-015 | Reservas e prazos | Compra, venda e reservas fora do MVP de entretenimento | A referência histórica descreve direcionamento de reservas após prazo para rodada seguinte e tratamento de rodadas especiais em falhas técnicas/comunicação; não implementar sem decisão explícita |
 | PEND-016 | Catálogo histórico de cartelas | Gerador atual cria cartelas sob demanda; não reproduz catálogo legado fixo | A referência cita uma série de 24.000 cartelas distintas; confirmar se era catálogo fechado, conjunto de combinações ou limite de distribuição, sem inferir algoritmo |
-| PEND-017 | Agendamento de rodadas | **Aprovado como requisito; não implementado** | Criar agendamento de data/hora única, execução idempotente e auditoria. Recorrência não foi definida; início do sorteio continua sujeito ao mínimo de dois jogadores. |
+| PEND-017 | Agendamento de rodadas | **Implementação inicial concluída na branch platform/online-foundation; homologação pendente** | Migration 022, repositório transacional com lease, trabalhador recuperável, rotas autenticadas e controles no PainelOperador implementados. Pendentes: listagem paginada, testes de lease expirado/reinício, concorrência cancelamento/reagendamento e E2E de navegador/fuso horário. Recorrência não definida. |
 
 ## 3. Pendências técnicas de implementação
 
@@ -54,7 +54,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | TEC-010 | Testes integrados | CI PostgreSQL 52/52, domínio 36/36 e HTTP 18/18: 106/106 aprovados; backup/restauração em PostgreSQL 18 descartável passou | E2E de navegador, transporte WebSocket, recuperação de rede, segurança OIDC real e homologação integrada |
 | TEC-011 | Observabilidade e operação | Health/readiness, logs básicos e ensaio de backup/restauração PostgreSQL descartável implementados | Métricas, tracing, alertas, backup operacional Neon, retenção, RPO/RTO e runbooks |
 | TEC-012 | Homologação multiplataforma | Layouts responsivos e PWA implementados | Testes em Windows, Linux, macOS, Android, iOS, tablets e TVs |
-| TEC-013 | Agendador de rodadas | Não implementado; requisito funcional aprovado | Migration de agendamento, serviço hospedado com bloqueio/lease, execução idempotente, auditoria, testes de atraso/duplicidade/reinício e observabilidade |
+| TEC-013 | Agendador de rodadas | Implementação inicial no código; CI PostgreSQL ainda em execução no commit 8fbc514e; homologação pendente | Migration 022, serviço hospedado com lease/concorrência, execução idempotente, auditoria, rotas e UI implementados. Fechar CI, testar lease expirado/reinício, atraso, concorrência e E2E. |
 | TEC-014 | Livro financeiro da premiação | Não implementado como módulo completo; parâmetros comerciais continuam pendentes | Ledger append-only, carteiras separadas por modalidade, lançamentos idempotentes, rateio exato, compensações, reconciliação e testes PR-014/015/019 |
 | TEC-015 | Acumulado Extra | Limite funcional de 40 bolas confirmado; persistência e movimentação financeira pendentes | Saldo progressivo persistente, contribuição versionada, preservação quando não conquistado e pagamento idempotente quando elegível |
 
@@ -2875,3 +2875,22 @@ Neon persistente sem alterações; migration 022 somente em PostgreSQL descartá
 - Horário digitado localmente é convertido para ISO 8601 UTC; agendamento consultado é exibido e preenchido no fuso local do navegador.
 - CI Web `50657035048`, commit `944fd0fe92eeb7e54bda80fb6b880ce568f229f8`: 8/8 testes web aprovados e build Vite aprovado.
 - Pendente: E2E de navegador para criar/reagendar/cancelar, validação de fuso/horário de verão e listagem geral paginada.
+
+
+## Atualização de revisão técnica — 20/12/2026 (commit de código 8fbc514e)
+
+### Requisitos confirmados e implementação verificada
+- Mínimo de dois jogadores: a transição para SORTEANDO conta participantes distintos com participação não revogada e rejeita zero ou um. Testes de integração cobrem zero, um, dois e participante revogado.
+- Agendamento: a implementação inicial está na branch platform/online-foundation: migration 022, persistência com FOR UPDATE SKIP LOCKED e lease, trabalhador de abertura, rotas de operador e controles no PainelOperador. O agendamento abre a rodada, mas não inicia o sorteio.
+- Acumulado: a migration 021 e o código persistem o resultado por rodada como ELEGIVEL (Bingo até a 40ª bola, inclusive), PRESERVADO (Bingo após a 40ª) ou SEM_BINGO (sem Bingo até a bola 90). Há testes de fronteira para 39, 40 e 41 e de empate no Bingo principal.
+- Empates: a apuração persiste todas as cartelas/jogadores que completam a mesma etapa no mesmo corte. O teste de empate no Bingo principal também verifica que todos aparecem no resultado do Acumulado.
+
+### Limites e pendências que não devem ser mascarados
+- O registro PRESERVADO é uma evidência imutável do resultado da rodada; ainda não é um livro-razão que transporte valor/saldo para a próxima rodada.
+- A migration 021 declara expressamente que registra elegibilidade, não valor financeiro nem pagamento. Saldo inicial, contribuição por rodada, unidade de rateio (por jogador ou cartela), precisão, arredondamento e destino de resíduos continuam sem decisão. Não implementar nem simular liquidação financeira antes dessas definições.
+- Os ganhadores simultâneos são reconhecidos, mas não há valor monetário configurado para calcular divisão igualitária. O rateio financeiro permanece pendente.
+- O mínimo de dois conta participantes ativos; a regra ainda não exige que cada participante tenha ao menos uma cartela ativa. Validar essa política antes de alterar o critério.
+- A execução CI 50657153803 tinha backup/restauração PostgreSQL 18 concluídos com sucesso e etapa de testes de integração ainda em execução na última consulta. Não declarar o pipeline completo aprovado enquanto os demais passos não terminarem.
+- O CI web 50657035048 concluiu com sucesso (8/8 testes e build TypeScript/Vite); isso não substitui E2E de navegador do agendamento.
+
+Production permanece HOLD. Nenhuma migration foi aplicada ao Neon persistente nesta revisão.
