@@ -11,7 +11,7 @@
 - Estado da branch: ready.
 - Estrutura pública: sem tabelas/views da aplicação.
 - Bytes escritos: 0.
-- Nenhuma migration 001–008 foi aplicada.
+- Nenhuma migration 001–016 foi aplicada.
 - Nenhum papel de aplicação foi criado nesta etapa.
 - Nenhuma senha ou connection string foi adicionada ao repositório.
 
@@ -35,6 +35,10 @@ A aplicação nova deve conectar exclusivamente ao projeto NEA Loto Bingo. São 
 10. 010_reivindicacoes_ganhador.sql
 11. 011_auditoria_salas.sql
 12. 012_integridade_marcacao_manual.sql
+13. 013_integridade_rodada_idempotencia_cartela.sql
+14. 014_integridade_proprietario_cartela.sql
+15. 015_integridade_bola_sequencia_resultado.sql
+16. 016_imutabilidade_registros_auditaveis.sql
 
 As migrations devem ser executadas na ordem acima, com registro do checksum SHA-256, versão PostgreSQL, resultado de cada script e consulta de verificação pós-aplicação. Não copiar o schema do legado.
 
@@ -45,7 +49,7 @@ As migrations devem ser executadas na ordem acima, com registro do checksum SHA-
 - nea_loto_runtime: privilégios mínimos para a API e workers.
 - nea_loto_audit_reader: leitura de eventos, resultados e relatórios, sem escrita.
 
-Os papéis ainda não existem no Neon. As grants devem ser elaboradas e revisadas antes de qualquer aplicação. O runtime não deve receber CREATE/ALTER/DROP nem poder alterar a trilha de auditoria.
+Os papéis ainda não existem no Neon. O modelo e o script de privilégios foram implementados e testados no PostgreSQL 18 efêmero (CI 267, 85/85), mas não foram aplicados ao Neon. Revisar a propriedade do schema e os privilégios do provedor antes de qualquer aplicação. O runtime não deve receber CREATE/ALTER/DROP nem poder alterar a trilha de auditoria.
 
 ## Configuração de aplicação
 
@@ -58,10 +62,10 @@ Nenhuma dessas strings deve ser commitada. Segredos devem ser adicionados direta
 
 ## Critérios antes de aplicar no Neon
 
-- CI das migrations 001–012 verde em PostgreSQL 18 descartável.
+- CI das migrations 001–016 verde em PostgreSQL 18 descartável.
 - Revisão de constraints, triggers, chaves estrangeiras e privilégios.
 - Backup/branch de recuperação e procedimento de rollback documentado.
-- Papéis separados criados com grants mínimas.
+- Papéis separados criados com grants mínimas e credenciais provisionadas no cofre.
 - Connection string runtime testada sem privilégios DDL.
 - Aplicação de homologação isolada de Production.
 - Verificação pós-migration: tabelas, índices, constraints, triggers, funções e permissões.
@@ -69,4 +73,4 @@ Nenhuma dessas strings deve ser commitada. Segredos devem ser adicionados direta
 
 ## Estado
 
-**APLICAÇÃO NO NEON: PENDENTE.** O banco permanece vazio e isolado. A implementação e os testes continuam no PostgreSQL efêmero do CI. **PRODUCTION: HOLD.**
+**APLICAÇÃO NO NEON: PENDENTE.** O banco permanece vazio e isolado. A implementação e os testes (CI 267: 85/85) continuam no PostgreSQL 18 efêmero; o script de papéis também foi testado, mas não aplicado ao Neon. **PRODUCTION: HOLD.**
