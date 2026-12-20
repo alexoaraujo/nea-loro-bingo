@@ -1464,4 +1464,4 @@ Política padrão provisória: 5 segundos de atraso-base, teto de 1 hora e 10 te
 
 Adicionados métodos de consulta somente leitura para resumo operacional e listagem limitada de mensagens em falha permanente. A API disponibiliza os endpoints /api/v1/operacao/outbox/resumo e /api/v1/operacao/outbox/falhas-permanentes, ambos restritos ao papel Administrador. O papel Auditor não recebe detalhes dos erros operacionais.
 
-**Estado:** implementação e testes adicionados; aguardando execução real do CI. Reprocessamento manual, alertas, dashboard, métricas exportadas e trilha auditável de reativação permanecem pendentes. Nenhuma mensagem é excluída ou reativada por esses endpoints.
+**Resultado real:** run 50563198884 — SUCCESS. Persistência 49/49, domínio 36/36 e API HTTP 9/9 — total 94/94. Compilações sem avisos ou erros. Reprocessamento manual, alertas, dashboard, métricas exportadas e trilha auditável de reativação permanecem pendentes. Nenhuma mensagem é excluída ou reativada por esses endpoints.
