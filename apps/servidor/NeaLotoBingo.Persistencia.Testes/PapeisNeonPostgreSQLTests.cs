@@ -121,21 +121,21 @@ public sealed class PapeisNeonPostgreSQLTests
 
             Assert.True(await ScalarAsync<bool>(
                 conexaoExecucao,
-                "SELECT has_table_privilege('nea_loto_runtime', 'public.rodadas', 'UPDATE');"));
+                "SELECT has_table_privilege('nea_loto_runtime', c.oid, 'UPDATE') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'rodadas';"));
             Assert.False(await ScalarAsync<bool>(
                 conexaoExecucao,
-                "SELECT has_table_privilege('nea_loto_runtime', 'public.rodadas', 'DELETE');"));
+                "SELECT has_table_privilege('nea_loto_runtime', c.oid, 'DELETE') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'rodadas';"));
 
             Assert.True(await ScalarAsync<bool>(
                 conexaoExecucao,
-                "SELECT has_table_privilege('nea_loto_audit_reader', 'public.rodadas', 'SELECT');"));
+                "SELECT has_table_privilege('nea_loto_audit_reader', c.oid, 'SELECT') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'rodadas';"));
             Assert.False(await ScalarAsync<bool>(
                 conexaoExecucao,
-                "SELECT has_table_privilege('nea_loto_audit_reader', 'public.rodadas', 'INSERT');"));
+                "SELECT has_table_privilege('nea_loto_audit_reader', c.oid, 'INSERT') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'rodadas';"));
 
             Assert.True(await ScalarAsync<bool>(
                 conexaoExecucao,
-                "SELECT has_function_privilege('nea_loto_runtime', 'public.validar_matriz_cartela_90(uuid)', 'EXECUTE');"));
+                "SELECT has_function_privilege('nea_loto_runtime', p.oid, 'EXECUTE') FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = 'validar_matriz_cartela_90' LIMIT 1;"));
 
             var rodadaRuntimeId = Guid.NewGuid();
             await ExecuteAsync(conexaoExecucao, "SET ROLE nea_loto_owner;");
@@ -148,15 +148,15 @@ public sealed class PapeisNeonPostgreSQLTests
             await ExecuteAsync(conexaoExecucao, "RESET ROLE;");
 
             Assert.True(await ScalarAsync<bool>(conexaoExecucao,
-                "SELECT has_table_privilege('nea_loto_runtime', 'public.validacao_privilegios_futuros', 'SELECT');"));
+                "SELECT has_table_privilege('nea_loto_runtime', c.oid, 'SELECT') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'validacao_privilegios_futuros';"));
             Assert.True(await ScalarAsync<bool>(conexaoExecucao,
-                "SELECT has_table_privilege('nea_loto_runtime', 'public.validacao_privilegios_futuros', 'INSERT');"));
+                "SELECT has_table_privilege('nea_loto_runtime', c.oid, 'INSERT') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'validacao_privilegios_futuros';"));
             Assert.False(await ScalarAsync<bool>(conexaoExecucao,
-                "SELECT has_table_privilege('nea_loto_runtime', 'public.validacao_privilegios_futuros', 'UPDATE');"));
+                "SELECT has_table_privilege('nea_loto_runtime', c.oid, 'UPDATE') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'validacao_privilegios_futuros';"));
             Assert.True(await ScalarAsync<bool>(conexaoExecucao,
-                "SELECT has_table_privilege('nea_loto_audit_reader', 'public.validacao_privilegios_futuros', 'SELECT');"));
+                "SELECT has_table_privilege('nea_loto_audit_reader', c.oid, 'SELECT') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'validacao_privilegios_futuros';"));
             Assert.False(await ScalarAsync<bool>(conexaoExecucao,
-                "SELECT has_table_privilege('nea_loto_audit_reader', 'public.validacao_privilegios_futuros', 'INSERT');"));
+                "SELECT has_table_privilege('nea_loto_audit_reader', c.oid, 'INSERT') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'validacao_privilegios_futuros';"));
 
             var senhaRuntime = $"Runtime-{Guid.NewGuid():N}-Teste";
             var senhaAuditor = $"Auditor-{Guid.NewGuid():N}-Teste";
