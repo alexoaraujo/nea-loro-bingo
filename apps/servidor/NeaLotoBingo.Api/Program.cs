@@ -51,6 +51,13 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
 var autoridadeOidc = construtor.Configuration["NEA_OIDC_AUTHORITY"];
 var audienciaOidc = construtor.Configuration["NEA_OIDC_AUDIENCE"];
 var tipoReivindicacaoPapel = construtor.Configuration["NEA_OIDC_ROLE_CLAIM_TYPE"] ?? "role";
+var valorLkgOidc = construtor.Configuration["NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION"];
+var usarLkgOidc = string.IsNullOrWhiteSpace(valorLkgOidc)
+    ? true
+    : bool.TryParse(valorLkgOidc, out var valorLkgInterpretado)
+        ? valorLkgInterpretado
+        : throw new InvalidOperationException(
+            "NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION deve ser 'true' ou 'false'.");
 
 construtor.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -88,6 +95,14 @@ construtor.Services
                 return Task.CompletedTask;
             }
         };
+    });
+
+construtor.Services.PostConfigure<JwtBearerOptions>(
+    JwtBearerDefaults.AuthenticationScheme,
+    opcoes =>
+    {
+        if (opcoes.ConfigurationManager is BaseConfigurationManager gerenciador)
+            gerenciador.UseLastKnownGoodConfiguration = usarLkgOidc;
     });
 
 construtor.Services.AddAuthorization(opcoes =>
