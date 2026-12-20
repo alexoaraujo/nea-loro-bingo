@@ -2950,3 +2950,11 @@ Pendências funcionais e de homologação permanecem: E2E de navegador para agen
 - Commit `85ed3f98617da6c27907e05186312f2144ff4a35`: PainelOperador passa a consumir `GET /api/v1/agendamentos`, filtrar por estado/período, exibir horários no fuso local, mostrar tentativas/falha e navegar páginas.
 - CI Web `50662211974` foi iniciado; aguardar conclusão antes de declarar a interface aprovada.
 - Pendente após CI: E2E de navegador, validação de fuso/horário de verão, comportamento em viewport móvel e atualização automática da lista após criar/reagendar/cancelar agendamento.
+
+
+### Resultado CI Web da listagem e atualização de compatibilidade
+
+- Commit `85ed3f98617da6c27907e05186312f2144ff4a35`; CI Web `50662211974`: SUCCESS, 8/8 testes e build TypeScript/Vite aprovados.
+- O log ainda apresentou aviso de depreciação das actions `actions/checkout@v4` e `actions/setup-node@v4`, além de aviso transitivo de `punycode` no Node.
+- Actions atualizadas para `actions/checkout@v5` e `actions/setup-node@v5` no commit `db60d3285433c8dbb9881b402db8d61a6a58fab3`. A nova execução de CI ainda precisa ser confirmada.
+- O aviso de `punycode` continua sob investigação de dependência transitiva; não foi suprimido nem mascarado.
