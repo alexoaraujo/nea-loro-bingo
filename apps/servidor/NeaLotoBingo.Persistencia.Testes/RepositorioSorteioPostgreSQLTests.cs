@@ -1867,6 +1867,42 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal(sqlStateEsperado, erro.SqlState);
     }
 
+
+    [Fact]
+    public async Task IndicesDeAuditoriaCobremListagensPorRodadaEOrdemCronologica()
+    {
+        var esperados = new[]
+        {
+            "ix_marcacao_manual_rodada_data",
+            "ix_reivindicacoes_rodada_data",
+            "ix_eventos_sala_sala_data_id"
+        };
+        var removidos = new[]
+        {
+            "ix_eventos_rodada_historico",
+            "ix_eventos_sala_sala_data"
+        };
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT indexname
+              FROM pg_indexes
+             WHERE schemaname = 'public'
+               AND indexname = ANY(@nomes)
+            """, conexao);
+        comando.Parameters.AddWithValue("nomes", esperados.Concat(removidos).ToArray());
+        await using var leitor = await comando.ExecuteReaderAsync();
+        var encontrados = new HashSet<string>(StringComparer.Ordinal);
+        while (await leitor.ReadAsync())
+            encontrados.Add(leitor.GetString(0));
+
+        foreach (var indice in esperados)
+            Assert.Contains(indice, encontrados);
+        foreach (var indice in removidos)
+            Assert.DoesNotContain(indice, encontrados);
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
