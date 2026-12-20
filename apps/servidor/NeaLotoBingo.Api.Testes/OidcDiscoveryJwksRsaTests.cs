@@ -24,7 +24,12 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
 {
     private readonly bool? _usarLkg;
 
-    public FabricaApiOidcRsaTeste(bool? usarLkg = null)
+    public FabricaApiOidcRsaTeste()
+        : this(null)
+    {
+    }
+
+    public FabricaApiOidcRsaTeste(bool? usarLkg)
     {
         _usarLkg = usarLkg;
     }
