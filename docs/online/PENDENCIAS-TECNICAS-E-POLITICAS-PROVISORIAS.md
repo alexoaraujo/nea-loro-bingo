@@ -1492,9 +1492,9 @@ Run 50563753621: persistência e domínio passaram, mas a suíte HTTP ficou em 1
 
 Corrigida uma condição operacional: ausência temporária de jogadores conectados não deve ser contabilizada como falha de publicação. O publicador agora libera a reserva, agenda nova disponibilidade após cinco segundos e neutraliza o incremento de tentativas causado pela reserva, sem registrar falha permanente.
 
-**Estado:** implementação e teste adicionados; aguardando execução real do CI. O teste verifica contadores, reserva, prazo e reaquisição.
+**Resultado real:** run 50564224188 — SUCCESS. Persistência 52/52, domínio 36/36 e API HTTP 13/13 — total 101/101. Compilações sem avisos ou erros. O teste verifica contadores, reserva, prazo e reaquisição.
 
 
 ### 30.1 Causa raiz da primeira execução AUD-21 e correção
 
-Run 50564095859 falhou em uma única asserção por diferença de 100 ns na comparação do timestamp. PostgreSQL TIMESTAMPTZ armazena microssegundos, não ticks de 100 ns. Corrigida a asserção para comparar em milissegundos. O restante da suíte de persistência passou (51/52). Reexecutar integralmente.
+Run 50564095859 falhou em uma única asserção por diferença de 100 ns na comparação do timestamp. PostgreSQL TIMESTAMPTZ armazena microssegundos, não ticks de 100 ns. Corrigida a asserção para comparar em milissegundos. O restante da suíte de persistência passou (51/52). Run 50564224188 — SUCCESS após a correção; 101/101 testes aprovados.
