@@ -2804,3 +2804,17 @@ O teste integrado criou evento Outbox real para rodada PRIVADA, inseriu artifici
 CI 423, run `50645284684`: 65 persistência + 42 domínio + 32 HTTP = **139/139**, zero falhas/ignorados, builds 0 warnings/0 errors e backup/restauração PostgreSQL 18 SUCCESS.
 
 **Pendências atuais:** falha abrupta/reconexão/cursor; homologação operacional da configuração especial e agendamento; políticas e livro-razão financeiros; homologação Neon novo; backup/restore e multiplataforma. **PRODUCTION: HOLD.**
+
+
+## Atualização — PR #15 integrado; reconexão após reinício validada (20/12/2026)
+
+PR #15 integrado; merge commit `4f1a8ad9c7176c02eb91e7ea23d6062eafbb2d87`.
+
+Teste Kestrel real encerra/descarta o primeiro host, inicia outro na mesma porta e comprova que o cliente SignalR WebSocket:
+- reconecta automaticamente;
+- reinscreve-se no grupo público;
+- recebe notificação emitida pelo novo host.
+
+CI 425, run `50645582264`: 65 persistência + 42 domínio + 33 HTTP = **140/140**, zero falhas/ignorados, builds 0 warnings/0 errors e backup/restauração PostgreSQL 18 SUCCESS.
+
+**Pendência reduzida:** kill abrupto de processo/contêiner e recuperação do estado de negócio por endpoint/cursor após mensagens perdidas. **PRODUCTION: HOLD.**
