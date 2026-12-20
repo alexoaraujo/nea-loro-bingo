@@ -15,6 +15,7 @@ using NeaLotoBingo.Api.PainelPublico;
 using NeaLotoBingo.Api.Sorteio;
 using NeaLotoBingo.Dominio.Sorteio;
 using NeaLotoBingo.Persistencia.PostgreSQL;
+using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 using Npgsql;
 
 var construtor = WebApplication.CreateBuilder(args);
@@ -38,6 +39,7 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
     construtor.Services.AddSingleton<IRepositorioSorteio>(provedor => provedor.GetRequiredService<RepositorioSorteioPostgreSQL>());
     construtor.Services.AddSingleton<ServicoSorteio>();
     construtor.Services.AddSingleton<RepositorioEventosRodadaPostgreSQL>();
+    construtor.Services.AddSingleton<RepositorioOutboxPostgreSQL>();
     construtor.Services.AddHostedService<PublicadorOutboxSignalR>();
 }
 
@@ -183,6 +185,7 @@ aplicacao.MapRotasCartelas();
 aplicacao.MapRotasMarcacoesManuais();
 aplicacao.MapRotasPainelPublico();
 aplicacao.MapRotasAuditoria();
+aplicacao.MapRotasOutboxOperacional();
 aplicacao.MapRotasJogadores();
 aplicacao.MapRotasApuracao();
 aplicacao.MapRotasReivindicacoesGanhador();
