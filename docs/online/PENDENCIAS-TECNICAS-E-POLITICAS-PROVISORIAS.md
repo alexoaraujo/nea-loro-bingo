@@ -3037,3 +3037,13 @@ Pendências funcionais e de homologação permanecem: E2E de navegador para agen
 - A suíte usa harness isolado, mocks HTTP e Chromium. Não representa E2E com OIDC real, banco persistente, homologação de DST ou certificação multiplataforma.
 
 **Production: HOLD. Neon persistente sem alterações.**
+
+
+### E2E ampliado — ciclo criar/reagendar/cancelar e correção de seletor (20/12/2026)
+
+- Foi adicionado cenário Playwright para criar, reagendar e cancelar o agendamento a partir do cartão da rodada, verificando POST/PUT/DELETE e conversão local para UTC. Commit inicial: `06ce0f80236148fa29d7201abf85ae0cb6f89dc8`.
+- CI `50665997812`: testes unitários 11/11 e build passaram; os dois cenários anteriores passaram; o novo cenário falhou somente porque a asserção global `getByText(/AGENDADO/)` correspondia aos registros da listagem geral, tornando o locator ambíguo. Não houve evidência de falha na API ou no fluxo de agendamento.
+- Corrigido no commit `c7a20e704b3764cadf837552c8bf16a16bb0e660`: asserções agora são escopadas à região acessível `Agendamento da rodada` e usam texto exato para AGENDADO/CANCELADO.
+- CI `50666117688` está QUEUED na última consulta. Não declarar o ciclo completo aprovado até concluir e inspecionar os logs.
+
+**Production: HOLD. Neon persistente sem alterações.**
