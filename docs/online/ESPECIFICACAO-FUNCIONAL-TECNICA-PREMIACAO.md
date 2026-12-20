@@ -824,3 +824,27 @@ A mensagem privada continua sendo processada para o canal privado de participant
 - Backup/restauração PostgreSQL 18: SUCCESS.
 
 O comentário de domínio também foi corrigido para registrar que o limite do Acumulado é fixo em 40 bolas. **PRODUCTION: HOLD.**
+
+
+## 28. Reconexão SignalR após reinício do host (20/12/2026)
+
+PR #15 integrado à branch `platform/online-foundation`, merge commit `4f1a8ad9c7176c02eb91e7ea23d6062eafbb2d87`.
+
+O teste automatizado:
+1. inicia um host Kestrel e cliente SignalR com transporte exclusivamente WebSocket;
+2. conecta e inscreve o cliente em uma rodada pública;
+3. encerra e descarta o primeiro host;
+4. inicia um segundo host na mesma porta;
+5. aguarda a reconexão automática do cliente;
+6. executa novamente `InscreverRodada` no evento `Reconnected`;
+7. publica uma notificação no novo grupo e confirma o recebimento.
+
+**CI 425**, run `50645582264`:
+- Persistência PostgreSQL: 65/65.
+- Domínio: 42/42.
+- API HTTP: 33/33.
+- Total: **140/140**, zero falhas/ignorados.
+- Builds: 0 warnings/0 errors.
+- Backup/restauração PostgreSQL 18: SUCCESS.
+
+**Limite:** o teste valida parada/descartamento e recriação do host, reconexão e reinscrição. Ainda falta simular kill abrupto do processo/contêiner e comprovar recuperação do estado de negócio pelo endpoint/cursor após mensagens perdidas. **PRODUCTION: HOLD.**
