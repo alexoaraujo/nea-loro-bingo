@@ -81,7 +81,7 @@ NEA_TEST_DATABASE_URL="Host=localhost;Database=nea_loto_bingo_teste;Username=pos
 dotnet test apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj
 ```
 
-O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: CI 50572009578 (run 336) — 52 PostgreSQL + 36 domínio + 18 HTTP = **106/106**, sem avisos ou erros de compilação. Foram aprovados os testes de recuperação de reserva expirada, carga concorrente de 20 jogadores, retentativa exponencial, consulta operacional, reativação auditável da Outbox, recuperação paginada de eventos, negociação autenticada do SignalR, adiamento sem consumo de tentativas quando não há destinatários, HTTP 503 com banco indisponível e inicialização sem configuração de banco, mantendo saúde/identidade disponíveis e prontidão em 503. O job independente de backup/restauração PostgreSQL 18 também passou.
+O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Na branch `development`, a execução 50573018781 (run 338), commit `cd26c959ce67eed794a36326d1e961192466b182`, terminou SUCCESS: 33 testes PostgreSQL + 25 de domínio + 7 HTTP = **65/65**, sem falhas ou testes ignorados. As compilações da persistência, API e projetos de teste passaram; os logs confirmam zero avisos e zero erros de compilação. O artefato TRX `testes-servidor-dotnet` foi publicado (ID 17344256833). A execução anterior 50572009578 (run 336) aprovou 106/106 em outro commit/estado de código e não deve ser somada à contagem da run 338. A run 338 não comprova backup/restauração independente.
 
 ## Backup e restauração
 
