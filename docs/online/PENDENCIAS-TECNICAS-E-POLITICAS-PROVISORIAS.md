@@ -2590,3 +2590,43 @@ Decisão funcional mais recente, prevalecente sobre hipóteses anteriores:
 8. Criar e executar os testes de aceite PR-035 a PR-043. Nenhum teste foi executado por esta atualização documental.
 
 **Estado:** decisão funcional confirmada; implementação e testes pendentes. Banco Neon persistente sem alterações. **PRODUCTION: HOLD.**
+
+
+## Atualização de execução — CI 392 e segunda entrega integrada (20/12/2026)
+
+### Entrega concluída e validada
+
+PR #3 foi integrado à branch `platform/online-foundation`, commit `ce611669ce4c4bceeeeb0132d421a910963fe35d`. O CI 392 validou o commit de cabeça da PR `9cb7b2593d3d23171b909f9ff3fe9ce54498800d`.
+
+| Validação | Resultado |
+|---|---:|
+| Persistência PostgreSQL | 59/59 |
+| Domínio | 41/41 |
+| API HTTP | 18/18 |
+| **Total** | **118/118** |
+| Falhas / ignorados | **0 / 0** |
+| Warnings / errors de build | **0 / 0** |
+| Backup/restauração PostgreSQL 18 | SUCCESS |
+
+Implementado:
+- Migration 020 aditiva, após a sequência histórica 001–019.
+- Configuração de modalidades especiais por rodada, persistida e congelada na primeira bola.
+- Linha e Bingo principal padrão; Quadra e Dupla-Linha opcionais.
+- Quadra com os quatro cantos lógicos aprovados, equivalente em 3×5 e 3×9.
+- Bingo Consolação no corte da bola imediatamente posterior ao Bingo principal, excluindo somente as cartelas que venceram o Bingo principal.
+- Continuidade da rodada até resolução da Consolação, quando habilitada.
+- Endpoint de operador `PUT /api/v1/rodadas/{rodadaId}/premiacao`.
+- Testes de integração para configuração, congelamento, Quadra simultânea e Consolação.
+
+### Pendências técnicas atualizadas
+
+1. Implementar persistência explícita do resultado de Acumulado/Top Bola por rodada, derivada exclusivamente do Bingo principal e do limite configurado.
+2. Implementar histórico de saldo acumulado transportado entre rodadas, sem presumir valor inicial ou contribuição.
+3. Definir e implementar rateio financeiro por jogador distinto, mantendo todas as cartelas vencedoras como evidência.
+4. Definir regra determinística de centavos/resíduos e reconciliação.
+5. Adicionar testes de fronteira do Acumulado nas bolas 39, 40 e 41, empate no Bingo principal e ausência de Bingo.
+6. Completar testes temporais da Consolação, incluindo Bingo principal na bola 90, recuperação após reinício e idempotência do processamento da bola seguinte.
+7. Executar homologação integrada com Neon novo, WebSocket, reconexão, segurança e recuperação.
+8. Não aplicar a migration 020 ao Neon persistente até pré-checagem, backup/restore e autorização explícita.
+
+**Importante:** a migration 020 foi validada apenas em PostgreSQL 18 descartável no CI. Neon persistente e banco legado continuam sem alterações. Não há liquidação financeira habilitada. **PRODUCTION: HOLD.**
