@@ -2782,3 +2782,14 @@ A whitelist central do painel público permite somente bola sorteada, etapa conc
 **CI 417**, run `50643994138`: 64 persistência + 42 domínio + 32 HTTP = **138/138**, zero falhas/ignorados, builds sem warnings/errors e backup/restauração PostgreSQL 18 SUCCESS.
 
 **Pendência crítica restante:** teste integrado completo com Outbox real, rodada pública e privada, publicador e cliente SignalR, comprovando que nenhum evento privado chega ao grupo público. Também faltam queda abrupta, reconexão/cursor e homologação operacional/financeira. **PRODUCTION: HOLD.**
+
+
+## Atualização — PR #13 integrado; fluxo público Outbox → WebSocket comprovado (20/12/2026)
+
+PR #13 integrado; merge commit `7a77f35d2610cf277ecfd72c3587ff9d9f164d61`.
+
+Foi executado teste integrado com PostgreSQL 18 descartável, Kestrel, `PublicadorOutboxSignalR` real e cliente SignalR exclusivamente WebSocket. A bola sorteada gerou Outbox; o publicador reservou e validou a sala pública; o cliente recebeu a notificação mínima; a mensagem foi marcada como publicada.
+
+CI 419, run `50644558591`: 65 persistência + 42 domínio + 32 HTTP = **139/139**, zero falhas/ignorados, builds 0 warnings/0 errors e backup/restauração PostgreSQL 18 SUCCESS.
+
+**Pendência:** cenário negativo integrado de rodada privada com prova de ausência de broadcast, além de queda abrupta, reconexão/cursor. Demais pendências financeiras e homologação Neon permanecem. **PRODUCTION: HOLD.**
