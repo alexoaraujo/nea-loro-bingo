@@ -4,7 +4,7 @@
 **Branch:** `platform/online-foundation`  
 **Escopo:** migrations 001–014, constraints, índices, chaves estrangeiras, gatilhos, funções e integridade entre entidades.  
 **Idioma:** português do Brasil.  
-**Estado:** CORREÇÕES IMPLEMENTADAS; CI 254 e CI 255 aprovados; migration 015 e seus testes aguardando CI 258.
+**Estado:** CORREÇÕES IMPLEMENTADAS; CI 254, 255, 256, 257 e 258 aprovados; migrations 013–015 validadas no PostgreSQL efêmero.
 
 ## 1. Objetivo e limites
 
@@ -111,7 +111,7 @@ A migration é aditiva e abortará caso dados existentes não atendam aos novos 
 
 A pré-validação bloqueia dados divergentes sem os modificar. Campos nulos em marcações rejeitadas e etapas abertas continuam permitidos pelas regras de nulidade das FKs compostas.
 
-**Teste:** `RegistrosDeApuracaoExigemNumeroESequenciaExatosDaBola` tenta gravar marcação, fechamento de etapa e ganhador com número ou sequência divergentes. A expectativa é SQLSTATE 23503 para cada operação. O teste aguarda o CI 258.
+**Teste:** `RegistrosDeApuracaoExigemNumeroESequenciaExatosDaBola` tenta gravar marcação, fechamento de etapa e ganhador com número ou sequência divergentes. A expectativa é SQLSTATE 23503 para cada operação. O teste foi aprovado no CI 258.
 
 ## 5. Decisões de preservação
 
@@ -141,3 +141,22 @@ A auditoria estrutural só será considerada encerrada após:
 - confirmação de que nenhum banco legado ou Neon foi alterado.
 
 **Produção permanece BLOQUEADA até homologação formal.**
+
+
+### Run 256 — migration 015
+- ID: `50557534142`
+- Commit: `b0229e8aa612d316ada268062471ed2b0a4a0630`
+- Resultado: SUCCESS.
+
+### Run 257 — primeira execução do teste da migration 015
+- ID: `50557551111`
+- Commit: `834583037a63f7ea9d9876fc23171b3fe6493f67`
+- Resultado: SUCCESS.
+
+### Run 258 — validação consolidada da migration 015
+- ID: `50557563111`
+- Commit: `3f619e955ac42df1f5d0d95bcc22c433facd94c1`
+- Resultado: SUCCESS.
+- Persistência: 39/39; domínio: 36/36; API: 7/7 — total **82/82**.
+- Compilações: zero avisos e zero erros.
+- O teste confirmou rejeição de número divergente em marcação aceita e sequência divergente em fechamento de etapa e registro de ganhador.
