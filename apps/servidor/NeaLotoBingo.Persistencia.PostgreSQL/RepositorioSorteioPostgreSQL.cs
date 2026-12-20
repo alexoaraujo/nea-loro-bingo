@@ -165,7 +165,9 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
                 numero, ocorridoEmUtc, cancellationToken);
 
             if (await CartelaCheiaEncerradaAsync(
-                conexao, transacao, rodadaId, cancellationToken))
+                    conexao, transacao, rodadaId, cancellationToken)
+                && await ConsolacaoResolvidaAsync(
+                    conexao, transacao, rodadaId, cancellationToken))
             {
                 await ConcluirRodadaAsync(
                     conexao, transacao, rodadaId, ocorridoEmUtc,
@@ -221,6 +223,31 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
         return (bool)(await comando.ExecuteScalarAsync(cancellationToken) ?? false);
     }
 
+
+    private static async Task<bool> ConsolacaoResolvidaAsync(
+        NpgsqlConnection conexao,
+        NpgsqlTransaction transacao,
+        Guid rodadaId,
+        CancellationToken cancellationToken)
+    {
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT CASE
+                WHEN NOT c.bingo_consolacao_habilitado THEN TRUE
+                ELSE EXISTS (
+                    SELECT 1
+                      FROM etapas_premiacao_rodada e
+                     WHERE e.rodada_id = c.rodada_id
+                       AND e.etapa_codigo = 'BINGO_CONSOLACAO'
+                       AND e.estado IN ('ENCERRADA', 'SEM_GANHADOR')
+                )
+            END
+              FROM configuracoes_premiacao_rodada c
+             WHERE c.rodada_id = @rodada_id
+            """, conexao, transacao);
+        comando.Parameters.AddWithValue("rodada_id", rodadaId);
+        return (bool)(await comando.ExecuteScalarAsync(cancellationToken) ?? false);
+    }
 
     private static async Task<int> QuantidadeBolasSorteadasAsync(
         NpgsqlConnection conexao,
