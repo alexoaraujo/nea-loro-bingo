@@ -2889,6 +2889,83 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task BingoPrincipalNaBolaNoventaEncerraConsolacaoSemGanhador()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador-bingo-90", agora, CancellationToken.None);
+        const string jogadorPrincipal = "oidc|jogador-bingo-90";
+        const string segundoJogador = "oidc|jogador-bingo-90-dois";
+        await _participacoes.AssociarAsync(rodadaId, jogadorPrincipal, "oidc|operador-bingo-90", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(rodadaId, segundoJogador, "oidc|operador-bingo-90", agora, CancellationToken.None);
+        await _jogadores.SalvarPerfilAsync(jogadorPrincipal, "Bingo na bola 90", agora, CancellationToken.None);
+        await _jogadores.SalvarPerfilAsync(segundoJogador, "Participante 2", agora, CancellationToken.None);
+
+        var cartela = GeradorCartela15.GerarCartela90();
+        await _cartelas.DistribuirAsync(
+            CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, jogadorPrincipal, 1, cartela, agora),
+            CancellationToken.None);
+        await _rodadas.ConfigurarPremiacaoAsync(
+            rodadaId, new ConfiguracaoPremiacaoRodada(bingoConsolacaoHabilitado: true),
+            "oidc|operador-bingo-90", agora.AddMilliseconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador-bingo-90", false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador-bingo-90", false, agora.AddSeconds(2), CancellationToken.None);
+
+        var numerosCartela = cartela.Compacta3x5.Numeros;
+        var numerosComplementares = Enumerable.Range(1, 90)
+            .Where(numero => !numerosCartela.Contains(numero))
+            .ToArray();
+        Assert.Equal(75, numerosComplementares.Length);
+
+        var sequencia = numerosCartela.Take(14)
+            .Concat(numerosComplementares)
+            .Append(numerosCartela[14])
+            .ToArray();
+        Assert.Equal(90, sequencia.Length);
+
+        for (var indice = 0; indice < sequencia.Length; indice++)
+        {
+            await _repositorio.PersistirProximaBolaAsync(
+                rodadaId, sequencia[indice], $"bingo-90-{indice}",
+                agora.AddSeconds(3 + indice), CancellationToken.None);
+        }
+
+        Assert.Equal("CONCLUIDA", await ObterEstadoAsync(rodadaId));
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using (var etapa = new NpgsqlCommand(
+            """
+            SELECT estado, sequencia_bola
+              FROM etapas_premiacao_rodada
+             WHERE rodada_id = @rodada
+               AND etapa_codigo = 'BINGO_CONSOLACAO'
+            """, conexao))
+        {
+            etapa.Parameters.AddWithValue("rodada", rodadaId);
+            await using var leitor = await etapa.ExecuteReaderAsync();
+            Assert.True(await leitor.ReadAsync());
+            Assert.Equal("SEM_GANHADOR", leitor.GetString(0));
+            Assert.Equal(90, Convert.ToInt32(leitor.GetInt16(1)));
+        }
+
+        await using (var resultado = new NpgsqlCommand(
+            """
+            SELECT resultado_codigo, sequencia_bola
+              FROM resultados_acumulado_rodada
+             WHERE rodada_id = @rodada
+            """, conexao))
+        {
+            resultado.Parameters.AddWithValue("rodada", rodadaId);
+            await using var leitor = await resultado.ExecuteReaderAsync();
+            Assert.True(await leitor.ReadAsync());
+            Assert.Equal("PRESERVADO", leitor.GetString(0));
+            Assert.Equal(90, Convert.ToInt32(leitor.GetInt16(1)));
+        }
+    }
+
     private static (Cartela90 Cartela, int NumeroDiferente) CriarCartelaComUmNumeroDiferente(
         Cartela90 original)
     {
