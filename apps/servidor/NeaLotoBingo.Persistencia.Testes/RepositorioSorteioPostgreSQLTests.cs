@@ -1472,6 +1472,69 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await transacao.CommitAsync();
     }
 
+
+    [Fact]
+    public async Task MarcacaoEReivindicacaoNaoPodemUsarCartelaDeOutroJogador()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync(
+            "oidc|operador-aud014", agora, CancellationToken.None);
+        const string dono = "oidc|dono-cartela-aud014";
+        const string intruso = "oidc|outro-jogador-aud014";
+
+        await _participacoes.AssociarAsync(
+            rodadaId, dono, "oidc|operador-aud014", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, intruso, "oidc|operador-aud014", agora, CancellationToken.None);
+
+        var cartela = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, dono, 1,
+            GeradorCartela15.GerarCartela90(), agora);
+        await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+
+        await using (var marcacao = new NpgsqlCommand(
+            """
+            INSERT INTO solicitacoes_marcacao_manual
+                (id, rodada_id, cartela_id, usuario_sub, numero, resultado,
+                 motivo, bola_id, sequencia_bola, chave_idempotencia, criada_em_utc)
+            VALUES
+                (@id, @rodada, @cartela, @usuario, 1, 'REJEITADA',
+                 'TESTE_INTEGRIDADE', NULL, NULL, 'chave-aud014', @agora)
+            """, conexao))
+        {
+            marcacao.Parameters.AddWithValue("id", Guid.NewGuid());
+            marcacao.Parameters.AddWithValue("rodada", rodadaId);
+            marcacao.Parameters.AddWithValue("cartela", cartela.Id);
+            marcacao.Parameters.AddWithValue("usuario", intruso);
+            marcacao.Parameters.AddWithValue("agora", agora);
+            var erro = await Assert.ThrowsAsync<PostgresException>(
+                () => marcacao.ExecuteNonQueryAsync());
+            Assert.Equal("23503", erro.SqlState);
+        }
+
+        await using (var reivindicacao = new NpgsqlCommand(
+            """
+            INSERT INTO reivindicacoes_ganhador
+                (id, rodada_id, cartela_id, usuario_sub, etapa_codigo,
+                 resultado, motivo, sequencia_bola, chave_idempotencia, criada_em_utc)
+            VALUES
+                (@id, @rodada, @cartela, @usuario, 'UMA_LINHA',
+                 'REJEITADA', 'TESTE_INTEGRIDADE', NULL, 'chave-aud014', @agora)
+            """, conexao))
+        {
+            reivindicacao.Parameters.AddWithValue("id", Guid.NewGuid());
+            reivindicacao.Parameters.AddWithValue("rodada", rodadaId);
+            reivindicacao.Parameters.AddWithValue("cartela", cartela.Id);
+            reivindicacao.Parameters.AddWithValue("usuario", intruso);
+            reivindicacao.Parameters.AddWithValue("agora", agora);
+            var erro = await Assert.ThrowsAsync<PostgresException>(
+                () => reivindicacao.ExecuteNonQueryAsync());
+            Assert.Equal("23503", erro.SqlState);
+        }
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
