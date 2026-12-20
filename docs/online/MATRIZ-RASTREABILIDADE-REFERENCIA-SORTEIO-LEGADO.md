@@ -2,7 +2,7 @@
 
 **Referência de origem:** `Referencia_Tecnica_Completa_Sorteio_Bingo.docx`, versão 1.0, 19/12/2026.  
 **Código avaliado:** branch `platform/online-foundation`, commit `b9e89a5fa5fb81478452a66e8389e3cddb3267ca`.  
-**Última validação servidor:** CI `50664358349` — 146/146 testes. **Última validação web/E2E:** CI `50665713656` — 11/11 testes unitários + 2/2 E2E + build aprovado.  
+**Última validação servidor:** CI `50672958070` — 155/155 testes. **Última validação web/E2E:** CI `50669543681` — 15/15 testes unitários + 3/3 E2E + build aprovado.  
 **Idioma:** português do Brasil.  
 **Estado do produto:** desenvolvimento; Production HOLD.
 
@@ -21,7 +21,7 @@ A aprovação do CI 371 comprova as suítes executadas, não a homologação int
 | ID | Requisito da referência | Estado no NEA Loto Bingo | Evidência no código atual | Lacuna / decisão necessária |
 |---|---|---|---|---|
 | RF-01 | Programar sala e rodada, com ciclo de vida controlado | **Implementação e validação automatizada aprovadas; homologação integrada pendente** | Migration 022; `RepositorioAgendamentoRodadaPostgreSQL`; `TrabalhadorAgendamentoRodadas`; `RotasAgendamentoRodadas`; testes PostgreSQL; PainelOperador; Playwright/Chromium; `converterDataHoraLocalParaUtc` | API criar/consultar/reagendar/cancelar, lease com `SKIP LOCKED`, histórico imutável, abertura sem sorteio e listagem paginada implementados. Servidor CI `50669213863`: PostgreSQL 73/73 + domínio 42/42 + HTTP 33/33 = 148/148. Web CI `50669543681`: 15/15 unitários + 3/3 E2E + build. Testes cobrem concorrência, lease expirado, queda simulada após abertura e horários DST inexistentes/ambíguos. Pendentes: OIDC real, Neon/ambiente hospedado, kill abrupto, dispositivos/fusos reais, observabilidade e recorrência. |
-| RF-02 | Cadastro, autenticação e identificação do jogador | **Parcial** | Rotas de jogadores; JWT/OIDC; políticas Jogador/Operador/Administrador | A API usa identidade autenticada e `sub`; falta homologação completa com provedor OIDC real e fluxo de perfil ponta a ponta. |
+| RF-02 | Cadastro, autenticação e identificação do jogador | **Parcial — camada JWT automatizada; OIDC remoto pendente** | `Program.cs` JwtBearer; políticas RBAC; `JwtBearerValidacaoTests`; CI servidor `50672958070` | Sete testes pelo middleware JwtBearer real cobrem token assinado válido, emissor, audiência, expiração, assinatura e papel; HTTP 40/40. Chave HMAC é exclusiva de teste. Ainda faltam descoberta OIDC/JWKS remoto, assinatura assimétrica/rotação, tenant real, MFA e fluxo login/callback/logout. |
 | RF-03 | Participação do jogador na rodada | **Implementado e testado — mínimo de 2 em todos os caminhos de início** | `participantes_rodada`; `RepositorioRodadaPostgreSQL`; `RepositorioParticipacaoRodadaPostgreSQL`; `RepositorioSorteioPostgreSQL`; CI servidor `50664358349` | A transição explícita para `SORTEANDO` e a persistência direta da primeira bola a partir de `ABERTA` exigem dois usuários distintos e não revogados. A contagem ocorre na transação com bloqueio da rodada, serializando com revogação. Testes cobrem zero, um e dois participantes; CI 146/146. Falta ensaio concorrente distribuído específico e regra de entrada tardia. |
 | RF-04 | Compra, reserva e confirmação de cartelas | **Não implementado** | Existe distribuição operacional de cartelas, sem compra ou reserva | Não há estados completos de reserva/compra/confirmação, cobrança, expiração ou estorno. Não criar fluxo financeiro por inferência. |
 | RF-05 | Catálogo histórico de cartelas distintas | **Pendente de confirmação** | `GeradorCartela15` gera cartelas aleatórias por CSPRNG | A referência menciona catálogo histórico de 24.000 cartelas; esse catálogo não foi reconstruído nem validado. Não impor esse limite ao gerador atual. |
@@ -247,3 +247,13 @@ A validação é de integração com banco descartável; não representa teste d
 - Cobertura automatizada de DST executada com fuso controlado em testes unitários; falta homologação manual de browsers/dispositivos reais em fusos distintos.
 
 RF-01 possui validação automatizada do servidor, concorrência, recuperação lógica, ciclo CRUD do painel, filtros e conversão DST. Ainda não está homologado integralmente com OIDC real, ambiente hospedado/Neon, queda abrupta real ou matriz multiplataforma. **Production HOLD; Neon persistente sem alterações.**
+
+
+## 13. Complemento RF-02 — validação do middleware JWT
+
+- Commit servidor `04b12aa3ea267a6620d94ae971c885fd789c2184`, CI `50672958070` SUCCESS.
+- PostgreSQL 73/73, domínio 42/42, HTTP 40/40 — total **155/155**; zero falhas/ignorados.
+- Os sete novos cenários executam o middleware JwtBearer real com tokens HMAC assinados por chave local de teste. Cobrem validade, issuer, audience, expiração, assinatura inválida, autorização por papel e ausência de Bearer.
+- Builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável SUCCESS.
+
+A validação comprova a camada de validação JWT configurada no middleware. Não comprova descoberta OIDC, JWKS remoto/assimétrico, rotação de chaves, MFA ou tenant real. **RF-02 permanece parcial; Production HOLD.**
