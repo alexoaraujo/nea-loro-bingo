@@ -1402,6 +1402,9 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 - Não foi identificado defeito em `SKIP LOCKED`; a falha era isolamento inadequado da massa sintética.
 - Correção: data de criação sintética fixada em 2000-01-01, mantendo o relógio de reserva atual. Nenhuma mensagem anterior é apagada ou atualizada.
 - Commit corretivo: `9d72cc1a5638ff2d27de6f484eed5afc2a1dd3ff`.
-- Nova execução CI pendente; AUD-13 não será considerada aprovada antes do resultado verde.
+- Run `50560901809` — commit `9d72cc1a5638ff2d27de6f484eed5afc2a1dd3ff`: **SUCCESS**.
+- Persistência 45/45; domínio 36/36; API 7/7 — **88/88 testes aprovados**.
+- As 1.000 mensagens foram reservadas em dez lotes de 100, sem duplicidade.
+- Compilações sem avisos ou erros.
 
 **A falha foi registrada e corrigida antes de avançar. Nenhum dado real foi alterado.**
