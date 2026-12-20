@@ -775,3 +775,28 @@ A lista de eventos permitidos foi centralizada em `HubPainelPublico.EventoVisive
 **CI 417**, run `50643994138`: persistência 64/64, domínio 42/42, API HTTP 32/32; **138/138**, zero falhas/ignorados, builds 0 warnings/0 errors, backup/restauração PostgreSQL 18 SUCCESS.
 
 **Limite:** testes unitários validam a whitelist e testes SignalR validam o grupo; o ciclo real de leitura da Outbox, seleção de destinatários, filtro de sala pública e publicação ainda requer teste integrado completo. **PRODUCTION: HOLD.**
+
+
+## 26. Fluxo integrado Outbox → SignalR → WebSocket público (20/12/2026)
+
+PR #13 integrado à branch `platform/online-foundation`, merge commit `7a77f35d2610cf277ecfd72c3587ff9d9f164d61`.
+
+Teste integrado com PostgreSQL 18 descartável:
+1. Cria sala pública e rodada persistidas.
+2. Associa dois jogadores ativos.
+3. Sobe Kestrel com Hub público e instância real de `PublicadorOutboxSignalR`.
+4. Cliente conecta exclusivamente por WebSocket e inscreve-se na rodada.
+5. O motor persiste a bola e a mensagem Outbox na transação.
+6. O publicador reserva a mensagem, valida que a rodada pertence a sala pública e envia `PainelAtualizado` ao grupo.
+7. Cliente recebe rodada e tipo de evento, sem payload integral ou identificador de jogador.
+8. O teste confirma que a mensagem Outbox foi marcada como publicada.
+
+**CI 419**, run `50644558591`:
+- Persistência PostgreSQL: 65/65.
+- Domínio: 42/42.
+- API HTTP: 32/32.
+- Total: **139/139**, zero falhas/ignorados.
+- Builds: 0 warnings/0 errors.
+- Backup/restauração PostgreSQL 18: SUCCESS.
+
+**Limite restante:** o fluxo público foi comprovado com evento real. Ainda falta cenário negativo integrado que force associação de teste ao grupo de uma rodada privada e prove que o publicador não emite notificação, além de reconexão/cursor e falha abrupta. **PRODUCTION: HOLD.**
