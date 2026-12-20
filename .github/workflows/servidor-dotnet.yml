@@ -78,3 +78,59 @@ jobs:
           name: testes-servidor-dotnet
           path: "**/TestResults/*.trx"
           if-no-files-found: ignore
+
+  backup-restauracao-postgresql:
+    name: Validar backup e restauração PostgreSQL 18
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: nea_backup_origem
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nea_backup_origem"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v5
+
+      - name: Criar massa sintética de recuperação
+        run: |
+          docker run --rm --network host -e PGPASSWORD=postgres postgres:18-alpine \
+            psql -h 127.0.0.1 -U postgres -d nea_backup_origem -v ON_ERROR_STOP=1 -c \
+            "CREATE TABLE evidencia_recuperacao (id integer PRIMARY KEY, descricao text NOT NULL, criado_em timestamptz NOT NULL); INSERT INTO evidencia_recuperacao VALUES (1, 'registro-sintetico-de-validacao', '2026-01-01T00:00:00Z'), (2, 'integridade-pos-restauracao', '2026-01-02T00:00:00Z');"
+
+      - name: Gerar backup customizado e checksum
+        run: |
+          mkdir -p "$RUNNER_TEMP/backup"
+          docker run --rm --network host -v "$RUNNER_TEMP/backup:/backup" -e PGPASSWORD=postgres postgres:18-alpine \
+            pg_dump -h 127.0.0.1 -U postgres -d nea_backup_origem -Fc -f /backup/nea_backup.dump
+          test -s "$RUNNER_TEMP/backup/nea_backup.dump"
+          sha256sum "$RUNNER_TEMP/backup/nea_backup.dump" | tee "$RUNNER_TEMP/backup/nea_backup.dump.sha256"
+
+      - name: Restaurar em banco descartável independente
+        run: |
+          docker run --rm --network host -e PGPASSWORD=postgres postgres:18-alpine \
+            createdb -h 127.0.0.1 -U postgres nea_backup_restaurado
+          docker run --rm --network host -v "$RUNNER_TEMP/backup:/backup:ro" -e PGPASSWORD=postgres postgres:18-alpine \
+            pg_restore -h 127.0.0.1 -U postgres -d nea_backup_restaurado --exit-on-error /backup/nea_backup.dump
+          docker run --rm --network host -e PGPASSWORD=postgres postgres:18-alpine \
+            psql -h 127.0.0.1 -U postgres -d nea_backup_restaurado -v ON_ERROR_STOP=1 -Atc \
+            "SELECT count(*) || ':' || min(descricao) || ':' || max(descricao) FROM evidencia_recuperacao;" | tee "$RUNNER_TEMP/resultado-restauracao.txt"
+          grep -Fx "2:integridade-pos-restauracao:registro-sintetico-de-validacao" "$RUNNER_TEMP/resultado-restauracao.txt"
+
+      - name: Publicar evidências de backup e restauração
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: evidencia-backup-restauracao-postgresql
+          path: |
+            ${{ runner.temp }}/backup/nea_backup.dump.sha256
+            ${{ runner.temp }}/resultado-restauracao.txt
+          if-no-files-found: ignore
