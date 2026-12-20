@@ -11,16 +11,18 @@ namespace NeaLotoBingo.Api.TempoReal;
 /// </summary>
 [AllowAnonymous]
 public sealed class HubPainelPublico(
-    RepositorioPainelPublicoPostgreSQL repositorio) : Hub
+    IServiceProvider servicos) : Hub
 {
     public static string Grupo(Guid rodadaId) => $"painel-publico:{rodadaId:N}";
 
     public async Task InscreverRodada(Guid rodadaId)
     {
+        var repositorio = servicos.GetService<RepositorioPainelPublicoPostgreSQL>();
         if (rodadaId == Guid.Empty ||
+            repositorio is null ||
             !await repositorio.EhRodadaPublicaAsync(rodadaId, Context.ConnectionAborted))
         {
-            throw new HubException("Rodada pública não encontrada.");
+            throw new HubException("Rodada pública não encontrada ou persistência indisponível.");
         }
 
         await Groups.AddToGroupAsync(
