@@ -2565,3 +2565,28 @@ A inspeção READ-ONLY da branch `development` encontrou:
 A implementação deve ser feita em migration nova, preservando registros e identificadores já existentes. Não alterar nem executar migrations contra o banco legado. Antes de aplicar no Neon novo, inspecionar schema real, histórico de migrations e constraints; executar em transação e validar rollback/recuperação em ambiente controlado.
 
 Critérios novos de aceite: PR-021 a PR-034 do Adendo Normativo 1.1. PR-022 permanece bloqueado até decisão explícita sobre os quatro números de canto em 3×9. Rateio financeiro não deve ser ativado até implementar unidade por jogador distinto e política determinística de centavos.
+
+
+## Atualização de decisão — premiações padrão e especiais por rodada (20/12/2026)
+
+Decisão funcional mais recente, prevalecente sobre hipóteses anteriores:
+
+- **Padrão obrigatório em toda rodada:** Linha, Bingo principal e Acumulado.
+- **Especiais opcionais por rodada previamente determinada:** Quadra, Dupla-Linha e Bingo Consolação. Só entram na apuração se forem selecionadas e persistidas antes da primeira bola; configuração imutável depois do início.
+- **Quadra aprovada:** quatro números são o primeiro e o último números ocupados da primeira linha e o primeiro e o último números ocupados da terceira linha da cartela lógica. A regra independe da apresentação 3×5/3×9; espaços vazios nunca contam como cantos.
+- **Dupla-Linha:** duas linhas horizontais completas; “Duplo Loto” não pode gerar etapa/pagamento duplicado e, se mantido, será apenas alias.
+- **Bingo Consolação:** somente se habilitado; ocorre após o Bingo principal, excluindo da Consolação as cartelas que venceram o Bingo principal, sem excluir outras cartelas do mesmo jogador.
+- **Acumulado/Top Bola:** permanece padrão e vinculado ao Bingo principal, com limite atual de referência de 40 bolas inclusive; Consolação não habilita acumulado.
+
+### Impacto técnico e pendências
+
+1. Corrigir o catálogo/configuração para distinguir etapas padrão de modalidades especiais opcionais por rodada.
+2. Persistir a configuração e versão das etapas na rodada, congelando-a antes do sorteio.
+3. Implementar o avaliador de Quadra pelas quatro posições lógicas aprovadas e cobrir formatos 3×5 e 3×9.
+4. Implementar Dupla-Linha como etapa especial ativável, sem duplicidade de alias.
+5. Implementar o fluxo de Consolação condicional à configuração, com continuidade do sorteio somente quando habilitada.
+6. Garantir que o encerramento considere apenas etapas habilitadas; etapa especial desabilitada não pode bloquear a rodada.
+7. Criar migration aditiva e compatível; não editar migrations aplicadas, não apagar registros e não tocar no banco legado.
+8. Criar e executar os testes de aceite PR-035 a PR-043. Nenhum teste foi executado por esta atualização documental.
+
+**Estado:** decisão funcional confirmada; implementação e testes pendentes. Banco Neon persistente sem alterações. **PRODUCTION: HOLD.**
