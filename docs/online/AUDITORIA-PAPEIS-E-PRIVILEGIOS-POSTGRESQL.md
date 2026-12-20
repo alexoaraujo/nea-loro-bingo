@@ -1,0 +1,89 @@
+# Auditoria — papéis e privilégios mínimos PostgreSQL
+
+**Projeto:** NEA Loto Bingo Online  
+**Data:** 20/12/2026  
+**Branch de referência:** `platform/online-foundation`  
+**Estado:** scripts e testes automatizados aprovados em PostgreSQL 18 descartável; Neon persistente sem alterações  
+**Produção:** HOLD
+
+## 1. Objetivo
+
+Separar propriedade, migrações, execução da aplicação e leitura de auditoria. A API e os trabalhadores não devem usar credenciais administrativas nem poder apagar ou reescrever trilhas imutáveis.
+
+## 2. Papéis
+
+| Papel | Uso | Privilégio esperado |
+|---|---|---|
+| `nea_loto_owner` | Administrador/bootstrap do ambiente | LOGIN e CREATEROLE no modelo testado; nunca usado pela API |
+| `nea_loto_schema_owner` | Proprietário de schema e objetos | NOLOGIN; assume DDL e ownership |
+| `nea_loto_migrator` | Execução controlada de migrations | LOGIN, NOINHERIT; usa `SET ROLE nea_loto_schema_owner` |
+| `nea_loto_runtime` | API e trabalhadores | LOGIN, NOINHERIT; SELECT/INSERT e UPDATE explicitamente limitado |
+| `nea_loto_audit_reader` | Consulta de auditoria | LOGIN, NOINHERIT; SELECT somente |
+
+Senhas não são definidas pelos scripts nem versionadas. Devem ser criadas e rotacionadas no cofre/console do provedor.
+
+## 3. Matriz de privilégios do runtime
+
+O script `apps/servidor/NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/01_papeis_e_grants_neon.sql` concede:
+
+- `USAGE` no schema `public`, sem `CREATE`.
+- `SELECT, INSERT` nas tabelas existentes.
+- `UPDATE` somente em:
+  - `rodadas`;
+  - `outbox_mensagens`;
+  - `participantes_rodada`;
+  - `jogadores`;
+  - `etapas_premiacao_rodada`;
+  - `configuracoes_premiacao_rodada`;
+  - `salas`;
+  - `agendamentos_rodada`.
+- Nenhum `DELETE` ou `TRUNCATE` nas tabelas de negócio.
+- Nenhum privilégio DDL, ownership ou superusuário.
+
+O leitor de auditoria recebe `USAGE` e `SELECT`, sem INSERT/UPDATE/DELETE. O migrador só executa DDL depois de assumir explicitamente o papel proprietário. O script remove privilégios implícitos de PUBLIC e define privilégios padrão para tabelas futuras.
+
+## 4. Correção encontrada na revisão estática
+
+A comparação dos comandos SQL dos repositórios com a lista de grants encontrou dois UPDATEs operacionais que não estavam autorizados:
+
+1. `agendamentos_rodada`: o trabalhador atualiza estado, lease, tentativas, horário e conclusão do agendamento.
+2. `configuracoes_premiacao_rodada`: o apurador congela a configuração de premiação no início da apuração.
+
+Os dois objetos foram adicionados à lista explícita de UPDATE. A correção não concede DELETE. O histórico `eventos_agendamento_rodada` permanece sem UPDATE/DELETE para runtime e tem trigger que rejeita alteração/exclusão.
+
+## 5. Teste automatizado
+
+O teste `PapeisNeonPostgreSQLTests.ScriptDePapeisFuncionaComAdministradorNaoSuperusuario` cria banco e papéis isolados em PostgreSQL 18 descartável, executa as migrations e o script de grants e conecta usando as credenciais de runtime, auditor e migrador.
+
+Asserções adicionais desta revisão:
+- runtime possui UPDATE em `agendamentos_rodada` e consegue alterar o horário de um agendamento de teste;
+- runtime possui UPDATE em `configuracoes_premiacao_rodada`;
+- runtime não possui DELETE em agendamentos;
+- runtime não possui UPDATE/DELETE em `eventos_agendamento_rodada`;
+- audit reader possui SELECT no histórico, mas não INSERT.
+
+## 6. Evidência de CI
+
+- Commit: `46fa6de402c3e2cf939d6042c822d84577422984`.
+- Run: `50673396095` — **SUCCESS**.
+- PostgreSQL: 73/73.
+- Domínio: 42/42.
+- API HTTP: 40/40.
+- Total: **155/155**, zero falhas/ignorados.
+- Builds: zero warnings e zero errors.
+- Backup/restauração PostgreSQL 18 descartável: SUCCESS.
+
+## 7. Limites e pendências
+
+- O teste prova os grants no PostgreSQL 18 descartável, não no Neon persistente.
+- Criar/validar credenciais separadas no Neon exige autorização específica.
+- Ainda falta executar a API completa usando exclusivamente `nea_loto_runtime`.
+- Ainda falta executar consultas de auditoria com `nea_loto_audit_reader`.
+- Confirmar no provedor a compatibilidade de ownership, memberships, grants e políticas de banco.
+- Preparar backup independente e procedimento de rollback antes de qualquer aplicação.
+
+## 8. Preservação
+
+Nenhuma migration, role, grant ou dado foi alterado no Neon persistente. Nenhum banco legado foi modificado. As branches `development` e `platform/online-foundation` permanecem separadas.
+
+**PRODUCTION: HOLD.**
