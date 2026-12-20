@@ -40,7 +40,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 
 ## Situação atual
 
-A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação na branch `platform/online-foundation` inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, React/PWA, salas, rodadas, cartelas, apuração tradicional, auditoria e Outbox. A execução integral 50564224188 aprovou 52 testes PostgreSQL, 36 de domínio e 13 HTTP: **101/101**. A execução seguinte 50564393967 também terminou com sucesso nos dois jobs, incluindo backup/restauração PostgreSQL 18 descartável.
+A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação na branch `platform/online-foundation` inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, React/PWA, salas, rodadas, cartelas, apuração tradicional, auditoria e Outbox. A execução integral 50571578373 (run 324) aprovou 52 testes PostgreSQL, 36 de domínio e 14 HTTP: **102/102**. O job de backup/restauração PostgreSQL 18 descartável também terminou com sucesso. O novo teste comprova HTTP 503 quando a conexão PostgreSQL está indisponível.
 
 O Neon novo `nea-loto-bingo-online` (PostgreSQL 18) foi inspecionado em leitura e permanece com somente o schema `public`, sem tabelas de negócio; migrations 001–019 e papéis ainda não foram aplicados. OIDC real, transporte SignalR/reconexão em rede, E2E de navegador, observabilidade operacional, RPO/RTO e homologação multiplataforma continuam pendentes. Não conectar ao SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. Produção permanece **HOLD**.
 
