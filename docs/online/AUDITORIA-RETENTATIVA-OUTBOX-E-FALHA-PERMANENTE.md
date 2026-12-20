@@ -1,0 +1,40 @@
+# AUD-17 — Retentativa exponencial e falha permanente da Outbox
+
+**Estado inicial:** implementação e teste adicionados; aguardando CI.  
+**Escopo:** PostgreSQL 18 efêmero; não envolve Neon nem bancos legados.
+
+## Lacuna encontrada
+
+A Outbox reservava mensagens pendentes e permitia nova tentativa após falha, mas não tinha intervalo progressivo entre tentativas nem limite de tentativas. Uma integração persistentemente indisponível poderia gerar tentativas contínuas e sem fim.
+
+## Implementação
+
+- Migration `018_politica_retentativa_outbox.sql` adiciona `disponivel_em_utc` e `falha_permanente_em_utc`, com índice parcial para mensagens publicáveis.
+- Reserva ignora mensagens ainda em espera e mensagens marcadas como falha permanente.
+- Falha calcula espera exponencial: atraso-base multiplicado por potência de dois, limitado pelo teto configurado.
+- Política padrão: 5 segundos de base, máximo de 1 hora e 10 tentativas.
+- Ao atingir o limite, a mensagem é retirada da fila automática e permanece preservada para análise; não é apagada.
+- O publicador antigo não pode confirmar uma mensagem já marcada como falha permanente.
+
+## Teste automatizado
+
+`OutboxAplicaRetentativaExponencialELimiteDeFalhasPermanentes` valida:
+1. primeira falha com espera de 2 segundos;
+2. segunda falha com espera de 4 segundos;
+3. terceira falha atinge o limite configurado de três tentativas;
+4. mensagem não é reservada antes dos prazos;
+5. mensagem não volta à fila depois de marcada como falha permanente;
+6. tentativas, último erro e estado terminal permanecem persistidos.
+
+## Critérios de aceite
+
+- [ ] Migration 018 aplicada no PostgreSQL efêmero.
+- [ ] Teste de backoff e limite aprovado.
+- [ ] Testes anteriores de reserva, recuperação e concorrência aprovados.
+- [ ] Suíte integral aprovada no CI.
+
+## Limites e pendências
+
+A política ainda não inclui painel operacional, endpoint de consulta/reativação, alertas, métricas de idade da fila, retentativa manual com trilha de auditoria ou integração com provedor externo. A reativação manual deve ser uma operação explícita, autorizada e auditável; não será implementada por alteração direta de dados.
+
+**Migration 018 não aplicada ao Neon. Production: HOLD.**
