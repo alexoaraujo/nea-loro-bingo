@@ -1625,3 +1625,61 @@ A tentativa de ler diretamente pela branch `development` os arquivos `Migrations
 7. Manter Neon sem alterações até revisão e autorização específica.
 
 **Estado: BLOQUEIO DE INTEGRAÇÃO REGISTRADO. Nenhum merge foi realizado. Nenhuma migration foi aplicada. PRODUCTION: HOLD.**
+
+
+
+## 35. Revalidação da divergência e inspeção estática da linha online — 2026-12-20
+
+### 35.1 Pontas e contagem atualizadas
+
+Nova comparação GitHub, realizada em 2026-12-20:
+
+- Base comum: `f8961982494d8fa077809dd4d68ffa81595c2cf2`.
+- Ponta de `development`: `a865c77e05f83ffe347b352292b5c47ffbf0d091`.
+- Ponta de `platform/online-foundation`: `d8e152bd0823c6e218a75f3b08ff6fa4085b2e94`.
+- Estado: **diverged**.
+- `platform/online-foundation`: **235 commits à frente**.
+- `development`: **38 commits à frente**.
+
+A contagem anterior de 35 commits de `development` ficou desatualizada após novos commits documentais. A comparação atual identificou 38 commits exclusivos de `development`; não se deve reaproveitar a contagem anterior.
+
+### 35.2 Conteúdo online confirmado por leitura direta
+
+Na ponta `platform/online-foundation`, foram lidos diretamente:
+
+- Migrations 012–016, 018 e 019; a migration 017 também consta na comparação e no README técnico.
+- Script `Seguranca/01_papeis_e_grants_neon.sql`.
+- Rota administrativa da Outbox `RotasOutboxOperacional.cs`.
+- Inicialização da API `Program.cs`.
+- Workflow `.github/workflows/servidor-dotnet.yml`.
+- README técnico do servidor.
+
+A migration 012 vincula marcação manual à bola da mesma rodada. A 013 reforça vínculo da idempotência e validação da matriz de cartela. A 014 exige correspondência entre proprietário e cartela. A 015 vincula número/sequência ao registro da bola. A 016 protege registros auditáveis contra UPDATE/DELETE/TRUNCATE e protege etapas de premiação encerradas. A 018 implementa disponibilidade/retentativa e falha permanente da Outbox. A 019 registra reativações administrativas em trilha imutável, preservando o contador histórico.
+
+A API expõe resumo, falhas permanentes e reativações da Outbox sob política Administrador. O `Program.cs` configura JWT/OIDC, RBAC, SignalR autenticado, resposta 503 para indisponibilidade PostgreSQL e recuperação paginada de eventos. O workflow da linha online executa testes de domínio, persistência PostgreSQL 18 efêmero, testes HTTP e job separado de backup/restauração PostgreSQL 18 efêmero.
+
+### 35.3 Limites da evidência de CI
+
+A consulta de execuções associadas ao SHA da ponta online não retornou runs de evento `push` para esse SHA exato. Portanto, nesta continuação não foi possível confirmar um CI recente da ponta atual `d8e152bd...`. O README da linha online registra execuções históricas 336/337 com 106/106 testes e backup/restauração aprovados, mas esses registros históricos não substituem uma execução vinculada à ponta atual.
+
+Na branch `development`, permanece comprovada somente a execução 338 (run ID `50573018781`), com 65/65 testes, conforme seção 33. Não atribuir os resultados históricos 106/106 à ponta atual de nenhuma branch sem correspondência exata de SHA e execução.
+
+### 35.4 Revisão estática e riscos a resolver
+
+1. O README técnico da linha online contém descrições conflitantes sobre o escopo de migrations testadas: a seção de migrations lista 001–019 e informa que não foram aplicadas ao Neon; a seção de limites ainda menciona 001–010 como testadas. Corrigir a documentação para indicar precisamente quais migrations foram efetivamente executadas em CI e em qual execução.
+2. O mesmo README contém referência textual a funcionalidades da Outbox como implementadas “na branch de desenvolvimento”; o código inspecionado pertence à referência `platform/online-foundation`. Corrigir a atribuição para evitar falsa indicação de disponibilidade em `development`.
+3. A consulta de workflow por SHA não retornou execução atual; executar/obter CI da ponta online antes de promover.
+4. Revisar o script de papéis/grants com teste específico no PostgreSQL/Neon compatível, incluindo propriedade do schema, associação SET ROLE, privilégios de funções e privilégios padrão. O script não foi aplicado ao Neon.
+5. Fazer revisão independente de segurança das rotas de reativação Outbox, incluindo autorização administrativa, justificativa, limite de reativações, concorrência e auditoria.
+6. Confirmar comportamento real de reconexão SignalR e deduplicação no cliente; os testes HTTP de negociação e recuperação paginada não comprovam perda de rede em dispositivos reais.
+7. O workflow usa PostgreSQL efêmero para backup/restauração; isso não valida retenção externa, criptografia, RPO/RTO ou recuperação do Neon.
+
+### 35.5 Ações realizadas e decisão
+
+- Recomparadas as branches e corrigida a contagem para 235/38.
+- Inspecionados diretamente os artefatos centrais de integridade, segurança, Outbox, API e workflow na branch online.
+- Nenhum merge, cherry-pick ou rebase foi executado.
+- Nenhuma migration foi executada em banco persistente.
+- Neon, SQL Server legado e clone dbBingo permaneceram intocados.
+
+**Decisão: manter as duas branches preservadas; preparar CI da ponta online e corrigir a documentação contraditória antes de qualquer integração. PRODUCTION: HOLD.**
