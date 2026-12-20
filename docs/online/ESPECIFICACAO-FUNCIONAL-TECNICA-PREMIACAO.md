@@ -680,3 +680,34 @@ Cenários executados:
 - Backup/restauração PostgreSQL 18: SUCCESS.
 
 A validação simula recuperação por nova instância de repositório sobre o mesmo banco de testes; ainda não substitui teste de reinício real do processo/contêiner, falha abrupta e reconexão WebSocket em ambiente de homologação. **PRODUCTION: HOLD.**
+
+
+## 22. Painel público em tempo real — SignalR integrado (20/12/2026)
+
+PR #8 integrado à branch `platform/online-foundation`, merge commit `d26ef1fdd14845f253771e16ea42cf06a99fb896`.
+
+### Canal público
+
+- Hub: `/hubs/painel-publico`.
+- Conexão anônima permitida somente neste Hub de leitura pública.
+- Método `InscreverRodada(rodadaId)` valida no servidor que a rodada pertence a uma sala `PUBLICA`.
+- Grupo SignalR: `painel-publico:{rodadaId}`.
+- Eventos públicos permitidos: `BOLA_SORTEADA`, `ETAPA_PREMIACAO_CONCLUIDA`, `ACUMULADO_RESULTADO_APURADO`, `ESTADO_RODADA_ALTERADO` e `RODADA_CONCLUIDA`.
+- A notificação contém somente identificador da mensagem, rodada, tipo de evento e instante UTC; não transporta payload de jogador, identificadores pessoais ou conteúdo integral da Outbox.
+- O Hub privado `/hubs/bingo` permanece autenticado e continua enviando eventos completos somente a usuários associados.
+
+### Cliente e recuperação
+
+- Painel React conecta ao Hub público, inscreve-se na rodada e atualiza o estado via endpoint HTTP após cada notificação.
+- Reconexão automática reinscreve a conexão no grupo e busca novamente o estado completo.
+- Consulta HTTP periódica a cada 15 segundos permanece como contingência quando SignalR não está disponível.
+- A associação ao grupo é perdida automaticamente no encerramento da conexão; a reinscrição exige nova validação de sala pública.
+
+### Evidência
+
+- CI servidor run 406, ID `50642048559`: persistência 64/64, domínio 42/42, API HTTP 20/20; **126/126**, zero falhas/ignorados, builds 0 warnings/0 errors, backup/restauração PostgreSQL 18 SUCCESS.
+- Workflow Web React run 67, ID `50642048576`: testes e build SUCCESS.
+
+### Limite da validação
+
+A CI validou compilação, testes existentes e negociação HTTP anônima do Hub. Ainda falta teste E2E com cliente SignalR real para confirmar entrega da notificação, inscrição em sala pública, rejeição de sala privada, queda de conexão, reconexão e recuperação por cursor. **PRODUCTION: HOLD.**
