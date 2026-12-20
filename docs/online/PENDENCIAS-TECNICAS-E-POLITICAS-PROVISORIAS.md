@@ -2129,3 +2129,68 @@ A execução acionada pelo commit `16063d29446373a9e77aaf7454d97acc463f0bad` dev
 - o backup/restauração continuar aprovado.
 
 **Estado:** CI 355 reprovado; correção de consulta submetida; nova execução pendente. **PRODUCTION: HOLD.**
+
+
+## 49. Resultado final do CI 357 — validação de privilégios PostgreSQL 18 — 2026-12-20
+
+### 49.1 Resultado da execução
+
+<badge>SUCCESS</badge>
+
+- Repositório: `alexoaraujo/nea-loro-bingo`.
+- Branch: `platform/online-foundation`.
+- Run: **357**, ID `50627398738`.
+- Commit exato: `16063d29446373a9e77aaf7454d97acc463f0bad`.
+- Resultado global: **SUCCESS**.
+- Job de compilação e testes: **SUCCESS**.
+- Job de backup/restauração PostgreSQL 18: **SUCCESS**.
+
+### 49.2 Testes executados
+
+| Suíte | Aprovados | Reprovados | Ignorados |
+|---|---:|---:|---:|
+| Persistência / integração PostgreSQL 18 | 52 | 0 | 0 |
+| Domínio | 36 | 0 | 0 |
+| API HTTP | 18 | 0 | 0 |
+| **Total** | **106** | **0** | **0** |
+
+As compilações da persistência, API e projetos de teste registraram **0 warnings e 0 errors**.
+
+### 49.3 Validação de privilégios — resultado confirmado
+
+O teste dedicado executou em um segundo cluster PostgreSQL 18 descartável, separado do cluster da suíte comum. O teste comprovou:
+
+- administrador de teste com `CREATEROLE` e sem `SUPERUSER`;
+- criação do papel proprietário pelo administrador e habilitação explícita de `SET ROLE` sem herança permanente;
+- execução das migrations como `nea_loto_owner`;
+- execução do script de privilégios como administrador não-superusuário;
+- runtime conecta, lê e insere; atualiza a tabela operacional autorizada; não atualiza a tabela de validação, não exclui e não cria objetos;
+- audit_reader conecta e consulta, mas não insere;
+- migrator não cria objetos diretamente; assume `nea_loto_owner` e consegue criar/remover objeto de teste;
+- default privileges aplicados a uma tabela criada depois do script.
+
+As mensagens `permission denied` registradas no log do segundo cluster são resultados esperados das tentativas negativas verificadas por asserções; não representam falhas do teste. A suíte terminou com 52/52 aprovações.
+
+### 49.4 Evidências do GitHub Actions
+
+- Artefato de testes: `testes-servidor-dotnet`, ID `17366028525`, SHA-256 `175dd3622c48047c717d58b997daa7af69b5eeb8db0ec1ae4d8653ccf285e155`.
+- Artefato backup/restauração: `evidencia-backup-restauracao-postgresql`, ID `17365994440`, SHA-256 `c4cdd8218c52b83ced23af455a02ea55688987544ef4620e651de4bd10648fd1`.
+
+### 49.5 Limites da aprovação
+
+O CI 357 valida o script e os privilégios no modelo de teste PostgreSQL 18 descartável. Não comprova:
+- execução no Neon ou equivalência integral de permissões específicas do provedor;
+- aplicação de migrations em banco persistente;
+- operação de produção, recuperação de dados reais ou RPO/RTO;
+- homologação funcional completa, carga ou segurança externa.
+
+Nenhuma conexão foi aberta ao Neon e nenhum banco persistente foi alterado. O script está **validado no cenário descartável do CI**, mas sua aplicação no Neon continua condicionada a plano, credenciais, backup e autorização próprios.
+
+### 49.6 Próxima sequência
+
+1. Atualizar a documentação operacional do script com a exigência de executar pelo administrador que criou o papel owner ou possui `ADMIN OPTION`, e com o uso explícito de `SET ROLE`.
+2. Preparar plano de homologação Neon somente leitura/pré-checagem, sem executar DDL até autorização explícita.
+3. Continuar a matriz funcional derivada da referência do Sorteio.exe: aquisição/distribuição de cartelas, elegibilidade, marcação automática, apuração simultânea e separação de prêmio/crédito/pagamento.
+4. Preservar divergência entre branches; nenhuma integração automática.
+
+**Conclusão:** CI 357 aprovado: **106/106 testes**, zero falhas e zero ignorados; teste de privilégios com administrador não-superusuário aprovado em PostgreSQL 18 descartável; backup/restauração sintéticos aprovados. **PRODUCTION: HOLD.**
