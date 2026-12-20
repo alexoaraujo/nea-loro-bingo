@@ -28,6 +28,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 18. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
 19. [Relatório de continuidade técnica — 19/12/2026](RELATORIO-CONTINUIDADE-2026-12-19.md)
 20. [Guia de bootstrap e privilégios PostgreSQL](GUIA-BOOTSTRAP-E-PRIVILEGIOS-POSTGRESQL.md)
+21. [Matriz de rastreabilidade da referência Sorteio.exe](MATRIZ-RASTREABILIDADE-REFERENCIA-SORTEIO-LEGADO.md)
 
 ## Regras de idioma e nomenclatura
 
