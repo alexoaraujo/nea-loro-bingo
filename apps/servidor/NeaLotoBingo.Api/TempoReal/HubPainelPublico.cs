@@ -17,10 +17,10 @@ public sealed class HubPainelPublico(
 
     public async Task InscreverRodada(Guid rodadaId)
     {
-        var repositorio = servicos.GetService<RepositorioPainelPublicoPostgreSQL>();
+        var validador = servicos.GetService<IValidadorRodadaPublica>();
         if (rodadaId == Guid.Empty ||
-            repositorio is null ||
-            !await repositorio.EhRodadaPublicaAsync(rodadaId, Context.ConnectionAborted))
+            validador is null ||
+            !await validador.EhRodadaPublicaAsync(rodadaId, Context.ConnectionAborted))
         {
             throw new HubException("Rodada pública não encontrada ou persistência indisponível.");
         }
