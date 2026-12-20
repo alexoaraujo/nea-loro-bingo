@@ -65,6 +65,7 @@ Nenhuma dessas strings deve ser commitada. Segredos devem ser adicionados direta
 
 - CI das migrations 001–017 verde em PostgreSQL 18 descartável.
 - Revisão de constraints, triggers, chaves estrangeiras e privilégios.
+- AUD-14 aprovada no CI e política operacional de backup/restore, RPO/RTO, retenção, custódia e restauração do provedor documentadas.
 - Backup/branch de recuperação e procedimento de rollback documentado.
 - Papéis separados criados com grants mínimas e credenciais provisionadas no cofre.
 - Connection string runtime testada sem privilégios DDL.
