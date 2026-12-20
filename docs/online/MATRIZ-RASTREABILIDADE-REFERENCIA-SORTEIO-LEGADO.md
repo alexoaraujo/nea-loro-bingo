@@ -1,8 +1,8 @@
 # Matriz de rastreabilidade — referência funcional do Sorteio.exe
 
 **Referência de origem:** `Referencia_Tecnica_Completa_Sorteio_Bingo.docx`, versão 1.0, 19/12/2026.  
-**Código avaliado:** branch `platform/online-foundation`, commit `4f1a8ad9c7176c02eb91e7ea23d6062eafbb2d87`.  
-**Última validação CI:** CI 426 — 140/140 testes.  
+**Código avaliado:** branch `platform/online-foundation`, commit `c5889169a66add0fffb36bbb037c51f39ca2fc31`.  
+**Última validação geral anterior:** CI 426 — 140/140 testes. **Agendamento:** CI de correção em execução; ver seção 9.  
 **Idioma:** português do Brasil.  
 **Estado do produto:** desenvolvimento; Production HOLD.
 
@@ -20,7 +20,7 @@ A aprovação do CI 371 comprova as suítes executadas, não a homologação int
 
 | ID | Requisito da referência | Estado no NEA Loto Bingo | Evidência no código atual | Lacuna / decisão necessária |
 |---|---|---|---|---|
-| RF-01 | Programar sala e rodada, com ciclo de vida controlado | **Requisito confirmado; implementação pendente** | `ESPECIFICACAO-AGENDAMENTO-DE-RODADAS.md`; rotas de salas; `RepositorioRodadaPostgreSQL`; máquina de estados | Agendamento pontual aprovado. Padrão técnico seguro: o horário abre a rodada para participação, sem sortear bola automaticamente; operador inicia o sorteio. Faltam migration, trabalhador persistente, lease, idempotência, API, interface e testes concorrentes/recuperação. Recorrência não definida. |
+| RF-01 | Programar sala e rodada, com ciclo de vida controlado | **Implementação inicial criada; homologação pendente** | Migration 022; `RepositorioAgendamentoRodadaPostgreSQL`; `TrabalhadorAgendamentoRodadas`; `RotasAgendamentoRodadas`; testes PostgreSQL | API criar/consultar/reagendar/cancelar, lease com `SKIP LOCKED`, histórico imutável e abertura programada sem sorteio foram implementados. CI inicial encontrou corrida na asserção do teste; teste corrigido. CI final em execução. Faltam recuperação de lease expirado, concorrência cancelamento/reagendamento, listagem paginada, interface e homologação de fuso. Recorrência não definida. |
 | RF-02 | Cadastro, autenticação e identificação do jogador | **Parcial** | Rotas de jogadores; JWT/OIDC; políticas Jogador/Operador/Administrador | A API usa identidade autenticada e `sub`; falta homologação completa com provedor OIDC real e fluxo de perfil ponta a ponta. |
 | RF-03 | Participação do jogador na rodada | **Implementado e testado — mínimo de 2** | `participantes_rodada`; `RepositorioRodadaPostgreSQL`; `RepositorioParticipacaoRodadaPostgreSQL`; testes PostgreSQL do CI 375 | A transição para `SORTEANDO` exige dois usuários distintos e não revogados. Associação, revogação e início bloqueiam a mesma linha da rodada para serializar operações. Testes cobrem zero, um, dois e revogado. Falta ensaio concorrente distribuído específico e regra de entrada tardia. |
 | RF-04 | Compra, reserva e confirmação de cartelas | **Não implementado** | Existe distribuição operacional de cartelas, sem compra ou reserva | Não há estados completos de reserva/compra/confirmação, cobrança, expiração ou estorno. Não criar fluxo financeiro por inferência. |
@@ -124,3 +124,17 @@ A aprovação cobre a implementação do mínimo de dois participantes ativos e 
 - Esses resultados não homologam o agendamento, que permanece pendente de implementação, nem a operação em Neon persistente ou produção.
 
 **PRODUCTION: HOLD.**
+
+
+## 9. Implementação inicial do agendamento — evidências
+
+- Commit da implementação em avaliação: `c5889169a66add0fffb36bbb037c51f39ca2fc31`.
+- Migration 022 cria agendamentos e eventos; histórico bloqueia UPDATE/DELETE.
+- O repositório reserva agendamentos vencidos com `FOR UPDATE SKIP LOCKED` e lease; o trabalhador recupera lease expirado.
+- API autenticada permite criar, consultar, reagendar e cancelar; data/hora exige fuso explícito.
+- Testes adicionados: ciclo criar/reagendar/cancelar e histórico; reserva por duas instâncias; abertura da rodada sem iniciar sorteio.
+- Runs intermediários de compilação e testes existentes passaram: `50656231185`, `50656272712`, `50656287325`, `50656308083`, `50656318191`.
+- Run `50656362595`: 67/68 testes PostgreSQL; falha por asserção observando a transição intermediária ABERTA/PROCESSANDO. Teste ajustado.
+- Run `50656525919`: aguardando conclusão no momento do registro.
+
+**Não considerar RF-01 homologado até CI final e testes adicionais. Production HOLD.**
