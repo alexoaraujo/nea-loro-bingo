@@ -3265,13 +3265,19 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         try
         {
             var limite = DateTimeOffset.UtcNow.AddSeconds(10);
-            while (DateTimeOffset.UtcNow < limite
-                && await ObterEstadoAsync(rodadaId) != "ABERTA")
+            AgendamentoRodada? agendamento = null;
+            string estadoRodada = string.Empty;
+            while (DateTimeOffset.UtcNow < limite)
+            {
+                estadoRodada = await ObterEstadoAsync(rodadaId);
+                agendamento = await _agendamentos.ObterPorRodadaAsync(rodadaId, CancellationToken.None);
+                if (estadoRodada == "ABERTA" && agendamento?.Estado == "EXECUTADO")
+                    break;
                 await Task.Delay(100);
+            }
 
-            Assert.Equal("ABERTA", await ObterEstadoAsync(rodadaId));
+            Assert.Equal("ABERTA", estadoRodada);
             Assert.Equal(0, await ContarBolasAsync(rodadaId));
-            var agendamento = await _agendamentos.ObterPorRodadaAsync(rodadaId, CancellationToken.None);
             Assert.NotNull(agendamento);
             Assert.Equal("EXECUTADO", agendamento.Estado);
         }
