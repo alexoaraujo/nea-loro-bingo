@@ -1601,7 +1601,7 @@ Comparação realizada pelo GitHub entre `development` (base) e `platform/online
 - `platform/online-foundation`: **235 commits à frente** de `development`.
 - `development`: **35 commits à frente** de `platform/online-foundation` (quatro commits documentais adicionais foram registrados após a primeira comparação).
 - Base comum: `f8961982494d8fa077809dd4d68ffa81595c2cf2`.
-- Referência da comparação: commit de `development` `1649f283652388022aef2c326d7aa12e29c2c66d` ponta de `platform/online-foundation` `d8e152bd0823c6e218a75f3b08ff6fa4085b2e94` e ponta de `development` `c204339bf68bb6f7de0bf9956ee5d10e8f2cd71b`.
+- Referência da comparação: commit de `development` `1649f283652388022aef2c326d7aa12e29c2c66d` ponta de `platform/online-foundation` `d8e152bd0823c6e218a75f3b08ff6fa4085b2e94` e ponta de `development` antes dos registros documentais subsequentes `c204339bf68bb6f7de0bf9956ee5d10e8f2cd71b`; a ponta atual após este registro é `145f22e4afbe890a54c57b457e6bd7312f674c8d`.
 
 A comparação listou, entre outras diferenças, migrations 012–019, script de papéis/grants Neon, reforços de autorização, rotas operacionais da Outbox, testes adicionais de domínio/persistência/API e auditorias documentais como presentes na linha `platform/online-foundation`.
 
