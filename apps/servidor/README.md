@@ -109,3 +109,10 @@ O workflow possui um job isolado de validação básica de pg_dump -Fc e pg_rest
 A revisão estática identificou que as migrations 012 e 013 referenciam `bolas_sorteadas(rodada_id, id)` por chave estrangeira composta. A PK individual em `id` não atende à exigência do PostgreSQL de uma chave única sobre a lista exata de colunas referenciada. A migration 012 foi corrigida para criar previamente o índice único aditivo `uq_bolas_sorteadas_rodada_id` sobre `(rodada_id, id)`, antes de criar a FK. Correção commitada em `97c06ba905d18306e847ddd6b01c7fae75a2fd22`.
 
 A correção foi revisada estaticamente, mas ainda **não foi executada** em PostgreSQL efêmero nem em banco persistente. A consulta de execuções GitHub Actions associadas ao SHA retornou lista vazia; portanto, não há aprovação de CI para este commit. Antes de homologar migrations, executar a cadeia 001–019 em PostgreSQL 18 descartável, incluindo teste de rollback e validação de constraints/índices. Nenhum Neon ou banco legado foi acessado.
+
+
+### Revisão de dependências das chaves compostas — 2026-12-20
+
+Uma primeira leitura isolada das migrations 001 e 012 sugeriu ausência de índice UNIQUE para `bolas_sorteadas(rodada_id, id)`. A revisão da cadeia completa identificou que a migration 007 já cria `uq_bolas_sorteadas_rodada_id` antes das migrations 012 e 013. Portanto, não havia falha de pré-condição nessa referência. Uma tentativa de adicionar o mesmo índice com `IF NOT EXISTS` na migration 012 foi removida por redundância. Commit de remoção: `b2dc122ee0fe1fbe975a0eb95e42816c8199330e`. A migration 012 permanece sem alteração funcional.
+
+A verificação foi estática. A cadeia 001–019 ainda precisa ser executada em PostgreSQL 18 descartável para comprovar ordem, constraints, triggers, rollback e compatibilidade com o código. Não houve execução em banco persistente.
