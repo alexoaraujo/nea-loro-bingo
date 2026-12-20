@@ -3364,5 +3364,43 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         comando.Parameters.AddWithValue("id", rodadaId);
         return (string)(await comando.ExecuteScalarAsync())!;
     }
+
+    [Fact]
+    public async Task ListagemAgendamentosFiltraEAplicaPaginacaoComTotalConsistente()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodada1 = await _rodadas.CriarAsync("operador-lista-agenda-1", agora, CancellationToken.None);
+        var rodada2 = await _rodadas.CriarAsync("operador-lista-agenda-2", agora, CancellationToken.None);
+        var rodada3 = await _rodadas.CriarAsync("operador-lista-agenda-3", agora, CancellationToken.None);
+
+        await _agendamentos.CriarAsync(
+            rodada1, agora.AddHours(3), "operador-lista-agenda-1", agora, CancellationToken.None);
+        await _agendamentos.CriarAsync(
+            rodada2, agora.AddHours(3).AddSeconds(1), "operador-lista-agenda-2", agora, CancellationToken.None);
+        await _agendamentos.CriarAsync(
+            rodada3, agora.AddHours(3).AddSeconds(2), "operador-lista-agenda-3", agora, CancellationToken.None);
+        await _agendamentos.CancelarAsync(
+            rodada3, "operador-lista-agenda-3", agora.AddSeconds(1), CancellationToken.None);
+
+        var inicio = agora.AddHours(3).AddSeconds(-1);
+        var fim = agora.AddHours(3).AddSeconds(3);
+        var primeiraPagina = await _agendamentos.ListarAsync(
+            "AGENDADO", inicio, fim, 1, 1, CancellationToken.None);
+        var segundaPagina = await _agendamentos.ListarAsync(
+            "AGENDADO", inicio, fim, 2, 1, CancellationToken.None);
+
+        Assert.Equal(2, primeiraPagina.Total);
+        Assert.Equal(1, primeiraPagina.Pagina);
+        Assert.Equal(1, primeiraPagina.Tamanho);
+        Assert.Single(primeiraPagina.Itens);
+        Assert.Equal(rodada1, primeiraPagina.Itens[0].RodadaId);
+
+        Assert.Equal(2, segundaPagina.Total);
+        Assert.Equal(2, segundaPagina.Pagina);
+        Assert.Single(segundaPagina.Itens);
+        Assert.Equal(rodada2, segundaPagina.Itens[0].RodadaId);
+    }
+
+
 }
 
