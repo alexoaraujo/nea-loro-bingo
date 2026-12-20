@@ -38,7 +38,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | ID | Item | Estado real | Critério remanescente |
 |---|---|---|---|
 | TEC-001 | Persistência PostgreSQL | Sorteio, rodadas, salas, participantes, cartelas, apuração e auditoria implementados | Testes adicionais de falha/recuperação e homologação Neon |
-| TEC-002 | Migrations e papéis Neon | Migrations 001–011 criadas e testadas no PostgreSQL descartável; Neon novo permanece vazio | Aplicar migrations após autorização operacional; criar e revisar papéis mínimos |
+| TEC-002 | Migrations e papéis Neon | Migrations 001–019 criadas e testadas no PostgreSQL 18 descartável; inspeção somente de leitura confirma Neon novo sem tabelas de negócio | Revisar migrations e papéis mínimos; aplicar somente no plano de homologação autorizado |
 | TEC-003 | Máquina de estados | Transições transacionais e eventos imutáveis implementados; encerramento automático por cartela cheia | Privilégios append-only, proteção contra alteração direta e trilha administrativa |
 | TEC-004 | Outbox transacional | Persistência, reserva, tentativas e publicação SignalR implementadas | Dead-letter, métricas, alertas e teste de falha prolongada |
 | TEC-005 | SignalR e recuperação | Hub autenticado, publicação privada por usuário e replay REST por cursor implementados | Testes reais de transporte, reconexão, perda de rede e deduplicação no navegador |
@@ -1049,3 +1049,452 @@ A migration 011 será exercitada no PostgreSQL efêmero do CI. Ela **não foi ap
 
 
 - Run 240 (**50545458529**) terminou **SUCCESS**: PostgreSQL 33/33, domínio 25/25 e API HTTP 7/7 = **65/65**. O teste adicional confirmou que repetir a atribuição do mesmo estado da sala não duplica evento de auditoria.
+
+
+## 12. Continuação — auditoria das cartelas e testes adicionais (19/12/2026)
+
+### Evidência e decisão
+- Criado `docs/online/AUDITORIA-GERACAO-E-ESTRUTURA-CARTELAS.md`.
+- A auditoria confirma 15 posições e três grupos de cinco no contrato do `ctrlCartela15`.
+- A distribuição numérica e o algoritmo específico de geração do legado continuam não recuperados.
+- O gerador online 3x9 com projeção 3x5 já existe, usa CSPRNG e valida as regras tradicionais de matriz; sua equivalência ao legado não está certificada.
+- Não se deve interpretar o realce visual de quatro/cinco posições como vitória.
+- A divergência dos códigos legados 10/11 (Quina/Loto no catálogo VB6; Linha/Bingo na página ASP) permanece sem resolução universal.
+
+### Alterações no código de testes
+- Adicionado `apps/servidor/NeaLotoBingo.Dominio.Testes/CartelasTests.cs`.
+- Incluída verificação de 1.000 cartelas geradas em uma execução de teste.
+- Incluídos cenários para quantidade, posição duplicada, número duplicado, distribuição por linha, faixa de coluna, ordenação vertical e limites do índice de coluna.
+- Incluída conferência de que a projeção compacta preserva os mesmos 15 valores da matriz 3x9.
+- Nenhuma regra de geração ou premiação foi alterada nesta etapa.
+
+### CI
+- Run **241**, ID **50554620927**, commit **5f219a182f31479c1b9efca10de65aad45d17500**.
+- Estado observado nesta atualização: **IN_PROGRESS**; inicialização do container e checkout concluídos; configuração do .NET 10 em execução.
+- Não declarar os novos testes aprovados até a conclusão do workflow e a inspeção dos resultados.
+
+### Próximos critérios
+1. Confirmar resultado do run 241 e corrigir qualquer falha reproduzível.
+2. Inspecionar a geração e a transformação 3x5/3x9 em mais profundidade.
+3. Ampliar testes de distribuição e casos-limite sem impor frequências artificiais.
+4. Homologar o layout com exemplos legados e em dispositivos reais.
+5. Manter Neon sem migrations aplicadas e Production em HOLD.
+
+
+### 12.1 Resultado final dos testes adicionais de cartelas
+
+- Run **241** — ID **50554620927**, commit `5f219a182f31479c1b9efca10de65aad45d17500`: **SUCCESS**.
+  - PostgreSQL: 33/33.
+  - Domínio: 34/34.
+  - API HTTP: 7/7.
+  - Total: **74/74**.
+- Run **242** — ID **50554714788**, commit `b9cc60574c156404d6d82f5ae67da3f8d3c30188`: **SUCCESS**.
+  - PostgreSQL: 33/33.
+  - Domínio: 36/36.
+  - API HTTP: 7/7.
+  - Total: **76/76**.
+
+A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da faixa da primeira coluna, mas dentro do universo 1–90) e testes específicos para valores fora do universo (0 e 91). As duas execuções utilizaram PostgreSQL 18 efêmero no GitHub Actions. Nenhuma migration foi aplicada ao Neon.
+
+**Interpretação:** a suíte automatizada aprova os invariantes implementados e os cenários testados. Isso não comprova equivalência do gerador com o legado, uniformidade estatística, validação visual em dispositivos reais, homologação funcional ou produção.
+
+### 12.2 Atualização de interfaces — AUD-02
+
+- Criado `docs/online/AUDITORIA-INTERFACES-RESPONSIVIDADE-ACESSIBILIDADE.md`.
+- Atualizado `docs/online/CATALOGO-INTERFACES-E-COMPONENTES-MVP.md` para refletir que as telas já existem, mas a homologação permanece pendente.
+- O índice oficial pt-BR foi atualizado para incluir AUD-01 e AUD-02.
+- A aplicação possui painéis de jogador, operador, auditor e público; o painel público usa consulta periódica de três segundos, sem Hub público.
+- Os testes web existentes cobrem somente três casos da projeção compacta 3x5. Testes de componente, E2E, leitores de tela e dispositivos reais continuam pendentes.
+
+
+## 13. Continuação — apuração, encerramento e apresentação do resultado
+
+### Correção transacional do encerramento sem ganhador
+- Identificada inconsistência: ao atingir 90 bolas sem cartela cheia, a rodada era concluída, mas etapas ainda abertas podiam continuar com estado `ABERTA`.
+- Corrigido em `RepositorioSorteioPostgreSQL.cs`: no motivo `LIMITE_90_BOLAS_SEM_GANHADOR`, todas as etapas abertas são encerradas na mesma transação, vinculadas à última bola persistida e à sequência final.
+- Teste de regressão ampliado em `RepositorioSorteioPostgreSQLTests.cs`: verifica as três etapas encerradas, bola/seq. 90, instante preenchido, ausência de ganhadores e rejeição da 91ª bola.
+
+### CI da correção
+- Run **243** — ID **50554897446** — SUCCESS.
+- Run **244** — ID **50554905835** — SUCCESS.
+- PostgreSQL 33/33, domínio 36/36 e API HTTP 7/7 = **76/76**.
+- A correção foi testada somente no PostgreSQL 18 efêmero do pipeline. Neon permanece sem migrations aplicadas.
+
+### Correção de apresentação
+- Criado `apps/web/src/utilitarios/etapa.ts` para classificar etapa concluída, sem ganhador, em andamento ou rodada cancelada.
+- Atualizados `App.tsx` e `PainelPublico.tsx` para não exibir “Aguardando ganhador” em etapa encerrada sem vencedor.
+- Criados cinco testes unitários em `etapa.test.ts`.
+- Workflow Web React/PWA run **64** — ID **50555007460** — estava em execução nesta atualização; aguardar resultado para declarar PASS.
+
+### Pendências remanescentes
+1. Confirmar run 64 (testes e build web).
+2. Testar a exibição sem ganhador em navegador real e nos dois painéis.
+3. Cobrir cancelamento manual e recuperação de rodada interrompida.
+4. Homologar padrões de premiação e regra de rateio/benefício simbólico.
+5. Manter OIDC real, SignalR em navegador/dispositivo, backups e homologação multiplataforma como bloqueios de produção.
+
+
+## 14. Continuação — reivindicações, empates e ciclo de vida da rodada
+
+### AUD-04 — Empates e reivindicações
+- Revisado o fluxo de reivindicação: a API usa o `sub` do token; a cartela precisa pertencer ao jogador e estar ativa; a participação precisa estar ativa.
+- A reivindicação só confirma registro previamente criado pelo motor na tabela `ganhadores`; não cria nem altera ganhadores.
+- O endpoint exige a política `Jogador`; a leitura de auditoria exige `Auditor`.
+- O teste de empate simultâneo já verifica dois ganhadores na mesma bola.
+- Adicionado teste para impedir reivindicação por participante revogado e garantir que nenhuma reivindicação seja gravada.
+- Run **245**, ID **50555162344**, commit `d239ed8c3bae66e207fafc267c865a38df205cc4`: integração PostgreSQL e testes de domínio concluídos sem falha observada; compilação/testes HTTP ainda em execução nesta atualização.
+
+### AUD-05 — Ciclo de vida
+- Documentados estados e transições permitidas, bloqueio `FOR UPDATE`, trilha append-only e Outbox transacional.
+- Distribuição de cartelas bloqueada após a abertura.
+- Sorteio e transição da rodada usam bloqueio da mesma linha, serializando operações concorrentes.
+- Cancelamento exige confirmação explícita na interface e política `Operador` no servidor.
+- Pendente homologar se operador pode cancelar ou se a permissão deve ser exclusiva do administrador.
+- Pendente E2E com duas sessões, pausa/retomada, cancelamento concorrente e perda de conexão.
+
+
+### 14.1 Resultado final da execução 245
+- Run **245** — ID **50555162344** — commit `d239ed8c3bae66e207fafc267c865a38df205cc4`: **SUCCESS**.
+- PostgreSQL **34/34**, domínio **36/36**, API HTTP **7/7** — total **77/77**.
+- O novo teste confirma que participante revogado não pode reivindicar prêmio e não gera registro de auditoria.
+- PostgreSQL 18 foi efêmero no CI. Nenhum banco Neon ou legado foi alterado.
+
+
+## 15. Continuação — segurança, OIDC e privilégios Neon
+
+- Criado `AUDITORIA-SEGURANCA-OIDC-E-PRIVILEGIOS-NEON.md`.
+- Revisadas as políticas atuais: Administrador, Operador, Jogador e Auditor.
+- Confirmado que o endpoint de reivindicação deriva o jogador do claim `sub`, verifica propriedade/participação ativa e só confirma ganhador previamente persistido.
+- Confirmado que a consulta de auditoria exige política Auditor e as rotas de sorteio/transição exigem Operador.
+- O projeto Neon dedicado permanece vazio; apenas `nea_loto_owner` existe. `nea_loto_migrator`, `nea_loto_runtime` e `nea_loto_audit_reader` ainda não foram criados.
+- Nenhuma migration foi aplicada ao Neon; CI usa PostgreSQL 18 efêmero.
+- Corrigido o plano de homologação para incluir a migration 011 de auditoria de salas.
+
+### Bloqueios críticos
+1. Criar papéis separados e grants mínimas no Neon dedicado.
+2. Testar runtime sem DDL e leitor de auditoria sem escrita.
+3. Homologar tenant OIDC real e claims de papéis.
+4. Testar 401/403, Hub, revogação e recuperação.
+5. Definir MFA de administradores, retenção, backup independente e restauração.
+
+
+## 16. Continuação — integridade da marcação manual
+
+- Auditoria identificou que a FK de `solicitacoes_marcacao_manual.bola_id` verificava a bola por ID, mas não impunha que ela pertencesse à mesma rodada.
+- Criada migration aditiva `012_integridade_marcacao_manual.sql`, substituindo a FK simples por chave composta `(rodada_id, bola_id)` para `bolas_sorteadas(rodada_id, id)`.
+- Criado teste de integração `MarcacaoManualRejeitaReferenciaDeBolaDeOutraRodada`, que deve receber SQLSTATE 23503 ao tentar gravar uma bola de rodada diferente.
+- Atualizado índice pt-BR e plano de homologação Neon para incluir a migration 012.
+- **Concluído no CI:** migration 012 e teste cruzado aprovados no run 248. A aplicação no Neon continua pendente, aguardando papéis separados, grants mínimos, backup/restauração e homologação.
+
+
+### 16.1 Causa raiz da primeira falha da migration 012
+- Runs **246** e **247** falharam com PostgreSQL SQLSTATE **42710**: a constraint `fk_marcacao_manual_bola_rodada` já existia quando o runner reaplicou a migration.
+- Causa: a migration removia a FK antiga, mas não removia a nova FK composta antes de recriá-la.
+- Correção aplicada: migration 012 agora remove as duas constraints possíveis antes de criar a FK composta.
+- Run **248**, ID **50555526123**, commit `399f3004067a7ad3eaa0e5097f8e34726adb26d3`: **QUEUED**. A migration continua bloqueada para Neon até o resultado verde.
+
+
+### 16.2 Resultado final da migration 012
+- Run **248** — ID **50555526123** — commit `399f3004067a7ad3eaa0e5097f8e34726adb26d3`: **SUCCESS**.
+- PostgreSQL **35/35**, domínio **36/36**, API HTTP **7/7** — total **78/78**.
+- O teste cruzado confirmou rejeição da bola de outra rodada pela FK composta (SQLSTATE 23503).
+- A migration passou por reaplicação no runner sem colisão após remover também a constraint composta anterior.
+- A aprovação vale para PostgreSQL 18 efêmero do CI. **Aplicação no Neon permanece PENDENTE**, aguardando criação dos papéis separados, grants, backup/restore e homologação.
+
+
+## 17. Continuação — integridade estrutural do PostgreSQL (AUD-08)
+
+### 17.1 Migration 013 — rodada, idempotência e cartelas
+- Identificada FK incompleta em `chaves_idempotencia`: o banco não exigia que o evento de bola pertencesse à mesma rodada indicada pela chave.
+- Identificada falha no gatilho diferido: ao mover uma posição entre cartelas, a cartela de origem não era revalidada.
+- Criada migration aditiva `013_integridade_rodada_idempotencia_cartela.sql`.
+- Adicionada FK composta `(rodada_id, evento_id)` para `bolas_sorteadas(rodada_id, id)`.
+- Função de validação e gatilhos recriados para verificar origem e destino de atualizações e remoções.
+- Pré-validação impede prosseguir se houver chave de idempotência cruzada; nenhum registro é apagado ou corrigido automaticamente.
+- Testes: `ChaveDeIdempotenciaNaoPodeApontarParaBolaDeOutraRodada` e `MovimentacaoDePosicaoNaoPodeDeixarCartelaDeOrigemIncompleta`.
+
+### 17.2 Migration 014 — propriedade da cartela e estados
+- Identificada ausência de garantia estrutural de que o jogador gravado em uma marcação, reivindicação ou ganhador fosse o proprietário da cartela.
+- Criada migration aditiva `014_integridade_proprietario_cartela.sql`, com índice único composto e FKs compostas em `solicitacoes_marcacao_manual`, `reivindicacoes_ganhador` e `ganhadores`.
+- Adicionados CHECKs para os estados anterior/novo em `eventos_rodada` e para a relação código/ordem das etapas de premiação.
+- Pré-validação aborta se encontrar associação de jogador diferente do proprietário, preservando os dados para correção auditada.
+- Teste `MarcacaoEReivindicacaoNaoPodemUsarCartelaDeOutroJogador` aprovado; teste complementar da tabela `ganhadores` foi adicionado e aguarda o CI 255.
+
+### 17.3 Resultados e correção de falha de teste
+- Run 249 — ID `50557142934`: SUCCESS; 78/78 testes.
+- Run 250 — ID `50557166198`: SUCCESS; 80/80 testes, incluindo as duas regressões da migration 013.
+- Run 251 — ID `50557175958`: FAILURE por chamada redundante a `RollbackAsync` após o PostgreSQL já ter encerrado a transação ao rejeitar o COMMIT por constraint diferida.
+- Causa registrada e teste corrigido: a falha de constraint no COMMIT já reverte a transação; a chamada adicional foi removida.
+- Run 254 — ID `50557299146`, commit `f36ee247b51a7d98a1de6f38d5c56127162d23df`: SUCCESS.
+- Run 254: persistência 38/38, domínio 36/36, API 7/7 — **81/81**; zero avisos e zero erros de compilação.
+- Run 255 — ID `50557438188`, commit `bcb9ab59f10bf5f1fe3999a72bc377c6ab43d077`: SUCCESS; teste complementar confirmou rejeição de ganhador cuja cartela pertence a outro jogador. Suíte 81/81.
+
+### 17.4 Pendências que permanecem
+1. Confirmar o resultado do CI 255.
+2. Continuar revisão de constraints, índices, unicidade e relações entre bolas, eventos e etapas.
+3. Executar análise de consultas e índices com `EXPLAIN (ANALYZE, BUFFERS)` em banco descartável.
+4. Criar e testar papéis PostgreSQL separados: migrator, runtime e leitor de auditoria.
+5. Validar runtime sem DDL e auditor sem escrita.
+6. Preparar backup independente e teste real de restauração.
+7. Somente após revisão, backup e autorização, planejar homologação das migrations no Neon dedicado.
+
+**Nenhuma migration 013 ou 014 foi aplicada ao Neon. Banco legado e dbBingo preservados. Produção permanece BLOQUEADA.**
+
+
+### 17.5 Migration 015 — integridade do número e sequência da bola
+- Identificada lacuna residual: a FK de rodada e bola não garantia que número e sequência gravados na marcação manual, no ganhador ou no fechamento da etapa fossem os mesmos da bola persistida.
+- Criada migration aditiva `015_integridade_bola_sequencia_resultado.sql`.
+- Adicionadas FKs compostas para marcações aceitas (rodada, bola, número e sequência), ganhadores (rodada, bola e sequência) e etapas encerradas (rodada, bola e sequência).
+- A pré-validação bloqueia dados divergentes; não corrige nem exclui registros.
+- Teste `RegistrosDeApuracaoExigemNumeroESequenciaExatosDaBola` verifica rejeição de número e sequência divergentes em marcação, etapa e ganhador.
+- CI 256, ID `50557534142`, e CI 257, ID `50557551111`, concluídos com SUCCESS. CI 258, ID `50557563111`, commit `3f619e955ac42df1f5d0d95bcc22c433facd94c1`, também SUCCESS; migration 015 aprovada no PostgreSQL efêmero.
+
+**Importante:** migrations 013, 014 e 015 permanecem sem aplicação no Neon. Banco legado preservado. Produção BLOQUEADA.
+
+
+### 17.6 Resultado final da migration 015
+- Run 256 — ID `50557534142`: SUCCESS.
+- Run 257 — ID `50557551111`: SUCCESS.
+- Run 258 — ID `50557563111`, commit `3f619e955ac42df1f5d0d95bcc22c433facd94c1`: SUCCESS.
+- Persistência 39/39, domínio 36/36, API 7/7 — **82/82 testes**.
+- Compilações sem avisos e sem erros.
+- Teste confirmou rejeição de número divergente na marcação aceita e de sequência divergente em etapa encerrada e ganhador.
+- AUD-08 (migrations 013–015) concluída quanto às correções implementadas e testes automatizados. Revisões adicionais de índices/consultas e privilégios continuam pendentes.
+- Nenhuma migration 013–015 aplicada ao Neon. Produção permanece BLOQUEADA.
+
+
+## 18. Continuação — imutabilidade das trilhas auditáveis (AUD-09)
+
+### 18.1 Migration 016
+- Criada `016_imutabilidade_registros_auditaveis.sql`.
+- Gatilhos bloqueiam UPDATE, DELETE e TRUNCATE em bolas sorteadas, chaves de idempotência, eventos de rodada, eventos de sala, ganhadores, solicitações de marcação manual, reivindicações e números de cartela.
+- SQLSTATE de bloqueio: 55000.
+- Etapas de premiação não podem ser excluídas; sua única transição de atualização permitida é ABERTA para ENCERRADA. Etapa encerrada não pode ser reaberta ou alterada.
+- A migração não altera registros existentes.
+
+### 18.2 Falhas e correções de testes
+- Runs 259–261 falharam porque um teste anterior da AUD-08 tentava excluir uma posição de cartela para simular movimentação. A nova regra bloqueou corretamente a exclusão.
+- A expectativa do teste foi atualizada: agora tenta movimentar diretamente uma posição e confirma SQLSTATE 55000, verificando que ambas as cartelas continuam com 15 posições.
+- A migration foi revisada e a execução final passou.
+
+### 18.3 Resultado final
+- Run 262 — ID `50557915456`, commit `d4dfb2faaa3e415121aae7c84385b250b37d065f`: **SUCCESS**.
+- Persistência PostgreSQL 41/41, domínio 36/36, API HTTP 7/7 — **84/84 testes**.
+- Zero avisos e zero erros de compilação.
+- Criado documento `AUDITORIA-IMUTABILIDADE-TRILHAS-AUDITAVEIS.md` e atualizado índice oficial pt-BR.
+
+### 18.4 Próximas atividades
+1. Revisar política de mutabilidade de metadados de cartelas, participantes, rodadas e salas.
+2. Concluir modelo de papéis PostgreSQL e grants mínimos.
+3. Provar runtime sem DDL/alteração de trilhas e auditor somente leitura.
+4. Preparar backup independente e teste de restauração.
+5. Homologar OIDC real, SignalR, E2E e navegadores/dispositivos.
+
+**Migration 016 não aplicada ao Neon. Bancos legados preservados. Produção BLOQUEADA.**
+
+
+## 19. Continuação — papéis e privilégios mínimos do PostgreSQL (AUD-10)
+
+### 19.1 Modelo de papéis
+- `nea_loto_owner`: propriedade administrativa; nunca usado pela aplicação.
+- `nea_loto_migrator`: LOGIN, NOINHERIT; só assume owner explicitamente durante migrations.
+- `nea_loto_runtime`: LOGIN, NOINHERIT; SELECT/INSERT e UPDATE limitado a tabelas operacionais; sem DELETE, TRUNCATE ou DDL.
+- `nea_loto_audit_reader`: LOGIN, NOINHERIT; somente SELECT.
+- Script `apps/servidor/NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/01_papeis_e_grants_neon.sql`.
+- O script não define senhas e não foi aplicado ao Neon.
+
+### 19.2 Teste e correção
+- Teste `PapeisDoBancoAplicamPrivilegiosMinimos`: runtime lê, mas não cria tabela nem apaga; auditor lê, mas não insere; migrator não cria sem assumir owner; após `SET ROLE nea_loto_owner`, o migrator cria e remove objeto de teste.
+- Run 266 — ID `50558194658`: FAILURE por delimitador DO incorreto no script SQL (o bloco tinha `DO $` em vez de `DO $$`).
+- Causa: substituição textual interpretou `$$` como marcador especial.
+- Correção: restaurados delimitadores `DO $$ ... $$;`.
+- Run 267 — ID `50558327710`, commit `c18cc6e1aa7d656da5e98b878711f445361b7b47`: SUCCESS; 85/85 testes.
+- Endurecimento posterior: CONNECT/TEMPORARY de PUBLIC revogados; acesso ao schema e EXECUTE de funções revogados de PUBLIC; grants explícitas aos papéis.
+- Run 274 falhou por delimitador DO inválido após substituição textual; corrigido.
+- Run 276 falhou por escopo de variável no teste ACL; corrigido.
+- Run 277 — ID `50559074405`, commit `8ebe074b192b48bbf95197a60b2fb16c067f20a8`: SUCCESS.
+- Persistência 43/43, domínio 36/36, API 7/7 — **86/86 testes**.
+- O teste verifica ACLs de PUBLIC, runtime com SELECT/INSERT/UPDATE operacional permitido e negação de DDL/DELETE/alteração de bola, audit reader sem escrita e migrator somente após SET ROLE owner.
+- Zero avisos e zero erros de compilação.
+
+### 19.3 Pendências para Neon
+1. Revisar a capacidade real do papel `nea_loto_owner` de assumir ownership do schema e conceder associação ao migrator no provedor.
+2. Criar credenciais no console/cofre, nunca no Git.
+3. Aplicar o script somente após aprovação explícita e backup verificado.
+4. Testar connection strings reais de runtime e audit reader.
+5. Rodar E2E integral da API com runtime e consultas de auditoria com audit reader.
+6. Confirmar privilégios de funções, extensões e limites específicos do Neon.
+
+**Nenhum papel ou grant foi criado no Neon. Bancos legados preservados. Produção BLOQUEADA.**
+
+
+## 20. Continuação — índices e consultas PostgreSQL (AUD-11)
+
+### 20.1 Revisão estática
+- Revisadas migrations 001–017 e consultas dos repositórios de sorteio, Outbox, cartelas, apuração, marcação manual, reivindicações, eventos e salas.
+- Confirmada cobertura de bolas por rodada/sequência e rodada/número; Outbox pendente/reservas; participantes ativos; cartelas por rodada/jogador; apuração; eventos de sala.
+- Identificado índice redundante `ix_eventos_rodada_historico`, duplicando a B-tree criada pela constraint UNIQUE `(rodada_id, sequencia)`.
+- Identificadas listagens de auditoria por rodada com ordenação cronológica que não eram atendidas diretamente pelos índices compostos existentes.
+- Identificado índice de eventos de sala sem a coluna de desempate `id`.
+
+### 20.2 Migration 017
+- Criada `017_indices_consultas_auditoria.sql`.
+- Removido índice redundante de eventos de rodada, preservando a constraint UNIQUE.
+- Criados `ix_marcacao_manual_rodada_data` e `ix_reivindicacoes_rodada_data`.
+- Substituído `ix_eventos_sala_sala_data` por `ix_eventos_sala_sala_data_id`.
+- Criado teste `IndicesDeAuditoriaCobremListagensPorRodadaEOrdemCronologica`, validando o catálogo `pg_indexes`.
+
+### 20.3 Resultado
+- Run 270 — ID `50558602417`, commit `5287b1812d66c6cdbde4463247a0be10aaf7cdcc`: **SUCCESS**.
+- Persistência 43/43, domínio 36/36, API 7/7 — **86/86 testes**.
+- Zero avisos e zero erros de compilação.
+- Documento `AUDITORIA-INDICES-E-CONSULTAS-POSTGRESQL.md` e índice oficial atualizados.
+
+### 20.4 Pendências
+1. Criar massa sintética representativa e executar `EXPLAIN (ANALYZE, BUFFERS)`.
+2. Medir custo de escrita, armazenamento, estimativas e latência.
+3. Validar runtime e leitor de auditoria com connection strings reais no ambiente de homologação.
+4. Aplicar migrations somente após backup independente, revisão e autorização.
+
+**Migration 017 não aplicada ao Neon. Bancos legados preservados. Produção BLOQUEADA.**
+
+
+## 21. Continuação — desempenho PostgreSQL (AUD-12)
+
+### 21.1 Ensaio de alta cardinalidade
+- Implementado teste `HistoricoDeRodadaComAltaCardinalidadeUsaIndiceOrdenado`.
+- Massa sintética de 50.000 eventos em uma rodada isolada no PostgreSQL efêmero.
+- Execução de `ANALYZE eventos_rodada`.
+- Consulta de histórico com `ORDER BY sequencia DESC LIMIT 50`.
+- Execução de `EXPLAIN (ANALYZE, BUFFERS, COSTS, FORMAT TEXT)`.
+- Asserções verificam `Index Scan`, índice `uq_eventos_rodada_sequencia` e estatísticas de buffers.
+- Não foi imposto limite rígido de milissegundos para evitar falso negativo por variação do executor.
+
+### 21.2 Evidência CI
+- Run `50560539917`, commit `cd7c9327e45df665f7520941375d912a5c9ee31e`: **SUCCESS**.
+- Persistência PostgreSQL 44/44; domínio 36/36; API HTTP 7/7.
+- Total: **87/87 testes aprovados**.
+- Compilações sem avisos ou erros.
+- O teste comprova o caminho indexado; o resumo do workflow não expõe a saída integral do EXPLAIN, portanto latência e buffers numéricos não são declarados.
+
+### 21.3 Pendências
+1. Montar massa sintética relacional válida para marcações manuais, reivindicações, cartelas e participantes.
+2. Medir consultas da Outbox e apuração com concorrência.
+3. Repetir volumes de 10 mil, 50 mil e 250 mil eventos.
+4. Coletar planos e métricas completas, sem inferir capacidade produtiva a partir deste único ensaio.
+5. Executar teste de recuperação de backup antes da homologação.
+
+**Nenhum dado persistente real foi criado ou alterado. O ensaio ocorreu exclusivamente no PostgreSQL descartável do CI. Neon e bases legadas permanecem intocados. Produção BLOQUEADA.**
+
+
+## 22. Continuação — concorrência da Outbox (AUD-13)
+
+### 22.1 Ensaio implementado
+- Teste `OutboxReservaMilMensagensEmDezPublicadoresSemDuplicidade`.
+- 1.000 mensagens sintéticas e dez publicadores concorrentes.
+- Cada publicador reserva um lote de 100.
+- Verificação de 1.000 IDs distintos e 1.000 mensagens efetivamente reservadas.
+
+### 22.2 Primeira execução e correção
+- Run `50560774139`: falhou; 44 testes passaram e 1 falhou.
+- Resultado esperado: 1.000 mensagens sintéticas reservadas; observado: 970.
+- Causa: 30 mensagens pendentes de testes anteriores eram mais antigas e foram selecionadas primeiro pela consulta global da Outbox.
+- Não foi identificado defeito em `SKIP LOCKED`; a falha era isolamento inadequado da massa sintética.
+- Correção: data de criação sintética fixada em 2000-01-01, mantendo o relógio de reserva atual. Nenhuma mensagem anterior é apagada ou atualizada.
+- Commit corretivo: `9d72cc1a5638ff2d27de6f484eed5afc2a1dd3ff`.
+- Run `50560901809` — commit `9d72cc1a5638ff2d27de6f484eed5afc2a1dd3ff`: **SUCCESS**.
+- Persistência 45/45; domínio 36/36; API 7/7 — **88/88 testes aprovados**.
+- As 1.000 mensagens foram reservadas em dez lotes de 100, sem duplicidade.
+- Compilações sem avisos ou erros.
+
+**A falha foi registrada e corrigida antes de avançar. Nenhum dado real foi alterado.**
+
+
+## 23. Continuação — backup e restauração PostgreSQL (AUD-14)
+
+Foi acrescentado ao workflow .github/workflows/servidor-dotnet.yml o job independente backup-restauracao-postgresql. Ele cria dois registros sintéticos no PostgreSQL 18 efêmero, gera backup customizado com pg_dump -Fc, calcula SHA-256, restaura em outro banco descartável e confere a quantidade e o conteúdo dos registros.
+
+**Resultado real:** run 50561723158 — SUCCESS. O job de backup/restauração foi concluído; criação da massa sintética, pg_dump, SHA-256, pg_restore, consulta de conferência e publicação de artefatos passaram. O mesmo job voltou a passar no run 50561814139. O aceite é limitado ao ensaio descartável descrito na AUD-14.
+
+Limites: o ensaio não acessa Neon, SQL Server legado, projeto Sorteio ou clone dbBingo. Também não certifica RPO/RTO, retenção externa, criptografia, recuperação point-in-time nem backup operacional do provedor.
+
+Pendências subsequentes: executar o job; definir RPO/RTO e retenção; validar custódia externa; preparar runbook específico do Neon após autorização operacional.
+
+**PRODUCTION: HOLD.**
+
+
+## 24. Continuação — recuperação da Outbox após interrupção (AUD-15)
+
+Foi acrescentado o teste de integração ReservaExpiradaPermiteRecuperacaoEImpedeConfirmacaoDoPublicadorAntigo. O cenário reserva uma mensagem por um publicador que simula interrupção, comprova que outro publicador não a recebe antes do vencimento, recupera a mensagem após a expiração, verifica incremento de tentativas e confirma que o publicador antigo não consegue confirmar nem registrar falha sobre a reserva já transferida.
+
+O teste também confirma que o publicador atual consegue concluir a mensagem e que ela deixa de ser reservável após a confirmação.
+
+**Resultado real:** run 50561814139 — SUCCESS. Persistência PostgreSQL 46/46, domínio 36/36 e API HTTP 7/7; total 89/89. O teste de expiração e recuperação da reserva passou. Compilações com zero avisos e zero erros. O job AUD-14 de backup/restauração também passou no mesmo run.
+
+
+
+## 25. Continuação — carga concorrente da apuração e das operações do jogador (AUD-16)
+
+Implementado teste de integração com 20 jogadores sintéticos, 20 cartelas válidas e 40 operações concorrentes de marcação manual e reivindicação de ganhador, após apuração automática simultânea da primeira linha.
+
+O teste exige 20 ganhadores persistidos, 20 marcações aceitas e 20 reivindicações confirmadas, com IDs distintos e contagens conferidas diretamente no PostgreSQL.
+
+**Resultado real:** run 50562422268 — SUCCESS. Persistência 47/47, domínio 36/36 e API HTTP 7/7 — total 90/90. Compilações sem avisos ou erros. O ensaio não é benchmark de throughput ou SLA. Nenhum dado real, Neon ou banco legado foi utilizado.
+
+
+
+## 26. Continuação — retentativa exponencial e falha permanente da Outbox (AUD-17)
+
+Identificada ausência de intervalo progressivo e de limite de tentativas na Outbox. Implementada migration 018, com data de disponibilidade, estado terminal de falha permanente, índice parcial e filtro de reserva. O método de registro de falha passa a calcular backoff exponencial com teto e limite configurável.
+
+Política padrão provisória: 5 segundos de atraso-base, teto de 1 hora e 10 tentativas. Ao atingir o limite, a mensagem é preservada, marcada como falha permanente e excluída da reserva automática. Não há exclusão de mensagens.
+
+**Resultado real:** run 50562888596 — SUCCESS. Persistência 48/48, domínio 36/36 e API HTTP 7/7 — total 91/91. Compilações sem avisos ou erros. Migration 018 validada no PostgreSQL 18 efêmero; não aplicada ao Neon. Painel, alertas, consulta/reativação operacional e trilha auditável de reprocessamento permanecem pendentes.
+
+
+### 26.1 Causa raiz da primeira execução AUD-17 e correção
+
+- Runs 50562702953 e 50562706101 falharam porque DEFAULT CURRENT_TIMESTAMP em disponivel_em_utc podia ficar ligeiramente à frente do relógio lógico fornecido pelo chamador; a Outbox não disponibilizava imediatamente as mensagens recém-criadas.
+- A falha contaminou também os testes de reserva concorrente e de retentativa, pois mensagens sintéticas permaneceram pendentes na fila.
+- Correção: DEFAULT '-infinity' na migration 018. Mensagens novas ficam disponíveis imediatamente; somente o registro de falha programa uma data futura de retentativa.
+- Run 50562888596 — SUCCESS após a correção. A suíte integral passou com 91/91 testes; a migration 018 foi aplicada no PostgreSQL 18 efêmero. O Neon permanece intocado.
+
+
+## 27. Continuação — visibilidade operacional da Outbox (AUD-18)
+
+Adicionados métodos de consulta somente leitura para resumo operacional e listagem limitada de mensagens em falha permanente. A API disponibiliza os endpoints /api/v1/operacao/outbox/resumo e /api/v1/operacao/outbox/falhas-permanentes, ambos restritos ao papel Administrador. O papel Auditor não recebe detalhes dos erros operacionais.
+
+**Resultado real:** run 50563198884 — SUCCESS. Persistência 49/49, domínio 36/36 e API HTTP 9/9 — total 94/94. Compilações sem avisos ou erros. Reprocessamento manual, alertas, dashboard, métricas exportadas e trilha auditável de reativação permanecem pendentes. Nenhuma mensagem é excluída ou reativada por esses endpoints.
+
+
+## 28. Continuação — reativação administrativa auditável da Outbox (AUD-19)
+
+Implementada a migration 019 e os métodos para reativar mensagem em falha permanente com justificativa, preservando o contador histórico total de tentativas e reiniciando apenas o ciclo de retentativas. Cada mensagem pode receber até três reativações administrativas. A operação e a trilha imutável são gravadas na mesma transação.
+
+Endpoints administrativos: POST e GET /api/v1/operacao/outbox/{mensagemId}/reativacoes. Ambos exigem Administrador. A rota POST exige justificativa entre 10 e 500 caracteres; a tabela de auditoria impede UPDATE, DELETE e TRUNCATE.
+
+**Resultado real:** run 50563456608 — SUCCESS. Persistência 50/50, domínio 36/36 e API HTTP 11/11 — total 97/97. Compilações sem avisos ou erros. Migration 019 validada no PostgreSQL 18 efêmero; não aplicada ao Neon. Aprovação em dupla, procedimento de produção e alertas permanecem pendentes.
+
+
+## 29. Continuação — recuperação de eventos e autenticação SignalR (AUD-20)
+
+Adicionados testes para recuperar a trilha persistida em páginas de sete eventos, com cursor monotônico e verificação de sequência/IDs sem lacunas ou duplicidades. Adicionados testes HTTP da negociação do Hub SignalR: anônimo deve receber 401 e usuário autenticado deve receber 200.
+
+**Resultado real:** run 50563874710 — SUCCESS. Persistência 51/51, domínio 36/36 e API HTTP 13/13 — total 100/100. Compilações sem avisos ou erros. Perda de rede real, reconexão automática no navegador, WebSocket em dispositivos móveis e E2E multiplataforma continuam pendentes.
+
+
+### 29.1 Causa raiz da primeira execução AUD-20 e correção
+
+Run 50563753621: persistência e domínio passaram, mas a suíte HTTP ficou em 12/13. O teste de negociação SignalR usava GET; o protocolo exige POST, por isso recebeu 405. Corrigido o método HTTP nos testes anônimo e autenticado. Run 50563874710 — SUCCESS após a correção; 100/100 testes aprovados. O POST autenticado recebeu 200 e o anônimo 401.
+
+
+## 30. Continuação — Outbox sem destinatários (AUD-21)
+
+Corrigida uma condição operacional: ausência temporária de jogadores conectados não deve ser contabilizada como falha de publicação. O publicador agora libera a reserva, agenda nova disponibilidade após cinco segundos e neutraliza o incremento de tentativas causado pela reserva, sem registrar falha permanente.
+
+**Resultado real:** run 50564224188 — SUCCESS. Persistência 52/52, domínio 36/36 e API HTTP 13/13 — total 101/101. Compilações sem avisos ou erros. O teste verifica contadores, reserva, prazo e reaquisição.
+
+
+### 30.1 Causa raiz da primeira execução AUD-21 e correção
+
+Run 50564095859 falhou em uma única asserção por diferença de 100 ns na comparação do timestamp. PostgreSQL TIMESTAMPTZ armazena microssegundos, não ticks de 100 ns. Corrigida a asserção para comparar em milissegundos. O restante da suíte de persistência passou (51/52). Run 50564224188 — SUCCESS após a correção; 101/101 testes aprovados.
