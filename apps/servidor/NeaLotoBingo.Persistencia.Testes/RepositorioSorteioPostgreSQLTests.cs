@@ -2860,6 +2860,19 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await using (var conexao = await _fonteDados.OpenConnectionAsync())
         await using (var comando = new NpgsqlCommand(
             """
+            SELECT COUNT(*)
+              FROM ganhadores
+             WHERE rodada_id = @rodada
+               AND etapa_codigo = 'BINGO_CONSOLACAO'
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("rodada", rodadaId);
+            Assert.Equal(1L, Convert.ToInt64(await comando.ExecuteScalarAsync()));
+        }
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var comando = new NpgsqlCommand(
+            """
             SELECT resultado_codigo, sequencia_bola,
                    cartelas_vencedoras, jogadores_distintos
               FROM resultados_acumulado_rodada
