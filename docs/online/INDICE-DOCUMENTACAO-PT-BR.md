@@ -212,3 +212,8 @@ O escopo permanece restrito a essas rotas e a banco PostgreSQL descartável. Out
 A instrumentação `NODE_OPTIONS=--trace-deprecation` identificou a origem do warning Node `DEP0040`: o próprio `actions/setup-node@v5`, tanto no `dist/setup/index.js` quanto no `dist/cache-save/index.js`, não as dependências do app. O workflow foi atualizado para `actions/setup-node@v7.2.0`, fixado pelo SHA `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`.
 
 CI `50686095695` (run 104) aprovado: Vitest 15/15, Playwright 3/3, compilação TypeScript/Vite; nenhum warning DEP0040. O único aviso restante foi npm `whatwg-encoding@3.1.1` deprecated, dependência transitiva de teste, não bloqueante. Instrumentação temporária removida; CI limpo pendente.
+
+
+### CI web 106 — dependências e depreciações resolvidas
+
+CI `50686479995` (run 106), commit `6c0d8cd5d5c24eb17d6f8c494c1acb8286b659e3`: SUCCESS — Vitest 15/15, Playwright 3/3, TypeScript/Vite build. Nenhum warning DEP0040 nem npm deprecated. A origem de DEP0040 era `actions/setup-node@v5`, substituída por v7.2.0 fixada por SHA; `jsdom` atualizado de 26.1.0 para 31.3.0, removendo a dependência transitiva `whatwg-encoding@3.1.1`. Instrumentação temporária foi removida do workflow.
