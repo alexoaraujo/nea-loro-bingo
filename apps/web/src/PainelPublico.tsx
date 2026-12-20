@@ -36,7 +36,7 @@ export function PainelPublico({ rodadaId }: { rodadaId: string }) {
 
 
   useEffect(() => {
-    const base = (import.meta.env.VITE_API_URL ?? "").replace(/\\/$/, "");
+    const base = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
     const conexao = new HubConnectionBuilder()
       .withUrl(`${base}/hubs/painel-publico`)
       .withAutomaticReconnect()
