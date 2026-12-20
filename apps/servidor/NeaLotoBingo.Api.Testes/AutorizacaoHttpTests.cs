@@ -1,5 +1,10 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using System.Collections.Concurrent;
+using System.Text.Json;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -8,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NeaLotoBingo.Dominio.Sorteio;
+using NeaLotoBingo.Api.TempoReal;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 using Npgsql;
@@ -27,6 +33,9 @@ public sealed class FabricaApiTeste : WebApplicationFactory<Program>
             var fonteDados = NpgsqlDataSource.Create(
                 "Host=127.0.0.1;Port=5432;Database=nea_http_nao_utilizado;Username=teste;Password=teste;Timeout=1");
             servicos.AddSingleton(fonteDados);
+            servicos.AddSingleton<FakeValidadorRodadaPublica>();
+            servicos.AddSingleton<IValidadorRodadaPublica>(provedor =>
+                provedor.GetRequiredService<FakeValidadorRodadaPublica>());
             servicos.AddSingleton<RepositorioParticipacaoRodadaPostgreSQL>();
             servicos.AddSingleton<RepositorioCartelasPostgreSQL>();
             servicos.AddSingleton<RepositorioJogadoresPostgreSQL>();
@@ -281,6 +290,85 @@ public sealed class AutorizacaoHttpTests : IClassFixture<FabricaApiTeste>
         Assert.Equal(System.Net.HttpStatusCode.ServiceUnavailable, resposta.StatusCode);
     }
 
+}
+
+
+public sealed class FakeValidadorRodadaPublica : IValidadorRodadaPublica
+{
+    private readonly ConcurrentDictionary<Guid, byte> _rodadasPublicas = new();
+
+    public void Permitir(Guid rodadaId) => _rodadasPublicas.TryAdd(rodadaId, 0);
+
+    public Task<bool> EhRodadaPublicaAsync(
+        Guid rodadaId,
+        CancellationToken cancelamento = default) =>
+        Task.FromResult(_rodadasPublicas.ContainsKey(rodadaId));
+}
+
+public sealed class HubPainelPublicoSignalRTests : IClassFixture<FabricaApiTeste>
+{
+    private readonly FabricaApiTeste _fabrica;
+    private readonly FakeValidadorRodadaPublica _validador;
+
+    public HubPainelPublicoSignalRTests(FabricaApiTeste fabrica)
+    {
+        _fabrica = fabrica;
+        _validador = fabrica.Services.GetRequiredService<FakeValidadorRodadaPublica>();
+    }
+
+    [Fact]
+    public async Task HubEntregaNotificacaoSomenteAoGrupoDaRodadaPublica()
+    {
+        var rodadaId = Guid.NewGuid();
+        _validador.Permitir(rodadaId);
+
+        await using var conexao = CriarConexao();
+        var recebido = new TaskCompletionSource<JsonElement>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        conexao.On<JsonElement>("PainelAtualizado", payload =>
+        {
+            recebido.TrySetResult(payload);
+        });
+
+        await conexao.StartAsync();
+        await conexao.InvokeAsync("InscreverRodada", rodadaId);
+
+        var hub = _fabrica.Services.GetRequiredService<IHubContext<HubPainelPublico>>();
+        await hub.Clients.Group(HubPainelPublico.Grupo(rodadaId))
+            .SendAsync("PainelAtualizado", new
+            {
+                rodadaId,
+                tipoEvento = "BOLA_SORTEADA"
+            });
+
+        var notificacao = await recebido.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(rodadaId, notificacao.GetProperty("rodadaId").GetGuid());
+        Assert.Equal("BOLA_SORTEADA", notificacao.GetProperty("tipoEvento").GetString());
+        Assert.False(notificacao.TryGetProperty("usuarioSub", out _));
+    }
+
+    [Fact]
+    public async Task HubRejeitaInscricaoDeRodadaNaoPublica()
+    {
+        var rodadaPrivada = Guid.NewGuid();
+        await using var conexao = CriarConexao();
+        await conexao.StartAsync();
+
+        await Assert.ThrowsAsync<HubException>(() =>
+            conexao.InvokeAsync("InscreverRodada", rodadaPrivada));
+    }
+
+    private HubConnection CriarConexao() =>
+        new HubConnectionBuilder()
+            .WithUrl(
+                new Uri(_fabrica.Server.BaseAddress, "/hubs/painel-publico"),
+                opcoes =>
+                {
+                    opcoes.HttpMessageHandlerFactory =
+                        _ => _fabrica.Server.CreateHandler();
+                    opcoes.Transports = HttpTransportType.LongPolling;
+                })
+            .Build();
 }
 
 public sealed class BancoSemConfiguracaoHttpTests : IClassFixture<FabricaApiSemBanco>
