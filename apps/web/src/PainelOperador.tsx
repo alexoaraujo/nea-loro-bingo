@@ -16,7 +16,7 @@ import {
   reagendarRodada,
   cancelarAgendamentoRodada
 } from "./api/cliente";
-import type { ConfiguracaoPremiacaoRodadaApi, RodadaSalaApi, SalaApi } from "./modelos";
+import type { AgendamentoRodadaApi, ConfiguracaoPremiacaoRodadaApi, RodadaSalaApi, SalaApi } from "./modelos";
 
 interface PropriedadesPainelOperador {
   token: string;
@@ -298,7 +298,7 @@ function CartaoRodadaOperador({
         ? await reagendarRodada(token, rodada.id, horarioIsoUtc)
         : await criarAgendamentoRodada(token, rodada.id, horarioIsoUtc);
       setAgendamento(salvo);
-      setMensagem(agendamento ? "Agendamento atualizado." : "Rodada agendada para abertura.");
+      aoInformar(agendamento ? "Agendamento atualizado." : "Rodada agendada para abertura.");
       aoErro(null);
     } catch (falha) {
       aoErro(falha instanceof Error ? falha.message : "Não foi possível salvar o agendamento.");
@@ -314,7 +314,7 @@ function CartaoRodadaOperador({
     try {
       await cancelarAgendamentoRodada(token, rodada.id);
       setAgendamento({ ...agendamento, estado: "CANCELADO", atualizadoEmUtc: new Date().toISOString() });
-      setMensagem("Agendamento cancelado.");
+      aoInformar("Agendamento cancelado.");
       aoErro(null);
     } catch (falha) {
       aoErro(falha instanceof Error ? falha.message : "Não foi possível cancelar o agendamento.");
