@@ -257,21 +257,96 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     public async Task FalhaDePublicacaoLiberaMensagemParaNovaTentativa()
     {
         var rodadaId = await CriarRodadaAsync("ABERTA");
+        var agora = DateTimeOffset.UtcNow;
         await _repositorio.PersistirProximaBolaAsync(
-            rodadaId, 64, Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow, CancellationToken.None);
+            rodadaId, 64, Guid.NewGuid().ToString("N"), agora, CancellationToken.None);
 
         var primeiraReserva = await _outbox.ReservarLoteAsync(
-            "publicador-a", 200, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
+            "publicador-a", 200, TimeSpan.FromMinutes(1), agora, CancellationToken.None);
         var mensagem = Assert.Single(primeiraReserva, x => x.AgregadoId == rodadaId);
 
         Assert.True(await _outbox.RegistrarFalhaAsync(
-            mensagem.Id, "publicador-a", "falha simulada no teste", CancellationToken.None));
+            mensagem.Id, "publicador-a", "falha simulada no teste", CancellationToken.None,
+            agora, atrasoBase: TimeSpan.FromSeconds(2), atrasoMaximo: TimeSpan.FromSeconds(8)));
+
+        var antesDoPrazo = await _outbox.ReservarLoteAsync(
+            "publicador-b", 200, TimeSpan.FromMinutes(1), agora.AddSeconds(1), CancellationToken.None);
+        Assert.DoesNotContain(antesDoPrazo, x => x.Id == mensagem.Id);
 
         var segundaReserva = await _outbox.ReservarLoteAsync(
-            "publicador-b", 200, TimeSpan.FromMinutes(1), DateTimeOffset.UtcNow, CancellationToken.None);
+            "publicador-b", 200, TimeSpan.FromMinutes(1), agora.AddSeconds(2), CancellationToken.None);
         var repetida = Assert.Single(segundaReserva, x => x.Id == mensagem.Id);
         Assert.Equal(mensagem.Id, repetida.Id);
         Assert.Equal(2, repetida.Tentativas);
+    }
+
+    [Fact]
+    public async Task OutboxAplicaRetentativaExponencialELimiteDeFalhasPermanentes()
+    {
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        var agora = DateTimeOffset.UtcNow;
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 66, Guid.NewGuid().ToString("N"), agora, CancellationToken.None);
+
+        var atual = await _outbox.ReservarLoteAsync(
+            "publicador-aud17", 200, TimeSpan.FromMinutes(1), agora, CancellationToken.None);
+        var mensagem = Assert.Single(atual, x => x.AgregadoId == rodadaId);
+
+        Assert.True(await _outbox.RegistrarFalhaAsync(
+            mensagem.Id, "publicador-aud17", "falha tentativa 1", CancellationToken.None,
+            agora, maxTentativas: 3, atrasoBase: TimeSpan.FromSeconds(2),
+            atrasoMaximo: TimeSpan.FromSeconds(8)));
+
+        var bloqueadaAntesDoPrazo = await _outbox.ReservarLoteAsync(
+            "publicador-aud17-b", 200, TimeSpan.FromMinutes(1),
+            agora.AddSeconds(1), CancellationToken.None);
+        Assert.DoesNotContain(bloqueadaAntesDoPrazo, x => x.Id == mensagem.Id);
+
+        atual = await _outbox.ReservarLoteAsync(
+            "publicador-aud17-b", 200, TimeSpan.FromMinutes(1),
+            agora.AddSeconds(2), CancellationToken.None);
+        mensagem = Assert.Single(atual, x => x.AgregadoId == rodadaId);
+        Assert.Equal(2, mensagem.Tentativas);
+        Assert.True(await _outbox.RegistrarFalhaAsync(
+            mensagem.Id, "publicador-aud17-b", "falha tentativa 2", CancellationToken.None,
+            agora.AddSeconds(2), maxTentativas: 3, atrasoBase: TimeSpan.FromSeconds(2),
+            atrasoMaximo: TimeSpan.FromSeconds(8)));
+
+        var bloqueadaEntreTentativas = await _outbox.ReservarLoteAsync(
+            "publicador-aud17-c", 200, TimeSpan.FromMinutes(1),
+            agora.AddSeconds(5), CancellationToken.None);
+        Assert.DoesNotContain(bloqueadaEntreTentativas, x => x.Id == mensagem.Id);
+
+        atual = await _outbox.ReservarLoteAsync(
+            "publicador-aud17-c", 200, TimeSpan.FromMinutes(1),
+            agora.AddSeconds(6), CancellationToken.None);
+        mensagem = Assert.Single(atual, x => x.AgregadoId == rodadaId);
+        Assert.Equal(3, mensagem.Tentativas);
+        Assert.True(await _outbox.RegistrarFalhaAsync(
+            mensagem.Id, "publicador-aud17-c", "falha tentativa 3", CancellationToken.None,
+            agora.AddSeconds(6), maxTentativas: 3, atrasoBase: TimeSpan.FromSeconds(2),
+            atrasoMaximo: TimeSpan.FromSeconds(8)));
+
+        var aposLimite = await _outbox.ReservarLoteAsync(
+            "publicador-aud17-d", 200, TimeSpan.FromMinutes(1),
+            agora.AddHours(1), CancellationToken.None);
+        Assert.DoesNotContain(aposLimite, x => x.Id == mensagem.Id);
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT tentativas, falha_permanente_em_utc IS NOT NULL,
+                   ultimo_erro, reservada_por
+              FROM outbox_mensagens
+             WHERE id = @id
+            """, conexao);
+        comando.Parameters.AddWithValue("id", mensagem.Id);
+        await using var leitor = await comando.ExecuteReaderAsync();
+        Assert.True(await leitor.ReadAsync());
+        Assert.Equal(3, leitor.GetInt32(0));
+        Assert.True(leitor.GetBoolean(1));
+        Assert.Equal("falha tentativa 3", leitor.GetString(2));
+        Assert.True(leitor.IsDBNull(3));
     }
 
     [Fact]
