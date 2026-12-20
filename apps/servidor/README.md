@@ -102,3 +102,10 @@ O workflow possui um job isolado de validação básica de pg_dump -Fc e pg_rest
 - Backup/restauração, observabilidade avançada, SLO, RTO/RPO e homologação multiplataforma permanecem pendentes.
 
 **PRODUCTION: HOLD.** A aprovação do CI não certifica integração com Neon, segurança ponta a ponta, operação ou homologação.
+
+
+### Integridade das chaves compostas — revisão de 2026-12-20
+
+A revisão estática identificou que as migrations 012 e 013 referenciam `bolas_sorteadas(rodada_id, id)` por chave estrangeira composta. A PK individual em `id` não atende à exigência do PostgreSQL de uma chave única sobre a lista exata de colunas referenciada. A migration 012 foi corrigida para criar previamente o índice único aditivo `uq_bolas_sorteadas_rodada_id` sobre `(rodada_id, id)`, antes de criar a FK. Correção commitada em `97c06ba905d18306e847ddd6b01c7fae75a2fd22`.
+
+A correção foi revisada estaticamente, mas ainda **não foi executada** em PostgreSQL efêmero nem em banco persistente. A consulta de execuções GitHub Actions associadas ao SHA retornou lista vazia; portanto, não há aprovação de CI para este commit. Antes de homologar migrations, executar a cadeia 001–019 em PostgreSQL 18 descartável, incluindo teste de rollback e validação de constraints/índices. Nenhum Neon ou banco legado foi acessado.
