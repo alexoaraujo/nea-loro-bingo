@@ -185,13 +185,17 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
     [Fact]
     public async Task ChaveNovaForcaAtualizacaoDoJwksEValidaToken()
     {
+        // Uma fábrica isolada garante que o cache de metadados/JWKS comece vazio.
+        using var fabricaIsolada = new FabricaApiOidcRsaTeste();
+        using var clienteIsolado = fabricaIsolada.CreateClient();
+
         FabricaApiOidcRsaTeste.PublicarSomenteChaveAtual = true;
         FabricaApiOidcRsaTeste.PublicarSomenteChaveRotacao = false;
         try
         {
             using (var tokenInicial = CriarRequisicao(
                 FabricaApiOidcRsaTeste.CriarToken("oidc|rsa-chave-atual")))
-            using (var respostaInicial = await _cliente.SendAsync(tokenInicial))
+            using (var respostaInicial = await clienteIsolado.SendAsync(tokenInicial))
             {
                 Assert.Equal(HttpStatusCode.OK, respostaInicial.StatusCode);
             }
@@ -205,7 +209,7 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
                     "oidc|rsa-token-apos-rotacao",
                     chaveAssinatura: FabricaApiOidcRsaTeste.ChavePrivadaRotacao,
                     kid: FabricaApiOidcRsaTeste.KidRotacao));
-            using var respostaRotacionada = await _cliente.SendAsync(tokenRotacionado);
+            using var respostaRotacionada = await clienteIsolado.SendAsync(tokenRotacionado);
 
             Assert.Equal(HttpStatusCode.OK, respostaRotacionada.StatusCode);
             var corpo = await respostaRotacionada.Content.ReadAsStringAsync();
@@ -214,7 +218,7 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
             // Após o refresh, a chave anterior não deve continuar autorizando tokens.
             using var tokenChaveRetirada = CriarRequisicao(
                 FabricaApiOidcRsaTeste.CriarToken("oidc|rsa-chave-retirada"));
-            using var respostaChaveRetirada = await _cliente.SendAsync(tokenChaveRetirada);
+            using var respostaChaveRetirada = await clienteIsolado.SendAsync(tokenChaveRetirada);
             Assert.Equal(HttpStatusCode.Unauthorized, respostaChaveRetirada.StatusCode);
         }
         finally
