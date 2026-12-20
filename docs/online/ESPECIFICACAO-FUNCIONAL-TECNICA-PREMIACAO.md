@@ -711,3 +711,31 @@ PR #8 integrado à branch `platform/online-foundation`, merge commit `d26ef1fdd1
 ### Limite da validação
 
 A CI validou compilação, testes existentes e negociação HTTP anônima do Hub. Ainda falta teste E2E com cliente SignalR real para confirmar entrega da notificação, inscrição em sala pública, rejeição de sala privada, queda de conexão, reconexão e recuperação por cursor. **PRODUCTION: HOLD.**
+
+
+## 23. Testes E2E SignalR — Long Polling, WebSocket real e correção de dependência (20/12/2026)
+
+### PR #9 — isolamento e entrega via cliente SignalR
+
+- Merge commit: `bcaca82a495ce2ebad19beeb0d936c1c13cb4a51`.
+- Cliente SignalR real via Long Polling no TestServer.
+- Inscrição em grupo de rodada pública e recebimento da notificação.
+- Inscrição em rodada não autorizada rejeitada.
+- Validação de que a notificação não contém identificador de jogador.
+- CI 409, run `50642734551`: persistência 64/64, domínio 42/42, HTTP 22/22; **128/128**, zero falhas/ignorados, builds 0 warnings/0 errors, backup/restauração SUCCESS.
+
+### PR #10 — transporte WebSocket real
+
+- Merge commit: `3365932b8053b6f284ac935d9dd3c6099b1320bc`.
+- Teste sobe Kestrel em porta local efêmera.
+- Cliente SignalR configurado exclusivamente com `HttpTransportType.WebSockets`; Long Polling não é fallback.
+- Inscrição pública, envio ao grupo e recebimento confirmados.
+- CI 412, run `50643179858`: persistência 64/64, domínio 42/42, HTTP 23/23; **129/129**, zero falhas/ignorados, builds 0 warnings/0 errors, backup/restauração SUCCESS.
+
+### Correção de segurança da dependência SignalR
+
+O pacote de testes `Microsoft.AspNetCore.SignalR.Client` foi atualizado de 10.0.0 para **10.0.13** após o CI identificar aviso de alta severidade associado ao CVE-2026-70159 / GHSA-334f-vvp4-7g6p. A versão corrigida 10.0.13 removeu o aviso no CI 409/412. Não ignorar esse alerta nem reduzir o nível de auditoria de dependências.
+
+### Limites restantes
+
+O teste WebSocket confirma o Hub e o envio por grupo com Kestrel real. Ainda falta testar o ciclo completo Outbox → publicador → grupo, filtro de eventos em sala privada, queda abrupta, reconexão automática/reinscrição e recuperação por cursor. **PRODUCTION: HOLD.**
