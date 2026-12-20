@@ -33,25 +33,25 @@ DECLARE
 BEGIN
     FOREACH tabela IN ARRAY tabelas LOOP
         EXECUTE format(
-            'DROP TRIGGER IF EXISTS ct_%I_imutavel_linhas ON %I',
-            tabela, tabela
+            'DROP TRIGGER IF EXISTS %I ON %I',
+            'ct_' || tabela || '_imutavel_linhas', tabela
         );
         EXECUTE format(
-            'CREATE TRIGGER ct_%I_imutavel_linhas
+            'CREATE TRIGGER %I
              BEFORE UPDATE OR DELETE ON %I
              FOR EACH ROW EXECUTE FUNCTION impedir_alteracao_registro_auditavel()',
-            tabela, tabela
+            'ct_' || tabela || '_imutavel_linhas', tabela
         );
 
         EXECUTE format(
-            'DROP TRIGGER IF EXISTS ct_%I_imutavel_truncate ON %I',
-            tabela, tabela
+            'DROP TRIGGER IF EXISTS %I ON %I',
+            'ct_' || tabela || '_imutavel_truncate', tabela
         );
         EXECUTE format(
-            'CREATE TRIGGER ct_%I_imutavel_truncate
+            'CREATE TRIGGER %I
              BEFORE TRUNCATE ON %I
              FOR EACH STATEMENT EXECUTE FUNCTION impedir_alteracao_registro_auditavel()',
-            tabela, tabela
+            'ct_' || tabela || '_imutavel_truncate', tabela
         );
     END LOOP;
 END;
