@@ -28,7 +28,7 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.ConfigureTestServices(servicos =>
         {
-            servicos.PostConfigure<JwtBearerOptions>(
+            servicos.Configure<JwtBearerOptions>(
                 JwtBearerDefaults.AuthenticationScheme, opcoes =>
                 {
                     opcoes.Authority = Emissor;
