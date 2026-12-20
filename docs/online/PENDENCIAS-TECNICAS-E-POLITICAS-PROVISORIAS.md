@@ -1458,3 +1458,10 @@ Política padrão provisória: 5 segundos de atraso-base, teto de 1 hora e 10 te
 - A falha contaminou também os testes de reserva concorrente e de retentativa, pois mensagens sintéticas permaneceram pendentes na fila.
 - Correção: DEFAULT '-infinity' na migration 018. Mensagens novas ficam disponíveis imediatamente; somente o registro de falha programa uma data futura de retentativa.
 - Run 50562888596 — SUCCESS após a correção. A suíte integral passou com 91/91 testes; a migration 018 foi aplicada no PostgreSQL 18 efêmero. O Neon permanece intocado.
+
+
+## 27. Continuação — visibilidade operacional da Outbox (AUD-18)
+
+Adicionados métodos de consulta somente leitura para resumo operacional e listagem limitada de mensagens em falha permanente. A API disponibiliza os endpoints /api/v1/operacao/outbox/resumo e /api/v1/operacao/outbox/falhas-permanentes, ambos restritos ao papel Administrador. O papel Auditor não recebe detalhes dos erros operacionais.
+
+**Estado:** implementação e testes adicionados; aguardando execução real do CI. Reprocessamento manual, alertas, dashboard, métricas exportadas e trilha auditável de reativação permanecem pendentes. Nenhuma mensagem é excluída ou reativada por esses endpoints.
