@@ -4,7 +4,7 @@
 **Branch:** `platform/online-foundation`  
 **Escopo:** migrations 001–014, constraints, índices, chaves estrangeiras, gatilhos, funções e integridade entre entidades.  
 **Idioma:** português do Brasil.  
-**Estado:** CORREÇÕES IMPLEMENTADAS; CI 254 aprovado; teste adicional de proprietário de ganhador aguardando CI 255.
+**Estado:** CORREÇÕES IMPLEMENTADAS; CI 254 e CI 255 aprovados; migration 015 e seus testes aguardando CI 258.
 
 ## 1. Objetivo e limites
 
@@ -97,8 +97,21 @@ A migration é aditiva e abortará caso dados existentes não atendam aos novos 
 ### Run 255 — teste complementar de proprietário do ganhador
 - ID: `50557438188`
 - Commit: `bcb9ab59f10bf5f1fe3999a72bc377c6ab43d077`
-- Estado na elaboração deste documento: QUEUED.
-- Não declarar aprovado antes da conclusão e leitura dos resultados.
+- Resultado: SUCCESS.
+- Persistência: 38/38; domínio: 36/36; API: 7/7 — total 81/81.
+- O teste confirmou SQLSTATE 23503 ao tentar registrar ganhador cuja cartela pertence a outro jogador.
+
+### AUD-08-05 — correspondência exata entre bola, número e sequência
+**Achado:** as FKs anteriores asseguravam a rodada e a identidade da bola, mas não impediam que marcação aceita, ganhador ou etapa encerrada registrassem número/sequência diferentes dos valores persistidos na bola.
+
+**Correção:** migration `015_integridade_bola_sequencia_resultado.sql` cria índices únicos compostos e FKs para:
+- marcação manual aceita: rodada, bola, número e sequência;
+- ganhador: rodada, bola e sequência;
+- etapa encerrada: rodada, bola e sequência.
+
+A pré-validação bloqueia dados divergentes sem os modificar. Campos nulos em marcações rejeitadas e etapas abertas continuam permitidos pelas regras de nulidade das FKs compostas.
+
+**Teste:** `RegistrosDeApuracaoExigemNumeroESequenciaExatosDaBola` tenta gravar marcação, fechamento de etapa e ganhador com número ou sequência divergentes. A expectativa é SQLSTATE 23503 para cada operação. O teste aguarda o CI 258.
 
 ## 5. Decisões de preservação
 
