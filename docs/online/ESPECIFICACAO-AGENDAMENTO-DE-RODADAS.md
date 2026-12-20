@@ -89,3 +89,34 @@ O agendamento não define recorrência, calendário semanal, tolerância de atra
 7. Atualização da matriz de rastreabilidade e homologação isolada.
 
 **Nenhuma migration foi aplicada ao Neon persistente.**
+ 
+
+## 9. Estado da implementação — 20/12/2026
+
+A implementação inicial foi publicada em `platform/online-foundation` até o commit `c5889169a66add0fffb36bbb037c51f39ca2fc31`.
+
+Arquivos implementados:
+- Migration `022_agendamento_rodadas.sql`: tabelas de agendamento e eventos, índices, restrições e trigger que impede UPDATE/DELETE no histórico.
+- `RepositorioAgendamentoRodadaPostgreSQL.cs`: criação, consulta, reagendamento, cancelamento, reserva com `FOR UPDATE SKIP LOCKED`, lease, tentativas e registro de eventos.
+- `TrabalhadorAgendamentoRodadas.cs`: processamento em segundo plano; prepara e abre a rodada, sem iniciar sorteio; recuperação de lease expirado.
+- `RotasAgendamentoRodadas.cs`: API autenticada para criar, consultar, reagendar e cancelar; exige data/hora ISO 8601 com fuso explícito.
+- `Program.cs`: registro do repositório, trabalhador e rotas.
+- Testes de integração PostgreSQL: ciclo criar/reagendar/cancelar com histórico, reserva por duas instâncias e abertura sem sorteio.
+
+### Evidência de validação
+
+- Commits intermediários da migration, repositório, trabalhador e rotas tiveram CI verde nos runs `50656231185`, `50656272712`, `50656287325`, `50656308083` e `50656318191` (compilação, testes existentes e backup/restore descartável).
+- Primeiro CI com os três novos testes: run `50656362595` — 67/68 testes PostgreSQL. A falha foi uma asserção que verificava o estado do agendamento antes da conclusão do passo seguinte do trabalhador (a rodada já estava ABERTA, o agendamento ainda PROCESSANDO).
+- O teste foi corrigido para aguardar ambos os estados consistentes: rodada ABERTA e agendamento EXECUTADO.
+- CI da correção: run `50656525919`, commit `c5889169a66add0fffb36bbb037c51f39ca2fc31`, estava em execução na última consulta. **Não declarar a suíte completa aprovada até o resultado final.**
+
+### Limitações conhecidas da primeira versão
+
+- A abertura da rodada e a marcação final do agendamento ocorrem em transações separadas; lease + recuperação tornam a operação repetível, mas requerem testes adicionais de queda exatamente entre essas operações.
+- Ainda falta teste de recuperação de lease expirado, reagendamento/cancelamento concorrente com reserva, falha transitória e corrida em duas instâncias com a mesma rodada.
+- Não há tela de operador nesta entrega inicial; apenas API.
+- A lista de agendamentos por período/estado e paginação ainda não foi criada.
+- O agendamento pontual é por rodada existente; não há recorrência/calendário.
+- A abertura programada não inicia o sorteio automaticamente.
+
+**Neon persistente não foi modificado. A migration 022 foi executada somente nos bancos PostgreSQL descartáveis do CI.**
