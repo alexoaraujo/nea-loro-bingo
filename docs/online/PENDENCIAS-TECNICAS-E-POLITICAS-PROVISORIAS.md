@@ -2894,3 +2894,12 @@ Neon persistente sem alterações; migration 022 somente em PostgreSQL descartá
 - O CI web 50657035048 concluiu com sucesso (8/8 testes e build TypeScript/Vite); isso não substitui E2E de navegador do agendamento.
 
 Production permanece HOLD. Nenhuma migration foi aplicada ao Neon persistente nesta revisão.
+
+
+### Complemento da revisão — isolamento dos testes do agendador
+
+- Commit `d5b7e0d3342fa79337bf14d14132b0c28a9692c1`: corrigido teste concorrente que atualizava todos os agendamentos do banco de integração; agora altera somente as duas rodadas criadas pelo próprio teste.
+- Adicionado teste de recuperação após queda do trabalhador: reserva em estado PROCESSANDO com lease expirado deve ser retomada por outra instância e incrementar o contador de tentativas.
+- Commit `58be1600a071a35f03b633b3dc098a31e177492e`: etapa de integração PostgreSQL passou a usar diagnóstico de travamento do VSTest (`--blame-hang-timeout 5m`), log de console detalhado e limite de 30 minutos.
+- O CI `50657153803` continuava sem atualização desde o início do passo de integração PostgreSQL; não foi possível obter logs enquanto o job permanece em execução. O novo teste e a instrumentação ainda precisam de execução confirmada. Não declarar aprovação.
+
