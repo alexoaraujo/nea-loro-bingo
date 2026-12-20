@@ -49,8 +49,10 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _reivindicacoes = new RepositorioReivindicacoesGanhadorPostgreSQL(_fonteDados);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
-        foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
+        foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql")
+                     .OrderBy(Path.GetFileName, StringComparer.Ordinal))
         {
+            Console.WriteLine($"Aplicando migration {Path.GetFileName(migrationPath)}.");
             var migration = await File.ReadAllTextAsync(migrationPath);
             await using var comando = new NpgsqlCommand(migration, conexao);
             await comando.ExecuteNonQueryAsync();
