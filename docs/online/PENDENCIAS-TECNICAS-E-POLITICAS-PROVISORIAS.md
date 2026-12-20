@@ -3117,3 +3117,10 @@ Neon persistente não foi alterado. **Production HOLD.**
 O teste de privilégios agora não se limita a consultar ACLs ou executar UPDATE manual: conecta com `nea_loto_runtime` e chama `RepositorioAgendamentoRodadaPostgreSQL` para reagendar, reservar um agendamento vencido, concluir o lease e reler o estado `EXECUTADO`. A operação confirma os grants necessários a UPDATE/INSERT/SELECT no fluxo real do agendador.
 
 CI `50673732807`, commit `7b662f039c71401f9a803cb2a9a610861debb09b`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40 (**155/155**), zero falhas/ignorados; builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável aprovado. O teste continua isolado; Neon persistente sem alterações.
+
+
+### Complemento — configuração de premiação sob runtime
+
+A suíte foi ampliada para criar uma rodada e alterar sua configuração de premiação pelo próprio `RepositorioRodadaPostgreSQL`, usando somente `nea_loto_runtime`. O teste lê a configuração depois do upsert e confirma que a opção Quadra ficou habilitada e ainda não congelada. Assim, os dois grants faltantes agora são exercitados pelo fluxo real: configuração de premiação e agendamento.
+
+CI `50674000181`, commit `3416929f7cfaad9cd36efd15b62b82cda83c414a`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40 (**155/155**), sem falhas/ignorados; builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável aprovado. Nenhum acesso ao Neon persistente.
