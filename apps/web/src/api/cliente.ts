@@ -9,7 +9,8 @@ import type {
   BolaSorteadaApi,
   MarcacaoManualAuditoriaApi,
   ReivindicacaoGanhadorApi,
-  ReivindicacaoGanhadorAuditoriaApi
+  ReivindicacaoGanhadorAuditoriaApi,
+  ConfiguracaoPremiacaoRodadaApi
 } from "../modelos";
 
 const baseApi = import.meta.env.VITE_API_URL ?? "";
