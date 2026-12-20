@@ -989,9 +989,9 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var rodadaCartela = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
         var rodadaBola = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
         await _participacoes.AssociarAsync(
-            rodadaId, "oidc|bola-outra-rodada-1", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
+            rodadaBola, "oidc|bola-outra-rodada-1", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
         await _participacoes.AssociarAsync(
-            rodadaId, "oidc|bola-outra-rodada-2", "oidc|operador", agora.AddMilliseconds(1), CancellationToken.None);
+            rodadaBola, "oidc|bola-outra-rodada-2", "oidc|operador", agora.AddMilliseconds(1), CancellationToken.None);
         const string jogadorSub = "oidc|jogador-integridade-bola";
 
         await _participacoes.AssociarAsync(
@@ -1668,7 +1668,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await _participacoes.AssociarAsync(
             rodadaPublica, jogadorSub, "oidc|operador", agora.AddSeconds(3), CancellationToken.None);
         await _participacoes.AssociarAsync(
-            rodadaId, "oidc|jogador-painel-publico-2", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
+            rodadaPublica, "oidc|jogador-painel-publico-2", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
         var cartela = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaPublica, jogadorSub, 1,
             GeradorCartela15.GerarCartela90(), agora.AddSeconds(4));
