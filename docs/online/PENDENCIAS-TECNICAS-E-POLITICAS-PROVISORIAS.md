@@ -1930,3 +1930,56 @@ A revisão acima é estática e complementa os testes aprovados no CI 346. Não 
 5. Preservar a sequência de eventos e o registro Outbox como fonte de recuperação para clientes reconectados.
 
 **Sem alteração funcional nesta revisão.** PRODUCTION: HOLD.
+
+
+## 43. Teste isolado de privilégios e conciliação com a referência do Sorteio.exe — 2026-12-20
+
+### 43.1 Novo teste automatizado criado
+
+Na branch `platform/online-foundation`, commit `52ab3c0418c1161a260b2b861db96fb2e3ba2190`, foi adicionado `PapeisNeonPostgreSQLTests.cs`. O teste foi projetado para:
+
+- exigir uma instância PostgreSQL descartável e validar que a conexão bootstrap é superusuária;
+- criar banco exclusivo e um administrador de teste com `CREATEROLE`, mas sem `SUPERUSER`;
+- executar as migrations da aplicação no banco temporário assumindo o papel proprietário;
+- executar `01_papeis_e_grants_neon.sql` com a identidade administrativa não-superusuária;
+- verificar associação do migrador ao proprietário (`INHERIT FALSE`, `SET TRUE));
+- verificar privilégios de runtime e auditoria, negação de criação/exclusão e privilégios padrão em tabela criada depois do script;
+- remover banco e papéis temporários ao final.
+
+O teste não acessa Neon, não utiliza credenciais persistentes e não modifica o banco usado pelos testes comuns: cria outro banco no cluster descartável do CI.
+
+**Estado:** implementação adicionada; CI 347 disparado no commit informado. Resultado de compilação e execução ainda deve ser consultado antes de declarar aprovação. A ausência de ferramenta .NET/PostgreSQL local nesta sessão impede execução local independente.
+
+### 43.2 Nota técnica sobre a autorização de GRANT no PostgreSQL 18
+
+A documentação oficial do PostgreSQL descreve que a concessão de associação a um papel depende da opção `ADMIN`; a capacidade `CREATEROLE` não deve ser confundida com ser membro com `ADMIN OPTION` de qualquer papel preexistente. A associação criada automaticamente quando um papel CREATEROLE cria outro papel também tem opções próprias, que precisam ser verificadas. O teste foi estruturado para exercitar explicitamente esse limite com uma associação administrativa concedida no bootstrap descartável. Referência: documentação oficial PostgreSQL 18, comandos GRANT e CREATE ROLE.
+
+### 43.3 Conciliação com a referência funcional do legado
+
+Foi lido o documento `Referencia_Tecnica_Completa_Sorteio_Bingo.docx` (versão 1.0, 19/12/2026). Ele é uma referência funcional e declara expressamente que não substitui a validação dos binários, fontes descompiladas, banco e execução do legado. Foram incorporadas à matriz de requisitos as seguintes distinções:
+
+- manter separados jogadores, cartelas adquiridas, reservadas, confirmadas, elegíveis e efetivamente concorrentes;
+- impedir que uma cartela cancelada/estornada ou destinada a outra rodada concorra;
+- registrar a bola confirmada antes da publicação, sem avanço silencioso em falhas;
+- apurar todos os ganhadores simultâneos no mesmo corte de bolas;
+- manter Quina, Loto e modalidades especiais vinculadas à regra/versão aplicada;
+- separar prêmio apurado, crédito disponibilizado, solicitação administrativa, pagamento e conciliação.
+
+### 43.4 Divergências e limites que não devem ser preenchidos por suposição
+
+- A referência menciona historicamente série de 24.000 cartelas diferentes; o número e a regra real dependem da confirmação do catálogo legado. Não assumir esse catálogo no gerador online atual.
+- A referência descreve compra, saldo, créditos, saque e pagamento, mas o escopo mestre do NEA Loto Bingo não presume apostas ou dinheiro real. Não implementar movimentação financeira real nem copiar prazos/percentuais históricos sem decisão formal e análise jurídica/comercial. A distribuição de cartelas para entretenimento deve permanecer desacoplada de qualquer carteira financeira.
+- O texto histórico usa Quina/Loto e modalidades especiais; as regras tradicionais do produto atual precisam ter versão explícita e testes de simultaneidade. Não inferir percentuais ou acumulados a partir do legado sem evidência.
+- Reserva direcionada à rodada seguinte, limites mínimos de jogadores e cancelamento/estorno exigem confirmação de comportamento e política de negócio.
+- O documento de referência descreve o fluxo esperado, mas cada regra deve ser classificada como confirmada no legado, observada no código, proposta nova ou pendente de evidência.
+
+### 43.5 Próximos passos
+
+1. Aguardar e analisar CI 347; corrigir falhas antes de adicionar novas permissões ou alterar o script.
+2. Se o teste revelar falha, reproduzir no PostgreSQL descartável e corrigir o script com menor privilégio, registrando a causa.
+3. Adicionar testes de acesso efetivo conectando como runtime e audit_reader, além de consultas aos catálogos de privilégios.
+4. Criar matriz de rastreabilidade entre os requisitos do DOCX, contratos reconstruídos do legado e módulos online.
+5. Manter funcionalidades financeiras fora do escopo operacional até autorização específica.
+6. Manter branches divergentes sem integração automática e bancos persistentes intocados.
+
+**Estado:** teste de privilégios criado e aguardando CI; conciliação funcional registrada. **PRODUCTION: HOLD.**
