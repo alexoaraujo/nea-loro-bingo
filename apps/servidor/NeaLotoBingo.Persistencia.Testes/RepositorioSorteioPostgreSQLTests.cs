@@ -1579,6 +1579,96 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         }
     }
 
+
+    [Fact]
+    public async Task RegistrosDeApuracaoExigemNumeroESequenciaExatosDaBola()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync(
+            "oidc|operador-aud015", agora, CancellationToken.None);
+        const string dono = "oidc|dono-cartela-aud015";
+        await _participacoes.AssociarAsync(
+            rodadaId, dono, "oidc|operador-aud015", agora, CancellationToken.None);
+        var cartela = CartelaDistribuida.Criar(
+            Guid.NewGuid(), rodadaId, dono, 1,
+            GeradorCartela15.GerarCartela90(), agora);
+        await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
+
+        var bolaId = Guid.NewGuid();
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using (var bola = new NpgsqlCommand(
+            """
+            INSERT INTO bolas_sorteadas
+                (id, rodada_id, sequencia, numero, ocorrido_em_utc)
+            VALUES (@id, @rodada, 1, 1, @agora)
+            """, conexao))
+        {
+            bola.Parameters.AddWithValue("id", bolaId);
+            bola.Parameters.AddWithValue("rodada", rodadaId);
+            bola.Parameters.AddWithValue("agora", agora);
+            await bola.ExecuteNonQueryAsync();
+        }
+
+        await using (var marcacao = new NpgsqlCommand(
+            """
+            INSERT INTO solicitacoes_marcacao_manual
+                (id, rodada_id, cartela_id, usuario_sub, numero, resultado,
+                 motivo, bola_id, sequencia_bola, chave_idempotencia, criada_em_utc)
+            VALUES
+                (@id, @rodada, @cartela, @usuario, 2, 'ACEITA',
+                 'TESTE_BOLA_DIVERGENTE', @bola, 1, 'chave-aud015-m', @agora)
+            """, conexao))
+        {
+            marcacao.Parameters.AddWithValue("id", Guid.NewGuid());
+            marcacao.Parameters.AddWithValue("rodada", rodadaId);
+            marcacao.Parameters.AddWithValue("cartela", cartela.Id);
+            marcacao.Parameters.AddWithValue("usuario", dono);
+            marcacao.Parameters.AddWithValue("bola", bolaId);
+            marcacao.Parameters.AddWithValue("agora", agora);
+            var erro = await Assert.ThrowsAsync<PostgresException>(
+                () => marcacao.ExecuteNonQueryAsync());
+            Assert.Equal("23503", erro.SqlState);
+        }
+
+        await using (var etapa = new NpgsqlCommand(
+            """
+            INSERT INTO etapas_premiacao_rodada
+                (rodada_id, etapa_codigo, ordem, estado, bola_id,
+                 sequencia_bola, encerrada_em_utc)
+            VALUES
+                (@rodada, 'UMA_LINHA', 1, 'ENCERRADA', @bola, 2, @agora)
+            """, conexao))
+        {
+            etapa.Parameters.AddWithValue("rodada", rodadaId);
+            etapa.Parameters.AddWithValue("bola", bolaId);
+            etapa.Parameters.AddWithValue("agora", agora);
+            var erro = await Assert.ThrowsAsync<PostgresException>(
+                () => etapa.ExecuteNonQueryAsync());
+            Assert.Equal("23503", erro.SqlState);
+        }
+
+        await using (var ganhador = new NpgsqlCommand(
+            """
+            INSERT INTO ganhadores
+                (id, rodada_id, etapa_codigo, cartela_id, usuario_sub,
+                 bola_id, sequencia_bola, validado_em_utc)
+            VALUES
+                (@id, @rodada, 'UMA_LINHA', @cartela, @usuario,
+                 @bola, 2, @agora)
+            """, conexao))
+        {
+            ganhador.Parameters.AddWithValue("id", Guid.NewGuid());
+            ganhador.Parameters.AddWithValue("rodada", rodadaId);
+            ganhador.Parameters.AddWithValue("cartela", cartela.Id);
+            ganhador.Parameters.AddWithValue("usuario", dono);
+            ganhador.Parameters.AddWithValue("bola", bolaId);
+            ganhador.Parameters.AddWithValue("agora", agora);
+            var erro = await Assert.ThrowsAsync<PostgresException>(
+                () => ganhador.ExecuteNonQueryAsync());
+            Assert.Equal("23503", erro.SqlState);
+        }
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
