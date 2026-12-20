@@ -175,3 +175,12 @@ A aprovação cobre a implementação do mínimo de dois participantes ativos e 
 - A correção do delimitador PL/pgSQL foi exercitada pela suíte PostgreSQL descartável. RF-01 ainda não é homologado integralmente: permanecem E2E de navegador, listagem paginada, fuso/DST, concorrência e recuperação adicional.
 - A apuração de Linha, Bingo, Quadra, Dupla-Linha e Bingo Consolação foi revisada no código. O rateio monetário e o transporte de saldo do Acumulado continuam pendentes de regras financeiras explícitas.
 
+
+
+### Validação da listagem geral de agendamentos — 20/12/2026
+
+- Servidor: commit `9c447c42f96a5f3f78a1f9210de6ac9156755759`, CI `50662022423` SUCCESS; PostgreSQL 70/70, domínio 42/42, HTTP API 33/33; total 145/145, zero falhas/ignorados, build sem warnings/errors.
+- Interface: commit `85ed3f98617da6c27907e05186312f2144ff4a35`, CI `50662211974` SUCCESS; 8/8 testes e TypeScript/Vite build aprovados.
+- Compatibilidade do workflow: commit `db60d3285433c8dbb9881b402db8d61a6a58fab3`, CI `50662292369` SUCCESS; actions v5 em Node.js 24. O aviso Node 20 das actions foi eliminado; aviso depreciação `punycode` continua não bloqueante e não foi suprimido.
+- A listagem já está no PainelOperador com filtros, estado, período, paginação, total, tentativas, falhas e abertura da rodada. E2E de navegador e homologação visual/móvel continuam pendentes.
+
