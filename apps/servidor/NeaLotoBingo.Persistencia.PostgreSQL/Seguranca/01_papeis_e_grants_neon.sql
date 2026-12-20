@@ -32,8 +32,12 @@ GRANT nea_loto_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
 -- O migrador só assume propriedade durante a janela controlada de migrations.
 GRANT nea_loto_owner TO nea_loto_migrator WITH INHERIT FALSE, SET TRUE;
 
--- A propriedade do schema deve permanecer com o papel administrativo, nunca com runtime.
+-- A propriedade do schema e os privilégios dos objetos são administrados
+-- assumindo explicitamente o papel proprietário. O administrador não precisa
+-- herdar permanentemente os privilégios desse papel.
 ALTER SCHEMA public OWNER TO nea_loto_owner;
+SET ROLE nea_loto_owner;
+
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 REVOKE ALL ON SCHEMA public FROM nea_loto_runtime, nea_loto_audit_reader, nea_loto_migrator;
 GRANT USAGE ON SCHEMA public TO nea_loto_migrator, nea_loto_runtime, nea_loto_audit_reader;
@@ -42,18 +46,6 @@ GRANT USAGE ON SCHEMA public TO nea_loto_migrator, nea_loto_runtime, nea_loto_au
 REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM PUBLIC;
 REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC;
 REVOKE ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
-DO $$
-BEGIN
-    EXECUTE format(
-        'REVOKE CONNECT, TEMPORARY ON DATABASE %I FROM PUBLIC',
-        current_database()
-    );
-    EXECUTE format(
-        'GRANT CONNECT ON DATABASE %I TO nea_loto_owner, nea_loto_migrator, nea_loto_runtime, nea_loto_audit_reader',
-        current_database()
-    );
-END;
-$$;
 
 -- Runtime: leitura e inclusão como padrão; nunca DELETE ou TRUNCATE.
 GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA public TO nea_loto_runtime;
@@ -86,5 +78,22 @@ ALTER DEFAULT PRIVILEGES FOR ROLE nea_loto_owner IN SCHEMA public
 
 -- A função de validação é chamada pelo domínio e pode ser consultada pelo runtime.
 GRANT EXECUTE ON FUNCTION validar_matriz_cartela_90(UUID) TO nea_loto_runtime;
+
+RESET ROLE;
+
+-- Privilégios do banco são concedidos pelo proprietário do banco, fora do SET ROLE
+-- do proprietário do schema.
+DO $
+BEGIN
+    EXECUTE format(
+        'REVOKE CONNECT, TEMPORARY ON DATABASE %I FROM PUBLIC',
+        current_database()
+    );
+    EXECUTE format(
+        'GRANT CONNECT ON DATABASE %I TO nea_loto_owner, nea_loto_migrator, nea_loto_runtime, nea_loto_audit_reader',
+        current_database()
+    );
+END;
+$;
 
 COMMIT;
