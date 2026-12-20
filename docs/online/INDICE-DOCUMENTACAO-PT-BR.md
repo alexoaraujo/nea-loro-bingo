@@ -184,3 +184,10 @@ A aplicação aplica a opção no `PostConfigure<JwtBearerOptions>`. Commit `8b9
 CI `50684234752`, commit `9bc138d51fd90b9d1ca94db179ec672e688bfe41`: SUCCESS — PostgreSQL 73/73, domínio 42/42, API HTTP 49/49; **164/164** sem falhas/ignorados. Backup/restauração PostgreSQL 18 descartável aprovado. Compilações sem warnings de compilador/MSBuild/NuGet. Artefatos: testes `17389691470`; backup/restauração `17389153486`.
 
 A validação cobre LKG habilitado por padrão, override por variável de ambiente antes do startup, refresh JWKS com chave nova e rejeição da chave antiga quando LKG está desabilitado. A variável `NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION` mantém default `true`; `false` aplica política estrita. O valor não foi aplicado a ambientes persistentes. Tenant Auth0/IdP real e E2E externo continuam pendentes. **PRODUCTION: HOLD**.
+
+
+### CI 487 — API com credencial PostgreSQL runtime
+
+CI `50684722062`, commit `3a77e1faf0c63244041b4248797bc7531ee2def6`: SUCCESS — PostgreSQL 73/73, domínio 42/42, API HTTP 50/50; **165/165** sem falhas/ignorados. Teste novo cria banco e papel runtime descartáveis, inicia a API com `NEA_DATABASE_URL` sob esse papel, valida HTTP 200 em `/api/v1/prontidao`, e confirma negação de DDL e ausência de SUPERUSER/CREATEDB/CREATEROLE. Backup/restauração PostgreSQL 18 descartável aprovado. Artefatos: testes `17389697171`; backup/restore `17389583526`.
+
+Escopo ainda limitado à rota de prontidão e aos privilégios básicos do papel. Rotas de negócio com schema migrado, credenciais de auditoria e homologação integrada permanecem pendentes. Neon persistente sem alterações. **PRODUCTION: HOLD**.
