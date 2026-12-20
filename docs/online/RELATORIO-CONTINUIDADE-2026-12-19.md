@@ -105,6 +105,8 @@ Testes de configuração ausente adicionados:
 - Backup/restauração PostgreSQL 18 descartável: **SUCCESS**.
 - Compilações sem avisos ou erros.
 
+**Confirmação após a atualização do README:** run **50572144882** (run 337), commit `e3c0b9902790fcaaa39993cca0e8553954340027`, também terminou SUCCESS com PostgreSQL 52/52, domínio 36/36 e HTTP 18/18 (**106/106**). Entre os runs 336 e 337 não houve alteração de código; o segundo confirmou a revisão documental e a suíte integral.
+
 ### 4.5 Limites das evidências
 
 Os testes rodam em PostgreSQL 18 efêmero do GitHub Actions e usam dados sintéticos. O job de backup cria, restaura e confere uma massa sintética em bancos descartáveis. Isso não comprova backup operacional do Neon, RPO/RTO, retenção externa, recuperação point-in-time, transporte SignalR real, login em provedor OIDC real ou homologação em dispositivos físicos.
