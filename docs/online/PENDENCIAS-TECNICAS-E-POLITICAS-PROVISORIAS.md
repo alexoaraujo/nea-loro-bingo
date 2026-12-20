@@ -1589,3 +1589,39 @@ A inspeção dos logs confirmou que a suíte PostgreSQL foi executada contra o s
 5. Não alterar dados persistentes nem executar migrations no Neon nesta etapa.
 
 **Resultado desta continuação:** gatilho CI corrigido e validado; 65/65 testes aprovados na execução 338. **PRODUCTION: HOLD.**
+
+
+## 34. Bloqueio de integração — divergência entre development e platform/online-foundation
+
+### 34.1 Evidência Git verificada
+
+Comparação realizada pelo GitHub entre `development` (base) e `platform/online-foundation` (head):
+
+- Estado: **diverged**.
+- `platform/online-foundation`: **235 commits à frente** de `development`.
+- `development`: **31 commits à frente** de `platform/online-foundation`.
+- Base comum: `f8961982494d8fa077809dd4d68ffa81595c2cf2`.
+- Referência da comparação: commit de `development` `1649f283652388022aef2c326d7aa12e29c2c66d` e ponta de `platform/online-foundation` consultada no GitHub.
+
+A comparação listou, entre outras diferenças, migrations 012–019, script de papéis/grants Neon, reforços de autorização, rotas operacionais da Outbox, testes adicionais de domínio/persistência/API e auditorias documentais como presentes na linha `platform/online-foundation`.
+
+A tentativa de ler diretamente pela branch `development` os arquivos `Migrations/016_imutabilidade_registros_auditaveis.sql`, `Migrations/018_politica_retentativa_outbox.sql`, `Migrations/019_reprocessamento_auditavel_outbox.sql` e `Seguranca/01_papeis_e_grants_neon.sql` retornou HTTP 404. Portanto, esses arquivos não foram confirmados em `development`.
+
+### 34.2 Interpretação e risco
+
+- A aprovação 65/65 da run 338 valida somente o código de `development` no commit `cd26c959ce67eed794a36326d1e961192466b182`.
+- A aprovação 106/106 da run 336 pertence a outro commit/estado de código e não pode ser atribuída à ponta atual de `development`.
+- A documentação de servidor em `development` descreve funcionalidades que podem pertencer à linha mais avançada; até reconciliação arquivo a arquivo, não é prova suficiente de que todos esses artefatos estejam presentes na branch.
+- Merge automático, cherry-pick em lote ou promoção direta pode perder correções, reintroduzir defeitos ou produzir duplicidade de migrations.
+
+### 34.3 Decisão operacional segura
+
+1. **Não mesclar automaticamente** as branches.
+2. Preservar ambas as linhas e todos os dados.
+3. Construir matriz de commits/arquivos e classificar mudanças em: código exclusivo de cada branch, documentação, correções de segurança, migrations, testes e workflows.
+4. Executar CI independente nas duas pontas antes de qualquer integração.
+5. Definir uma estratégia de reconciliação por grupos pequenos, com revisão de conflitos e testes após cada grupo.
+6. Só considerar PR de integração depois de verificar migrations, histórico de schema, API/contratos e cobertura.
+7. Manter Neon sem alterações até revisão e autorização específica.
+
+**Estado: BLOQUEIO DE INTEGRAÇÃO REGISTRADO. Nenhum merge foi realizado. Nenhuma migration foi aplicada. PRODUCTION: HOLD.**
