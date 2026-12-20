@@ -2073,3 +2073,29 @@ Na branch `platform/online-foundation`:
 O teste dedicado agora pretende demonstrar não apenas privilégios consultados nos catálogos, mas conexões efetivas: runtime lê e insere, atualiza apenas a tabela operacional autorizada e não pode alterar a tabela de validação, excluir ou criar objetos; auditor lê mas não insere; migrator não cria objetos diretamente, mas pode assumir owner e criar objetos nessa função.
 
 **Estado:** correções submetidas; aguardar CI 355 antes de aprovar o script. **PRODUCTION: HOLD.**
+
+
+## 47. Resultado do CI 354 e escopo ampliado do CI 355 — 2026-12-20
+
+### 47.1 CI 354
+
+- Run **50627161735** (354), commit `45b16969fcc5e944b5da96df3b3e0ce2367d320d`.
+- Compilações de persistência, API e testes: sucesso.
+- Testes PostgreSQL: **51 aprovados, 2 reprovados**.
+- O teste dedicado ainda tinha a asserção antiga que lia uma linha arbitrária de `pg_auth_members`, falhando ao não agregar a associação automática do CREATEROLE e a associação adicional com `SET TRUE`.
+- O teste antigo na fixture principal também falhou com `permission denied for table bolas_sorteadas`, pois aquela fixture cria os objetos como `postgres`, não como `nea_loto_owner`. A versão de CI 354 ainda continha esse teste duplicado.
+
+### 47.2 Código submetido para CI 355
+
+- Commit `23c901d5eb1a4ca281e92f0062f40f0b2c6dfb82`: consulta de associação passou a agregar `bool_or(inherit_option)`, `bool_or(set_option)` e `bool_or(admin_option)`. O teste agora abre conexões reais como runtime, audit_reader e migrator, com senhas temporárias definidas apenas no cluster descartável.
+- Commit `50f4a6f1ac1b57501a3c35890086bf1be8268be5`: removido o teste duplicado que aplicava o script sobre tabelas criadas por `postgres`; a suíte dedicada é a validação do script e dos papéis.
+
+A validação expandida testa:
+1. runtime conecta, lê e insere na tabela futura, atualiza uma rodada operacional autorizada, mas não atualiza a tabela de validação, não exclui e não cria tabela;
+2. audit_reader conecta e lê, mas não insere;
+3. migrator não cria tabela sem assumir owner; após `SET ROLE nea_loto_owner`, consegue criar e remover uma tabela de teste;
+4. tabelas criadas depois da configuração recebem os privilégios mínimos por default privileges.
+
+Run **50627234571** (355), no commit `50f4a6f1ac1b57501a3c35890086bf1be8268be5`, está em execução. Ainda não há resultado final. A aprovação depende do término de todos os testes, não apenas das compilações.
+
+**Estado:** CI 354 reprovado e documentado; CI 355 é a validação de referência. **PRODUCTION: HOLD.**
