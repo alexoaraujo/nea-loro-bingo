@@ -222,6 +222,12 @@ public sealed class RepositorioAgendamentoRodadaPostgreSQL(NpgsqlDataSource font
                     leitor.GetGuid(0), leitor.GetGuid(1),
                     leitor.GetFieldValue<DateTimeOffset>(2), trabalhador));
         }
+
+        foreach (var item in itens)
+            await InserirEventoAsync(conexao, transacao, item.Id,
+                "PROCESSAMENTO_INICIADO", trabalhador, item.ProgramadaParaUtc,
+                agora.ToUniversalTime(), $"Tentativa {item.Id} reservada por lease.", cancellationToken);
+
         await transacao.CommitAsync(cancellationToken);
         return itens;
     }
