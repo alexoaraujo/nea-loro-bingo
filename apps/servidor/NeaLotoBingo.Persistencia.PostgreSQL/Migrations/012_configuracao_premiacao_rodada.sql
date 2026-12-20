@@ -33,6 +33,8 @@ ON CONFLICT (rodada_id) DO NOTHING;
 ALTER TABLE etapas_premiacao_rodada
     DROP CONSTRAINT IF EXISTS etapas_premiacao_rodada_etapa_codigo_check;
 ALTER TABLE etapas_premiacao_rodada
+    DROP CONSTRAINT IF EXISTS ck_etapas_premiacao_codigo;
+ALTER TABLE etapas_premiacao_rodada
     ADD CONSTRAINT ck_etapas_premiacao_codigo
     CHECK (etapa_codigo IN (
         'UMA_LINHA', 'DUAS_LINHAS', 'CARTELA_CHEIA',
@@ -41,6 +43,8 @@ ALTER TABLE etapas_premiacao_rodada
 
 ALTER TABLE etapas_premiacao_rodada
     DROP CONSTRAINT IF EXISTS etapas_premiacao_rodada_ordem_check;
+ALTER TABLE etapas_premiacao_rodada
+    DROP CONSTRAINT IF EXISTS ck_etapas_premiacao_ordem;
 ALTER TABLE etapas_premiacao_rodada
     ADD CONSTRAINT ck_etapas_premiacao_ordem
     CHECK (ordem BETWEEN 1 AND 5);
