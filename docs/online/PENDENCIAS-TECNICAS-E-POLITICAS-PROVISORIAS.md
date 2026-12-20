@@ -1541,4 +1541,6 @@ As execuções intermediárias **327 a 335** também falharam porque cada commit
 
 A falha anterior permanece registrada para rastreabilidade; foi corrigida e reexecutada com sucesso. Nenhum Neon, SQL Server legado ou clone dbBingo foi acessado.
 
+A revisão documental seguinte também disparou o run **50572144882** (run 337), commit `e3c0b9902790fcaaa39993cca0e8553954340027`, que terminou **SUCCESS** com os mesmos 52/52 + 36/36 + 18/18 = **106/106**. Não houve alteração de código entre os runs 336 e 337.
+
 **Nenhum dado real foi alterado. PRODUCTION: HOLD.**
