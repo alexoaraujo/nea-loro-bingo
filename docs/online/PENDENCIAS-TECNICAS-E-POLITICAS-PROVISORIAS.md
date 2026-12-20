@@ -1747,3 +1747,34 @@ Próximos critérios obrigatórios:
 7. Só depois revisar novamente o diff e planejar integração controlada.
 
 Nenhuma migration foi executada em Neon, SQL Server legado ou dbBingo. Nenhum dado persistente foi alterado. **PRODUCTION: HOLD.**
+
+
+
+## 38. Revisão ampliada — correção de falso positivo sobre chave composta — 2026-12-20
+
+A análise da migration 012 foi inicialmente feita sem percorrer integralmente as dependências anteriores. A leitura posterior da migration 007 demonstrou que ela já cria:
+
+```sql
+CREATE UNIQUE INDEX IF NOT EXISTS uq_bolas_sorteadas_rodada_id
+    ON bolas_sorteadas (rodada_id, id);
+```
+
+Esse índice é criado antes das migrations 012 e 013 e satisfaz a referência composta `(rodada_id, id)`. Assim, a hipótese de falha de FK levantada na seção 37 estava incorreta: **não foi identificada falha nessa pré-condição**.
+
+Para não manter SQL redundante, o índice temporariamente acrescentado à migration 012 foi removido em commit subsequente:
+- inclusão provisória: `97c06ba905d18306e847ddd6b01c7fae75a2fd22`;
+- remoção do bloco redundante: `b2dc122ee0fe1fbe975a0eb95e42816c8199330e`;
+- esclarecimento documental na linha online: `f22c14a5c72528c007e964a523170a294b34af1f`.
+
+A migration 012 permanece funcionalmente como estava antes dessa tentativa. A seção 37 deve ser lida em conjunto com esta correção; sua hipótese de defeito foi invalidada pela inspeção da migration 007.
+
+### Estado correto da revisão
+
+- Chave composta `bolas_sorteadas(rodada_id, id)`: pré-condição presente na migration 007.
+- Referências compostas das migrations 007, 012 e 013: estruturalmente cobertas pelo índice único encontrado.
+- Migration 014: cria índice único `(rodada_id, usuario_sub, id)` antes de criar as FKs de propriedade.
+- Migration 015: cria índices únicos compostos incluindo sequência antes das FKs correspondentes.
+- Execução real da cadeia 001–019: **ainda não realizada nesta continuação**.
+- CI associado aos commits recentes: não foi retornada execução pela consulta por SHA.
+
+A falha crítica anteriormente anunciada foi reclassificada como **falso positivo de revisão estática**, e a alteração redundante foi removida. Nenhum dado foi alterado. PRODUCTION: HOLD.
