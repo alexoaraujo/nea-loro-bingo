@@ -2363,3 +2363,47 @@ A consulta read-only do CI/Neon também mostrou:
 Não alterei a proteção da branch. Antes de qualquer DDL no banco persistente, definir proteção/controle de mudanças no Neon, confirmar backup/restore e registrar a janela autorizada. A ausência de tabelas reduz o risco de dados de negócio existentes, mas não elimina o risco de indisponibilidade, alteração de papéis, privilégios, metadados ou credenciais.
 
 **Estado:** governança Neon pendente; nenhuma alteração realizada. **PRODUCTION: HOLD.**
+
+
+## 54. Resultado do CI 371 — preservação explícita do administrador Neon — 2026-12-20
+
+### 54.1 Resultado
+
+- Run: **371**, ID `50628233350`.
+- Branch: `platform/online-foundation`.
+- Commit: `c138e88864355b5e54309fc4b1eb0cf7018be11a`.
+- Resultado global: **SUCCESS**.
+- Job de compilação/testes: **SUCCESS**.
+- Job de backup/restauração PostgreSQL 18: **SUCCESS**.
+
+### 54.2 Testes
+
+| Suíte | Aprovados | Falhas | Ignorados |
+|---|---:|---:|---:|
+| Persistência / integração PostgreSQL 18 | 52 | 0 | 0 |
+| Domínio | 36 | 0 | 0 |
+| API HTTP | 18 | 0 | 0 |
+| **Total** | **106** | **0** | **0** |
+
+Todas as compilações registraram **0 warnings e 0 errors**.
+
+### 54.3 Novas garantias testadas
+
+Além do fluxo completo já aprovado no CI 368, o CI 371 confirmou explicitamente:
+
+- `nea_loto_owner` permanece LOGIN e CREATEROLE, sem se tornar SUPERUSER;
+- `nea_loto_schema_owner` permanece NOLOGIN e sem SUPERUSER;
+- runtime, audit_reader e migrator não recebem associação ao administrador `nea_loto_owner`;
+- o administrador mantém associação `SET TRUE` ao proprietário de objetos sem herança permanente;
+- os direitos efetivos de runtime, auditoria e migrator continuam válidos após a separação.
+
+### 54.4 Artefatos
+
+- Testes: `testes-servidor-dotnet`, ID `17366193970`, SHA-256 `fb021887bdef8f85842008408a2db0e72e6caa0c33f7f6edeea3956d4ea9d45d`.
+- Backup/restauração: `evidencia-backup-restauracao-postgresql`, ID `17367365185`, SHA-256 `8b50829150d7e51cf219c0a6b54ff19c7f07d4f8d99ee24edfdc7893d9dd5b74`.
+
+### 54.5 Limites
+
+O CI 371 valida o código atual em PostgreSQL 18 descartável. O papel real `nea_loto_owner` no Neon foi apenas consultado em modo somente leitura; nenhum script, papel, migration ou dado foi alterado no projeto persistente. A aplicação no Neon continua bloqueada até autorização específica, backup/restore e controle de mudanças.
+
+**Conclusão:** CI 371 aprovado: **106/106 testes**, zero falhas/ignorados, compilações sem avisos/erros, preservação do administrador existente e separação do proprietário NOLOGIN comprovadas em cluster descartável. **PRODUCTION: HOLD.**
