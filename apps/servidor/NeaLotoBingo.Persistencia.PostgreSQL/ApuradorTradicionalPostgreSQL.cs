@@ -176,11 +176,11 @@ internal static class ApuradorTradicionalPostgreSQL
               FROM (
                     SELECT 'UMA_LINHA'::VARCHAR(24) AS etapa_codigo, 1 AS ordem_base
                     UNION ALL
-                    SELECT 'QUADRA', 2 WHERE @quadra
+                    SELECT 'DUAS_LINHAS', 2 WHERE @dupla_linha
                     UNION ALL
-                    SELECT 'DUAS_LINHAS', 3 WHERE @dupla_linha
+                    SELECT 'CARTELA_CHEIA', 3
                     UNION ALL
-                    SELECT 'CARTELA_CHEIA', 4
+                    SELECT 'QUADRA', 4 WHERE @quadra
                    ) etapas
             ON CONFLICT (rodada_id, etapa_codigo) DO NOTHING
             """, conexao, transacao))
