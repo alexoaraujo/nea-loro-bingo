@@ -28,11 +28,12 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 18. [AUD-05 — Auditoria do ciclo de vida da rodada](AUDITORIA-CICLO-DE-VIDA-DA-RODADA.md)
 19. [AUD-06 — Auditoria de segurança, OIDC e privilégios do Neon](AUDITORIA-SEGURANCA-OIDC-E-PRIVILEGIOS-NEON.md)
 20. [AUD-07 — Auditoria da marcação manual e integridade referencial](AUDITORIA-MARCACAO-MANUAL-E-INTEGRIDADE-REFERENCIAL.md)
-21. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
-22. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
-23. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
-24. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
-25. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
+21. [AUD-08 — Auditoria da integridade estrutural do PostgreSQL](AUDITORIA-INTEGRIDADE-ESTRUTURAL-POSTGRESQL.md)
+22. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
+23. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
+24. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
+25. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
+26. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
 
 ## Regras de idioma e nomenclatura
 
@@ -46,7 +47,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 
 ## Situação atual
 
-A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação posterior na branch `platform/online-foundation` já inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, aplicação React/PWA, salas, rodadas, cartelas, apuração, auditoria inicial e testes automatizados. A última execução confirmada documentada do CI do servidor aprovou 65/65 testes; o CI web aprovou 3/3 testes e build.
+A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação posterior na branch `platform/online-foundation` já inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, aplicação React/PWA, salas, rodadas, cartelas, apuração, auditoria inicial e testes automatizados. A execução 254 do CI do servidor aprovou 81/81 testes (persistência 38/38, domínio 36/36 e API 7/7), sem avisos ou erros de compilação. A execução 255 adiciona teste complementar para a FK de proprietário em ganhadores e aguarda resultado.
 
 O Neon novo permanece isolado e sem migrations aplicadas. O OIDC real, testes de transporte SignalR, E2E de navegador, backup/restauração e homologação multiplataforma continuam pendentes. Não conectar ao banco SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. Produção permanece **BLOQUEADA**.
 
