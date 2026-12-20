@@ -2,7 +2,7 @@
 
 **Referência de origem:** `Referencia_Tecnica_Completa_Sorteio_Bingo.docx`, versão 1.0, 19/12/2026.  
 **Código avaliado:** branch `platform/online-foundation`, commit `c138e88864355b5e54309fc4b1eb0cf7018be11a`.  
-**Última validação CI:** run 371 — 106/106 testes.  
+**Última validação CI:** run 375 — 108/108 testes.  
 **Idioma:** português do Brasil.  
 **Estado do produto:** desenvolvimento; Production HOLD.
 
@@ -22,7 +22,7 @@ A aprovação do CI 371 comprova as suítes executadas, não a homologação int
 |---|---|---|---|---|
 | RF-01 | Programar sala e rodada, com ciclo de vida controlado | **Parcial — requisito confirmado** | Rotas de salas; `RepositorioRodadaPostgreSQL`; máquina de estados | Agendamento está aprovado. Falta persistência de data/hora programada, fuso de apresentação, idempotência do agendador, auditoria e testes de conflito/alteração/cancelamento. Recorrência não foi definida. |
 | RF-02 | Cadastro, autenticação e identificação do jogador | **Parcial** | Rotas de jogadores; JWT/OIDC; políticas Jogador/Operador/Administrador | A API usa identidade autenticada e `sub`; falta homologação completa com provedor OIDC real e fluxo de perfil ponta a ponta. |
-| RF-03 | Participação do jogador na rodada | **Parcial — mínimo confirmado, implementação pendente** | `participantes_rodada`; rotas de associação/revogação; migrations 005, 013 e 014 | Regra aprovada: mínimo de 2 jogadores distintos e ativos por rodada. Ainda falta impor a regra na transição de início, com bloqueio transacional e testes concorrentes. Política de entrada tardia permanece pendente. |
+| RF-03 | Participação do jogador na rodada | **Implementado e testado — mínimo de 2** | `participantes_rodada`; `RepositorioRodadaPostgreSQL`; `RepositorioParticipacaoRodadaPostgreSQL`; testes PostgreSQL do CI 375 | A transição para `SORTEANDO` exige dois usuários distintos e não revogados. Associação, revogação e início bloqueiam a mesma linha da rodada para serializar operações. Testes cobrem zero, um, dois e revogado. Falta ensaio concorrente distribuído específico e regra de entrada tardia. |
 | RF-04 | Compra, reserva e confirmação de cartelas | **Não implementado** | Existe distribuição operacional de cartelas, sem compra ou reserva | Não há estados completos de reserva/compra/confirmação, cobrança, expiração ou estorno. Não criar fluxo financeiro por inferência. |
 | RF-05 | Catálogo histórico de cartelas distintas | **Pendente de confirmação** | `GeradorCartela15` gera cartelas aleatórias por CSPRNG | A referência menciona catálogo histórico de 24.000 cartelas; esse catálogo não foi reconstruído nem validado. Não impor esse limite ao gerador atual. |
 | RF-06 | Matriz tradicional 3x9 e visualização compacta 3x5 | **Implementado e testado** | `Cartela90`, `GeradorCartela15`; testes de domínio | Uma cartela 3x9 com 15 números gera a projeção 3x5 das mesmas linhas; não são duas cartelas independentes. |
@@ -47,7 +47,7 @@ A aprovação do CI 371 comprova as suítes executadas, não a homologação int
 
 ### 3.1 Mínimo de jogadores
 
-A regra foi confirmada: mínimo de **dois jogadores distintos e ativos por rodada**. O código ainda precisa impor a regra no servidor e na transição transacional de início; quantidade de cartelas não substitui quantidade de jogadores.
+A regra foi confirmada e implementada: mínimo de **dois jogadores distintos e ativos por rodada**. O repositório valida antes da transição para `SORTEANDO`; associação, revogação e início usam bloqueio da linha da rodada. O CI 375 aprovou os testes para zero, um, dois e participante revogado. Falta teste de corrida concorrente distribuída e homologação.
 
 ### 3.2 Catálogo de 24.000 cartelas
 
@@ -77,7 +77,7 @@ O escopo mestre do NEA Loto Bingo trata o sistema como entretenimento e não pre
 
 ## 5. Evidências e escopo de validação
 
-- CI 371: 52 testes de persistência/PostgreSQL, 36 de domínio e 18 HTTP — **106/106**, zero falhas/ignorados.
+- CI 375: 54 testes de persistência/PostgreSQL, 36 de domínio e 18 HTTP — **108/108**, zero falhas/ignorados. Inclui validação do mínimo de dois jogadores.
 - CI 371 executou migrations e papéis em PostgreSQL 18 descartável; não foi executado no Neon persistente.
 - A pré-checagem do Neon identificou zero tabelas de negócio no schema `public`; nenhum papel ou migration foi criado no Neon.
 - A referência DOCX é especificação funcional histórica e não substitui confirmação por código legado, binários, banco ou execução observada.
@@ -98,3 +98,17 @@ O escopo mestre do NEA Loto Bingo trata o sistema como entretenimento e não pre
 - Valores nominais, incremento do acumulado e unidade mínima permanecem pendentes; não inferir dinheiro real.
 
 Essas regras são requisitos aprovados, mas a implementação e homologação correspondentes continuam pendentes. **PRODUCTION: HOLD.**
+
+
+## 7. Evidência de implementação do mínimo de jogadores — CI 375
+
+- Commit testado: `0c206e54703f30cc99e1ee2964cd71b4c14c8700`.
+- Workflow run: `50631331708`, resultado global **SUCCESS**.
+- Persistência/PostgreSQL: 54/54.
+- Domínio: 36/36.
+- API HTTP: 18/18.
+- Total: **108/108**, zero falhas, zero ignorados.
+- Backup/restauração PostgreSQL 18 descartável: **SUCCESS**.
+- Artefato de testes: ID `17367998797`, SHA-256 `5de070af0458e38a4151e5f3fce34ae6793abc48f7ecb9930000ba28b7901f96`.
+
+A aprovação cobre a implementação do mínimo de dois participantes ativos e o conjunto completo de testes do workflow. Não equivale a homologação do produto, teste de carga/concorrência distribuída nem validação no Neon persistente. **PRODUCTION: HOLD.**
