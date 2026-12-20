@@ -1800,6 +1800,36 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await using (var aplicar = new NpgsqlCommand(script, conexaoAdmin))
             await aplicar.ExecuteNonQueryAsync();
 
+        await using (var validarPublico = new NpgsqlCommand(
+            """
+            SELECT
+                NOT EXISTS (
+                    SELECT 1
+                      FROM pg_database d
+                      CROSS JOIN LATERAL aclexplode(
+                          COALESCE(d.datacl, acldefault('d', d.datdba))
+                      ) a
+                     WHERE d.datname = current_database()
+                       AND a.grantee = 0
+                       AND a.privilege_type IN ('CONNECT', 'TEMPORARY')
+                )
+                AND NOT EXISTS (
+                    SELECT 1
+                      FROM pg_proc p
+                      JOIN pg_namespace n ON n.oid = p.pronamespace
+                      CROSS JOIN LATERAL aclexplode(
+                          COALESCE(p.proacl, acldefault('f', p.proowner))
+                      ) a
+                     WHERE n.nspname = 'public'
+                       AND p.proname = 'validar_matriz_cartela_90'
+                       AND a.grantee = 0
+                       AND a.privilege_type = 'EXECUTE'
+                )
+            """, conexaoAdmin))
+        {
+            Assert.True((bool)(await validarPublico.ExecuteScalarAsync())!);
+        }
+
         var rodadaRuntime = Guid.NewGuid();
         await using (var conexaoAdmin = await _fonteDados.OpenConnectionAsync())
         await using (var inserir = new NpgsqlCommand(
