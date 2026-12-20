@@ -2515,7 +2515,15 @@ A associação de participante já bloqueava a linha da rodada; com a alteraçã
 
 - Run 375, ID `50631331708`, commit `0c206e54703f30cc99e1ee2964cd71b4c14c8700`.
 - Job de backup/restauração PostgreSQL 18: **SUCCESS**.
-- Job de compilação/testes: ainda em execução na última consulta, durante a restauração de dependências.
-- Portanto, os testes novos ainda não estão confirmados; não marcar o requisito como homologado.
+- Job de compilação/testes: **SUCCESS**.
+- Persistência/PostgreSQL: **54 aprovados, 0 falhas, 0 ignorados**.
+- Domínio: **36 aprovados, 0 falhas, 0 ignorados**.
+- API HTTP: **18 aprovados, 0 falhas, 0 ignorados**.
+- Total: **108/108**, zero falhas e zero ignorados.
+- Compilação da persistência, API e projetos de teste: concluída com sucesso.
 
-**Próximo passo obrigatório:** aguardar o run 375, corrigir qualquer falha e repetir CI até obter resultado conclusivo. Em seguida, ampliar o teste de concorrência entre associação/revogação e transição para sorteio. Não aplicar migrations nem executar DDL/DML no Neon persistente. **PRODUCTION: HOLD.**
+Artefatos:
+- Testes: ID `17367998797`, SHA-256 `5de070af0458e38a4151e5f3fce34ae6793abc48f7ecb9930000ba28b7901f96`.
+- Backup/restauração: ID `17367619933`, SHA-256 `e68091a4eb8e711c78b3c6a0ffdbcd7944efd84228c9ebf00d03fa46193af43a`.
+
+**Conclusão:** o mínimo de dois participantes distintos e ativos está implementado e passou nos testes do CI 375. Ainda falta um teste de concorrência distribuída específico para corrida simultânea entre associação/revogação/início; manter essa ampliação como pendência. Não aplicar migrations nem executar DDL/DML no Neon persistente. **PRODUCTION: HOLD.**
