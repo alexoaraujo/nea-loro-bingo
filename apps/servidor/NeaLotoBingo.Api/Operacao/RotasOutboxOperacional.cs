@@ -1,4 +1,5 @@
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
+using Microsoft.AspNetCore.Mvc;
 
 namespace NeaLotoBingo.Api.Operacao;
 
@@ -13,7 +14,7 @@ public static class RotasOutboxOperacional
             .WithTags("Operação");
 
         grupo.MapGet("/resumo", async (
-            RepositorioOutboxPostgreSQL repositorio,
+            [FromServices] RepositorioOutboxPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             var resumo = await repositorio.ObterResumoOperacionalAsync(
@@ -25,7 +26,7 @@ public static class RotasOutboxOperacional
 
         grupo.MapGet("/falhas-permanentes", async (
             int? limite,
-            RepositorioOutboxPostgreSQL repositorio,
+            [FromServices] RepositorioOutboxPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             try
@@ -46,7 +47,7 @@ public static class RotasOutboxOperacional
             Guid mensagemId,
             ReativarOutboxRequest requisicao,
             System.Security.Claims.ClaimsPrincipal usuario,
-            RepositorioOutboxPostgreSQL repositorio,
+            [FromServices] RepositorioOutboxPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             var ator = usuario.FindFirst("sub")?.Value;
@@ -74,7 +75,7 @@ public static class RotasOutboxOperacional
 
         grupo.MapGet("/{mensagemId:guid}/reativacoes", async (
             Guid mensagemId,
-            RepositorioOutboxPostgreSQL repositorio,
+            [FromServices] RepositorioOutboxPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             var registros = await repositorio.ListarReprocessamentosAsync(
