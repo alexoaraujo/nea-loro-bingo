@@ -196,3 +196,14 @@ Foi criado o teste `AgendadorFinalizaRodadaAbertaQuandoProcessoCaiAntesDeConfirm
 - CI `50669213863`: SUCCESS — PostgreSQL 73/73, domínio 42/42, API HTTP 33/33; total 148/148; zero falhas/ignorados; builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável SUCCESS.
 
 Esse teste cobre a recuperação lógica da janela de falha descrita; não substitui um ensaio de encerramento abrupto de processo em ambiente hospedado.
+
+
+## 15. Validação de transições de fuso horário — 20/12/2026
+
+O painel passou a converter `datetime-local` usando validação explícita do fuso local do navegador. A conversão rejeita horários inexistentes (salto do relógio) e horários ambíguos (hora repetida), em vez de permitir que o runtime escolha silenciosamente um instante. A mesma função é usada nos filtros da listagem e na criação/reagendamento.
+
+- Testes unitários adicionados para São Paulo, horário inexistente, horário ambíguo e horário válido após transição.
+- Web commit validado: `0fd415c370283c219f633b3137badd97d1fc86e6`.
+- CI Web `50669543681`: SUCCESS — 15/15 testes unitários, 3/3 Playwright E2E, build TypeScript/Vite e instalação/execução Chromium aprovados.
+
+A cobertura de DST é unitária, com fuso controlado no ambiente de teste. Ainda falta homologar dispositivos e navegadores reais em diferentes fusos e verificar experiência de usuário para a mensagem de horário ambíguo/inexistente. O aviso Node `DEP0040`/punycode continua não bloqueante e pendente de atualização da dependência transitiva.
