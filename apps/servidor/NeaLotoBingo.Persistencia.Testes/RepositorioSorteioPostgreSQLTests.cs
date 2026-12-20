@@ -3227,9 +3227,15 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
         await using (var conexao = await _fonteDados.OpenConnectionAsync())
         await using (var comando = new NpgsqlCommand(
-            "UPDATE agendamentos_rodada SET programada_para_utc = @vencido", conexao))
+            """
+            UPDATE agendamentos_rodada
+               SET programada_para_utc = @vencido
+             WHERE rodada_id IN (@rodada1, @rodada2)
+            """, conexao))
         {
             comando.Parameters.AddWithValue("vencido", agora.AddSeconds(-1));
+            comando.Parameters.AddWithValue("rodada1", rodada1);
+            comando.Parameters.AddWithValue("rodada2", rodada2);
             await comando.ExecuteNonQueryAsync();
         }
 
@@ -3239,6 +3245,45 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var ids = reservas.SelectMany(x => x).Select(x => x.Id).ToArray();
         Assert.Equal(2, ids.Length);
         Assert.Equal(2, ids.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task AgendadorRecuperaReservaComLeaseExpiradoAposReinicio()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("operador-lease-expirado", agora, CancellationToken.None);
+        var criado = await _agendamentos.CriarAsync(
+            rodadaId, agora.AddHours(1), "operador-lease-expirado", agora, CancellationToken.None);
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var comando = new NpgsqlCommand(
+            """
+            UPDATE agendamentos_rodada
+               SET programada_para_utc = @vencido,
+                   estado = 'PROCESSANDO',
+                   lease_por = 'trabalhador-que-caiu',
+                   lease_ate_utc = @lease_expirado,
+                   tentativas = 1
+             WHERE id = @id
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("vencido", agora.AddSeconds(-2));
+            comando.Parameters.AddWithValue("lease_expirado", agora.AddSeconds(-1));
+            comando.Parameters.AddWithValue("id", criado.Id);
+            Assert.Equal(1, await comando.ExecuteNonQueryAsync());
+        }
+
+        var reservas = await _agendamentos.ReservarVencidosAsync(
+            "trabalhador-recuperacao", 10, agora, TimeSpan.FromMinutes(1), CancellationToken.None);
+
+        var reserva = Assert.Single(reservas);
+        Assert.Equal(criado.Id, reserva.Id);
+        Assert.Equal("trabalhador-recuperacao", reserva.ProprietarioLease);
+
+        var recuperado = await _agendamentos.ObterPorRodadaAsync(rodadaId, CancellationToken.None);
+        Assert.NotNull(recuperado);
+        Assert.Equal("PROCESSANDO", recuperado.Estado);
+        Assert.Equal(2, recuperado.Tentativas);
     }
 
     [Fact]
