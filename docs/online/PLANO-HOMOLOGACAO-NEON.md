@@ -11,7 +11,7 @@
 - Estado da branch: ready.
 - Estrutura pública: sem tabelas/views da aplicação.
 - Bytes escritos: 0.
-- Nenhuma migration 001–016 foi aplicada.
+- Nenhuma migration 001–017 foi aplicada.
 - Nenhum papel de aplicação foi criado nesta etapa.
 - Nenhuma senha ou connection string foi adicionada ao repositório.
 
