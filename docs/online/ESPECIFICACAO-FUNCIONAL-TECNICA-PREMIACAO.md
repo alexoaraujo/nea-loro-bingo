@@ -1,0 +1,349 @@
+# Especificação funcional e técnica — Premiação do NEA Loto Bingo Online
+
+**Versão:** 1.0  
+**Data:** 20/12/2026  
+**Idioma:** Português do Brasil  
+**Estado:** Especificação funcional consolidada; implementação e homologação em andamento  
+**Repositório:** `alexoaraujo/nea-loro-bingo`  
+**Branch documental:** `development`
+
+## 1. Objetivo e autoridade
+
+Este documento define as regras de premiação do NEA Loto Bingo Online na modalidade LOTO de 90 bolas. A apuração é automática, executada pelo servidor e auditável. O navegador e os aplicativos são interfaces de apresentação: não podem declarar vitória, criar marcação válida, calcular crédito definitivo ou alterar o resultado.
+
+Cada resultado de premiação deve manter vínculo verificável com rodada, etapa, cartela, jogador, bola sorteada, posição da bola na sequência, instante de validação, regra/configuração aplicada e, quando houver valor financeiro habilitado, os lançamentos correspondentes.
+
+A especificação não habilita apostas ou movimentação de dinheiro real. Compra, venda, carteira resgatável e pagamentos externos permanecem fora do MVP de entretenimento até decisão específica, análise jurídica/compliance e autorização formal.
+
+## 2. Regras-base da modalidade
+
+| Característica | Regra |
+|---|---|
+| Modalidade | LOTO 90 bolas |
+| Universo | 01 a 90 |
+| Repetição na rodada | Proibida |
+| Cartela lógica | 15 números distintos |
+| Organização lógica | 3 linhas horizontais, 5 números por linha |
+| Participação mínima | 2 jogadores distintos e ativos |
+| Marcação | Automática pelo servidor |
+| Agendamento | Habilitado; execução ainda pendente |
+| Apuração | Automática no servidor |
+| Persistência | PostgreSQL do ambiente novo autorizado |
+| Publicação | Somente após persistência transacional |
+
+Os formatos visuais 3×5 e 3×9 representam a mesma cartela lógica. O formato 3×5 exibe os quinze números em três linhas e cinco colunas. O formato 3×9 distribui os mesmos quinze números em vinte e sete posições, com quatro espaços vazios em cada linha. Espaços vazios não são números, não são marcados e não alteram padrões vencedores.
+
+## 3. Etapas de premiação
+
+A sequência tradicional de uma rodada é:
+
+1. **Uma Linha:** primeira conclusão de uma linha horizontal completa, contendo os cinco números daquela linha.
+2. **Duas Linhas:** primeira conclusão de duas linhas horizontais completas da mesma cartela, totalizando dez números marcados em duas linhas distintas.
+3. **Cartela Cheia (Bingo):** conclusão dos quinze números da cartela.
+
+As etapas são independentes para elegibilidade do jogador: vencer Uma Linha não elimina a cartela nem o jogador das etapas seguintes. Uma mesma cartela/jogador pode conquistar mais de uma etapa na mesma rodada.
+
+O Acumulado Extra não é uma quarta etapa tradicional independente: é uma premiação adicional vinculada à conquista do Bingo e condicionada à posição do Bingo na sequência de bolas.
+
+### 3.1 Regra de progressão
+
+A conquista de Uma Linha ou Duas Linhas não encerra o sorteio. O sorteio continua enquanto houver etapa habilitada ainda não concluída. Quando ocorrer Cartela Cheia, o servidor valida o Bingo, verifica a condição do Acumulado Extra e conclui a rodada, depois de persistir todos os resultados e eventos correlatos.
+
+Se as 90 bolas forem esgotadas sem Cartela Cheia, a rodada é encerrada por limite. O acumulado permanece preservado. Etapas intermediárias eventualmente não conquistadas devem ficar registradas como não concluídas/encerradas por limite, sem fabricar ganhadores.
+
+A regra de ativação/desativação individual de etapas deve ser versionada por rodada. Uma etapa desabilitada não pode ser tratada como pendente para impedir o encerramento.
+
+## 4. Momento da vitória e simultaneidade
+
+A unidade de apuração é a cartela vinculada a um jogador e a uma rodada. Após cada bola, o servidor deve:
+
+1. validar que a bola pertence ao intervalo 1–90 e ainda não foi sorteada;
+2. persistir a bola e sua sequência;
+3. obter o conjunto completo de bolas até aquele corte;
+4. avaliar todas as cartelas elegíveis da rodada;
+5. identificar todas as cartelas que completaram cada etapa naquela mesma bola;
+6. persistir todos os vencedores da etapa em uma única transação;
+7. encerrar a etapa uma única vez, registrando a bola determinante;
+8. registrar evento de auditoria e outbox;
+9. confirmar a transação;
+10. somente então publicar a atualização em tempo real.
+
+O primeiro corte (menor sequência de bola) em que uma etapa possui vencedores determina a vitória daquela etapa. Todos os cartões que completarem a etapa no mesmo corte são vencedores simultâneos. A ordem de leitura, iteração, conexão ou gravação dos jogadores não pode escolher um vencedor em detrimento de outro.
+
+A chave de idempotência deve impedir que reprocessamento da mesma bola ou evento duplique vencedores, rateios, créditos ou publicações. A restrição única de ganhador por rodada/etapa/cartela é uma proteção adicional, não substitui a transação nem a idempotência do fluxo completo.
+
+### 4.1 Jogador versus cartela
+
+O banco registra a cartela vencedora e seu titular. Para rateio, a regra comercial deve definir se a unidade é cartela vencedora ou jogador distinto. Não somar automaticamente múltiplas cartelas do mesmo jogador como múltiplos jogadores, nem pagar duas vezes a mesma cartela. O relatório deve apresentar ambos os quantitativos: cartelas vencedoras e jogadores distintos vencedores.
+
+## 5. Acumulado Extra
+
+O Acumulado Extra é elegível somente quando a Cartela Cheia (Bingo) for concluída até a 40ª bola, inclusive.
+
+| Bola do Bingo | Resultado do acumulado |
+|---|---|
+| 01 a 39 | Elegível ao pagamento |
+| 40 | Elegível ao pagamento |
+| 41 a 90 | Não pagar; preservar saldo |
+| Sem Bingo | Não pagar; preservar saldo |
+
+O acumulado não conquistado permanece disponível para a próxima rodada elegível. O saldo não pode ser zerado por ausência de Bingo, por Bingo após o limite ou por encerramento técnico. Se o acumulado for conquistado, registrar o débito/pagamento e atualizar o saldo conforme política financeira versionada.
+
+A fórmula conceitual é:
+
+`A_f = A_i + C_r + J_a - P_a`
+
+Onde `A_i` é o saldo inicial transportado, `C_r` as contribuições válidas da rodada, `J_a` os ajustes autorizados e `P_a` o pagamento do acumulado. Não permitir saldo negativo. Ajustes exigem autorização, justificativa, ator e trilha de auditoria.
+
+**Política ainda pendente:** contribuição por rodada, saldo inicial, forma de divisão do acumulado em empate, destino de resíduos e tratamento de múltiplas cartelas do mesmo jogador. O limite de 40 bolas está confirmado; as demais regras financeiras não estão aprovadas por esta especificação.
+
+## 6. Empates e múltiplos ganhadores
+
+Para Uma Linha, Duas Linhas e Bingo, todas as cartelas que atingirem o padrão vencedor na mesma bola são reconhecidas. Cartelas que completarem o padrão em bola posterior não vencem aquela etapa já encerrada.
+
+O mesmo critério de simultaneidade identifica os elegíveis ao Acumulado Extra quando o Bingo ocorre até a bola 40. A forma de dividir o valor do acumulado entre esses elegíveis ainda precisa de decisão comercial.
+
+O reconhecimento de múltiplos vencedores é requisito funcional confirmado. O rateio igualitário é uma política possível, não uma regra financeira definitiva já aprovada para todas as modalidades.
+
+## 7. Configuração financeira — parâmetros não definidos
+
+Valores e percentuais não podem ficar codificados no fonte. A configuração deve ser versionada e congelada por rodada para impedir que alteração posterior modifique resultado já iniciado.
+
+Parâmetros previstos:
+
+- valor nominal da participação/cartela, quando a modalidade comercial for autorizada;
+- quantidade de cartelas elegíveis;
+- percentual ou valor destinado a Uma Linha;
+- percentual ou valor destinado a Duas Linhas;
+- percentual ou valor destinado ao Bingo;
+- percentual ou valor destinado ao Acumulado Extra;
+- saldo inicial do acumulado;
+- contribuição do acumulado por rodada;
+- limite de bolas para o acumulado (40, confirmado);
+- política de rateio por etapa;
+- unidade de rateio (cartela ou jogador);
+- valor mínimo, se aplicável;
+- precisão monetária, arredondamento e destinação de resíduos;
+- regras de cancelamento, estorno e compensação.
+
+Os percentuais de exemplo de R$ 1.000,00 (20% Uma Linha, 20% Duas Linhas, 40% Bingo, 10% acumulado e 10% reserva) são exclusivamente ilustrativos e não podem ser carregados como configuração padrão de produção.
+
+## 8. Cálculo e integridade financeira
+
+Quando o módulo financeiro for habilitado, manter saldos/controles independentes por finalidade: Uma Linha, Duas Linhas, Bingo e Acumulado Extra. Reserva operacional, se aprovada, também deve ter conta separada. É proibido usar saldo reservado a uma modalidade para pagar outra sem lançamento explícito, autorizado e auditável.
+
+Para rateio igualitário, caso seja aprovado:
+
+`cota = valor_total_em_unidades_mínimas / quantidade_de_unidades_elegíveis`
+
+O cálculo deve usar inteiro na menor unidade monetária ou decimal exato, nunca ponto flutuante binário. O resíduo deve ser distribuído por regra determinística e previamente aprovada, de modo que a soma das cotas seja exatamente igual ao valor reservado. A ordem determinística não pode alterar quem foi reconhecido como vencedor.
+
+Todo crédito/debito deve ser registrado em livro-razão append-only, com identificador idempotente, rodada, etapa, cartela/jogador, carteira de origem/destino, valor, moeda/unidade, motivo, data UTC, configuração aplicada e referência ao evento de vitória. Correções são lançamentos compensatórios; nunca apagar ou editar lançamento confirmado. Saldo materializado é projeção reconciliável, não fonte primária de verdade.
+
+O processamento da vitória, fechamento da etapa, cálculo de elegíveis e criação dos lançamentos deve ser atômico. Integrações externas, se futuramente autorizadas, devem usar outbox e idempotência.
+
+## 9. Elegibilidade da cartela
+
+Uma cartela somente participa da apuração quando:
+
+- pertence à rodada em questão;
+- está vinculada a jogador identificado e participante ativo;
+- está em estado ativo e não cancelado;
+- foi distribuída/confirmada antes do fechamento das participações;
+- contém quinze números distintos válidos no domínio 01–90;
+- respeita as regras de distribuição e estrutura do formato;
+- não está duplicada segundo as restrições de negócio;
+- sua marcação é derivada do histórico de bolas persistidas.
+
+Cartela cancelada, revogada, incompleta, duplicada ou vinculada a outra rodada não é elegível. Mensagens do cliente, marcações locais ou reivindicações manuais não constituem prova de vitória. Uma reivindicação manual pode apenas solicitar reavaliação pelo servidor, com auditoria, sem substituir o motor oficial.
+
+## 10. Encerramento e estados
+
+- Uma Linha concluída: registrar etapa; continuar.
+- Duas Linhas concluídas: registrar etapa; continuar.
+- Bingo concluído: registrar etapa; avaliar Acumulado Extra; finalizar após persistência.
+- Acumulado elegível: registrar resultado e lançamento conforme política habilitada.
+- Bingo após bola 40: preservar acumulado.
+- 90 bolas sem Bingo: encerrar por limite e preservar acumulado.
+- Falha de rede/desconexão do jogador: não encerra rodada nem invalida resultado.
+- Falha do servidor: recuperar do estado persistido e retomar sem duplicar bola, vencedor ou lançamento.
+
+A publicação em tempo real é posterior ao commit. Clientes reconectados devem recuperar o estado pelo histórico/cursor de eventos, sem depender de terem recebido cada mensagem em tempo real.
+
+## 11. Modelo de dados recomendado
+
+As estruturas abaixo são recomendações de domínio; devem ser conciliadas com as migrations já existentes antes de qualquer alteração destrutiva.
+
+| Estrutura | Responsabilidade |
+|---|---|
+| `premiacao_modalidades` | Catálogo de modalidades e códigos estáveis |
+| `premiacao_configuracoes` | Configuração versionada e congelada por rodada |
+| `premiacao_faixas` | Valores/percentuais reservados por etapa |
+| `premiacao_acumulados` | Estado e histórico do saldo progressivo |
+| `premiacao_eventos` | Eventos de apuração e premiação |
+| `premiacao_ganhadores` | Cartelas e titulares vencedores |
+| `premiacao_rateios` | Cotas e memória de cálculo |
+| `financeiro_lancamentos` | Livro-razão imutável |
+| `financeiro_saldos` | Saldos materializados por carteira |
+| `auditoria_eventos` | Trilha de auditoria e ações administrativas |
+
+A implementação deve avaliar reuso e evolução das tabelas existentes `etapas_premiacao_rodada`, `ganhadores`, `eventos_rodada`, `bolas_sorteadas`, `cartelas` e `participantes_rodada`. Não criar tabelas duplicadas nem renomear códigos já persistidos sem migration compatível. Chaves estrangeiras devem assegurar que ganhador, cartela, participante, etapa e bola pertençam à mesma rodada.
+
+## 12. Arquitetura de componentes
+
+1. **Motor de sorteio:** gera bolas únicas de 01 a 90 com fonte criptograficamente segura, registra sequência imutável e persiste antes de publicar.
+2. **Motor de marcação:** calcula marcas a partir das bolas confirmadas; não aceita marcação do cliente como autoridade.
+3. **Motor de apuração:** avalia as três etapas sobre todas as cartelas elegíveis no mesmo corte.
+4. **Motor de premiação:** reconhece ganhadores, empates, elegibilidade do acumulado e encerra etapas.
+5. **Serviço financeiro:** aplica configuração aprovada, calcula rateios e cria lançamentos idempotentes.
+6. **Auditoria/outbox:** registra eventos e publica somente após commit.
+7. **Painel administrativo:** consulta configurações, rodadas, ganhadores, rateios, acumulado, divergências e relatórios.
+8. **Painel do jogador:** apresenta rodada, cartelas, etapa, bola decisiva, ganhadores, valor individual quando definido, situação do lançamento e histórico.
+
+Os componentes de apuração e sorteio devem permanecer desacoplados do cálculo financeiro. O motor pode identificar ganhadores mesmo enquanto parâmetros comerciais estejam pendentes; nesse caso, não inventar valor nem criar crédito financeiro.
+
+## 13. Algoritmo de referência
+
+```text
+AO_CONFIRMAR_BOLA(rodada, bola):
+    iniciar transação
+    bloquear rodada/controle de sequência
+    validar rodada em estado SORTEANDO
+    validar bola entre 01 e 90 e ausência de repetição
+    persistir bola e sequência
+
+    bolas_ate_agora = consultar bolas persistidas da rodada
+    cartelas_elegiveis = consultar cartelas ativas e participantes válidos
+
+    para cada cartela:
+        marcas = interseção(cartela.números, bolas_ate_agora)
+        avaliar Uma Linha
+        avaliar Duas Linhas
+        avaliar Cartela Cheia
+
+    para cada etapa ainda aberta:
+        candidatos = todas as cartelas que completaram a etapa neste corte
+        se candidatos não vazio:
+            persistir todos os candidatos como ganhadores
+            encerrar etapa com a bola atual
+            registrar evento de auditoria
+
+    se Cartela Cheia foi concluída:
+        se sequência <= 40:
+            registrar elegibilidade ao Acumulado Extra
+            aplicar somente política financeira aprovada
+        senão:
+            preservar acumulado
+        concluir rodada
+    senão se sequência == 90:
+        encerrar por limite e preservar acumulado
+
+    gravar outbox/eventos na mesma transação
+    confirmar transação
+    publicar eventos após commit
+```
+
+A implementação deve evitar que um candidato calculado em corte anterior seja registrado com bola posterior. A bola determinante é a bola atual que fez a condição passar de falsa para verdadeira.
+
+## 14. Painéis e relatórios
+
+### 14.1 Administração
+
+Deve permitir consultar:
+- modalidades habilitadas por rodada;
+- configuração comercial versionada;
+- cartelas elegíveis e quantidade de jogadores;
+- arrecadação apenas quando funcionalidade comercial estiver autorizada;
+- vencedores por etapa, cartelas vencedoras e jogadores distintos;
+- bola e sequência determinantes;
+- memória de cálculo, rateios e resíduos;
+- saldo do acumulado e contribuições;
+- lançamentos, estornos compensatórios e reconciliação;
+- divergências, trilha de auditoria e exportação.
+
+Alterações administrativas precisam registrar ator, instante UTC, valor anterior, valor novo, justificativa e escopo. Configuração de rodada iniciada não pode ser alterada retroativamente.
+
+### 14.2 Jogador
+
+Apresentar número da rodada, cartelas participantes, etapas conquistadas, bola vencedora, quantidade de cartelas e jogadores vencedores, valor bruto e individual somente quando definido, situação do lançamento e histórico. Informações financeiras não definidas devem aparecer como pendentes/não configuradas, nunca como R$ 0,00 fictício.
+
+## 15. Critérios de homologação obrigatórios
+
+| ID | Cenário | Resultado esperado |
+|---|---|---|
+| PR-001 | Uma Linha | Identifica cinco números da mesma linha |
+| PR-002 | Duas Linhas | Identifica duas linhas completas da mesma cartela |
+| PR-003 | Cartela Cheia | Identifica os quinze números |
+| PR-004 | Mesmo jogador em etapas distintas | Continua elegível às etapas seguintes |
+| PR-005 | Dois cartões na mesma bola | Ambos são registrados |
+| PR-006 | Múltiplos cartões do mesmo titular | Registra cartões e titular sem duplicar unidade de rateio |
+| PR-007 | Bingo na bola 39 | Acumulado elegível |
+| PR-008 | Bingo na bola 40 | Acumulado elegível |
+| PR-009 | Bingo na bola 41 | Acumulado preservado |
+| PR-010 | Rodada sem Bingo | Acumulado preservado |
+| PR-011 | Reprocessar a mesma bola | Não duplica ganhadores/eventos/lançamentos |
+| PR-012 | Reinício durante apuração | Recupera estado confirmado sem duplicidade |
+| PR-013 | Desconexão/reconexão | Reconstitui estado pelo histórico |
+| PR-014 | Lançamento financeiro repetido | Idempotência impede crédito duplicado |
+| PR-015 | Integridade do livro-razão | Correção por compensação, sem apagar original |
+| PR-016 | Cartela 3×5 e 3×9 | Mesmo resultado lógico |
+| PR-017 | Cartela inelegível | Não participa da apuração |
+| PR-018 | Simultaneidade | Ordem de processamento não altera ganhadores |
+| PR-019 | Centavos/resíduo | Soma distribuída igual ao total reservado |
+| PR-020 | Auditoria integral | Reconstrói bola, cartela, etapa, titular e lançamento |
+
+Nenhum teste pode ser declarado aprovado sem execução real e evidência do pipeline/ambiente. A homologação deve incluir concorrência, recuperação, persistência Neon, transporte em tempo real e revisão de segurança.
+
+## 16. Decisões consolidadas e pendências
+
+### Confirmado funcionalmente
+- LOTO 90 bolas, sem repetição.
+- Cartela lógica com quinze números em três linhas de cinco.
+- Apresentações 3×5 e 3×9.
+- Mínimo de dois jogadores distintos e ativos.
+- Marcação e apuração automáticas no servidor.
+- Uma Linha, Duas Linhas e Cartela Cheia.
+- Vitória não elimina o jogador das etapas seguintes.
+- Todos os cartões que completarem uma etapa na mesma bola são reconhecidos.
+- Acumulado Extra elegível quando Bingo ocorre até a bola 40, inclusive.
+- Acumulado não conquistado é preservado.
+- Agendamento habilitado como requisito.
+
+### Pendente de política comercial
+- preço/valor de participação;
+- percentuais e valores por modalidade;
+- saldo inicial e contribuição do acumulado;
+- unidade de rateio (cartela ou jogador);
+- política de rateio de cada etapa e do acumulado;
+- distribuição determinística de centavos/resíduos;
+- precisão e arredondamento;
+- cancelamento, estorno e compensação;
+- habilitação de compra/venda ou qualquer movimentação financeira real.
+
+### Pendente de implementação/homologação
+- persistência do acumulado e ledger financeiro;
+- configuração versionada e congelada por rodada;
+- cálculo e persistência idempotente dos rateios;
+- proteção append-only e reconciliação financeira;
+- testes integrados dos cenários PR-001 a PR-020;
+- homologação de reconexão, concorrência e recuperação;
+- validação controlada das migrations e privilégios no Neon novo;
+- integração com agendador e auditoria.
+
+## 17. Restrições de ambiente e implantação
+
+- Utilizar exclusivamente o banco Neon novo autorizado para o NEA Loto Bingo.
+- Não conectar, migrar, copiar ou modificar o banco legado.
+- Não utilizar os bancos dos projetos Sorteio ou dbBingo como banco de execução do NEA.
+- Preservar dados existentes no Neon autorizado; migrations devem ser aditivas, revisadas e testadas antes de aplicação.
+- Toda documentação do projeto deve permanecer em português do Brasil na branch `development`.
+- Não integrar branches divergentes automaticamente.
+- **PRODUCTION: HOLD** até homologação integral e aceite formal.
+- Não habilitar operação financeira real por inferência desta especificação.
+
+## 18. Histórico de revisão
+
+| Versão | Data | Alteração |
+|---|---|---|
+| 1.0 | 20/12/2026 | Consolidação das regras de Uma Linha, Duas Linhas, Cartela Cheia, Acumulado Extra, simultaneidade, elegibilidade, arquitetura e critérios de homologação. |
+
