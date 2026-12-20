@@ -87,3 +87,19 @@ Asserções adicionais desta revisão:
 Nenhuma migration, role, grant ou dado foi alterado no Neon persistente. Nenhum banco legado foi modificado. As branches `development` e `platform/online-foundation` permanecem separadas.
 
 **PRODUCTION: HOLD.**
+
+
+## 9. Validação operacional do agendador com credencial runtime — 20/12/2026
+
+O teste `ScriptDePapeisFuncionaComAdministradorNaoSuperusuario` foi ampliado para conectar usando a própria connection string de `nea_loto_runtime` e executar o repositório `RepositorioAgendamentoRodadaPostgreSQL`:
+1. reagendar uma rodada já agendada;
+2. marcar o horário como vencido usando UPDATE permitido;
+3. reservar o agendamento com lease via `ReservarVencidosAsync`;
+4. finalizar com `MarcarExecutadoAsync`;
+5. consultar e confirmar estado `EXECUTADO`.
+
+Essa execução valida os grants no caminho real do repositório e confirma que o papel runtime não precisa de owner para operar o agendador. Os testes ainda verificam ausência de DELETE em agendamentos, ausência de UPDATE/DELETE em `eventos_agendamento_rodada` e SELECT-only para o leitor de auditoria.
+
+CI `50673732807`, commit `7b662f039c71401f9a803cb2a9a610861debb09b`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40, total 155/155; zero falhas/ignorados; builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável SUCCESS.
+
+**Limite:** ainda não é homologação da API inteira no Neon; não foram criados roles nem grants no banco persistente. Production HOLD.
