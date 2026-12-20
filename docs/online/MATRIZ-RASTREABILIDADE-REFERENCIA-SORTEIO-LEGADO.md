@@ -112,3 +112,15 @@ Essas regras são requisitos aprovados, mas a implementação e homologação co
 - Artefato de testes: ID `17367998797`, SHA-256 `5de070af0458e38a4151e5f3fce34ae6793abc48f7ecb9930000ba28b7901f96`.
 
 A aprovação cobre a implementação do mínimo de dois participantes ativos e o conjunto completo de testes do workflow. Não equivale a homologação do produto, teste de carga/concorrência distribuída nem validação no Neon persistente. **PRODUCTION: HOLD.**
+
+
+## 8. Atualização de evidências — CI 426
+
+- Commit: `4f1a8ad9c7176c02eb91e7ea23d6062eafbb2d87`.
+- Workflow run `50645795936`, CI 426: persistência 65/65, domínio 42/42 e API HTTP 33/33 — **140/140**.
+- Zero falhas e zero testes ignorados; builds sem warnings/errors.
+- Backup/restauração PostgreSQL 18 descartável: SUCCESS.
+- Reconexão SignalR após reinício de host validada em teste integrado.
+- Esses resultados não homologam o agendamento, que permanece pendente de implementação, nem a operação em Neon persistente ou produção.
+
+**PRODUCTION: HOLD.**
