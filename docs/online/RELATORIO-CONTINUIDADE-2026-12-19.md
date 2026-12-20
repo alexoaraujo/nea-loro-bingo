@@ -4,7 +4,7 @@
 **Repositório:** `alexoaraujo/nea-loro-bingo`  
 **Branch de implementação:** `platform/online-foundation`  
 **Branch documental:** `development`  
-**Último commit da branch de implementação consultado:** `226404d023933f1a70d58c4c427fd48a1f1cc1d1`  
+**Último commit da branch de implementação consultado:** `1b1c06797d4aed8a6310b61ff9606d70fdad50e4`  
 **Produção:** **HOLD — não homologada**
 
 ## 1. Objetivo desta atualização
@@ -74,7 +74,20 @@ A presença desses módulos no repositório não significa que todos estejam hom
 
 A execução 322 confirma que a revisão documental não quebrou o pipeline. A contagem explícita 101/101 está documentada na execução 321; não se atribui uma nova contagem à execução 322 sem ler seus relatórios TRX.
 
-### 4.3 Limites das evidências
+### 4.3 Correção de disponibilidade e nova execução
+
+Durante a revisão, foi corrigido o tratamento central de falhas PostgreSQL: exceções não tratadas de conectividade e timeout retornam HTTP 503, e rotas de negócio falham fechadas quando a configuração do banco está ausente. Saúde, prontidão e identidade permanecem acessíveis sem conexão de negócio.
+
+- Teste adicionado: `BancoIndisponivelRetorna503EmRotaDeNegocio`.
+- Run **50571578373** (run number 324), commit `1b1c06797d4aed8a6310b61ff9606d70fdad50e4`: **SUCCESS**.
+- PostgreSQL: **52/52**; domínio: **36/36**; API HTTP: **14/14**.
+- Total: **102/102 testes aprovados**.
+- Backup/restauração PostgreSQL 18 descartável: **SUCCESS**.
+- Compilações: sem avisos ou erros.
+
+A execução anterior 50564393967 (run 322) permanece como evidência histórica da versão anterior; a evidência mais recente e completa é a execução 50571578373.
+
+### 4.4 Limites das evidências
 
 Os testes rodam em PostgreSQL 18 efêmero do GitHub Actions e usam dados sintéticos. O job de backup cria, restaura e confere uma massa sintética em bancos descartáveis. Isso não comprova backup operacional do Neon, RPO/RTO, retenção externa, recuperação point-in-time, transporte SignalR real, login em provedor OIDC real ou homologação em dispositivos físicos.
 
