@@ -74,7 +74,7 @@ public sealed class PapeisNeonPostgreSQLTests
             // O bootstrap usa SET ROLE somente para simular a execução das migrations
             // como proprietário. O script de privilégios será executado abaixo pelo
             // administrador CREATEROLE, sem SUPERUSER.
-            var migrationCs = new NpgsqlConnectionStringBuilder(superusuario)
+            var migrationCs = new NpgsqlConnectionStringBuilder(superusuario.ConnectionString)
             {
                 Database = banco
             };
