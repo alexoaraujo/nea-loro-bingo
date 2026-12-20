@@ -2044,3 +2044,32 @@ O teste usa somente o PostgreSQL 18 descartável do GitHub Actions. O bootstrap 
 Nenhuma dessas falhas foi ocultada. O script permanece **não homologado** até uma execução final do commit que contém simultaneamente o teste C# corrigido e os delimitadores SQL nomeados concluir com todos os testes aprovados.
 
 **Estado:** correções submetidas; CI 352 é a validação de referência. **PRODUCTION: HOLD.**
+
+
+## 46. Ajustes finais de isolamento e semântica de associação de papéis — 2026-12-20
+
+### 46.1 Resultado da run 352
+
+- Run **50627020691** (352), commit `3627aa0ff2dc52de859703e6f9bd05cb70b4dc76`.
+- Compilações de persistência, API e testes: sucesso.
+- Testes PostgreSQL: **51 aprovados, 2 reprovados**.
+- Falha do teste dedicado: a consulta de validação esperava uma única linha de associação do administrador ao papel owner. No PostgreSQL, a associação automática criada quando um usuário CREATEROLE cria outro papel é registrada com `ADMIN TRUE`, `SET FALSE`, `INHERIT FALSE`; o grant explícito posterior pode adicionar outra via de associação com `SET TRUE`. A verificação precisava agregar as opções das vias, em vez de ler uma linha arbitrária.
+- Falha do teste antigo `PapeisDoBancoAplicamPrivilegiosMinimos`: a fixture geral aplica as migrations como `postgres`, portanto as tabelas ficam pertencentes a `postgres`; o script de privilégios, corretamente executado sob `nea_loto_owner`, não pode conceder privilégios em tabelas que não pertencem ao owner. Esse teste antigo não reproduzia o fluxo de implantação previsto.
+
+### 46.2 Correções aplicadas
+
+Na branch `platform/online-foundation`:
+
+- Commit `93c1eea5dc10bdd5d2c789e370e5d34155c00d0f`: teste dedicado passou a usar `NEA_SECURITY_TEST_DATABASE_URL`.
+- Commit `45b16969fcc5e944b5da96df3b3e0ce2367d320d`: workflow criou segundo serviço PostgreSQL 18 descartável, isolado do cluster principal, exclusivamente para os testes de segurança e papéis.
+- Commit `23c901d5eb1a4ca281e92f0062f40f0b2c6dfb82`: teste passou a verificar as opções de associação agregadas e os logins reais de runtime, audit_reader e migrator.
+- Commit `50f4a6f1ac1b57501a3c35890086bf1be8268be5`: removido o teste duplicado que aplicava o script sobre objetos pertencentes a `postgres`; a validação de papéis fica concentrada no cluster isolado, onde as migrations são executadas como `nea_loto_owner`.
+
+### 46.3 Validações
+
+- Run **50627161735** (354): execução com cluster PostgreSQL de segurança separado; ainda usa a versão anterior das asserções e contém o teste antigo, resultado pendente.
+- Run **50627234571** (355): execução de referência após isolamento, agregação de associação e remoção do teste duplicado. Resultado pendente.
+
+O teste dedicado agora pretende demonstrar não apenas privilégios consultados nos catálogos, mas conexões efetivas: runtime lê e insere, atualiza apenas a tabela operacional autorizada e não pode alterar a tabela de validação, excluir ou criar objetos; auditor lê mas não insere; migrator não cria objetos diretamente, mas pode assumir owner e criar objetos nessa função.
+
+**Estado:** correções submetidas; aguardar CI 355 antes de aprovar o script. **PRODUCTION: HOLD.**
