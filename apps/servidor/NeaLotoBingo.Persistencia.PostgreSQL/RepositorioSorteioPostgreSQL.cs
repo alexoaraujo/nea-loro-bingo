@@ -57,6 +57,26 @@ public sealed class RepositorioSorteioPostgreSQL(NpgsqlDataSource fonteDados) : 
             if (estado is not ("ABERTA" or "SORTEANDO"))
                 throw new InvalidOperationException($"A rodada não aceita sorteio no estado {estado}.");
 
+            // O endpoint de sorteio aceita a primeira bola diretamente a partir de ABERTA.
+            // Portanto, a regra mínima precisa ser garantida aqui também, dentro do mesmo
+            // bloqueio transacional da rodada, e não somente na rota de transição de estado.
+            if (estado == "ABERTA")
+            {
+                await using var comandoParticipantes = new NpgsqlCommand(
+                    """
+                    SELECT COUNT(DISTINCT usuario_sub)
+                      FROM participantes_rodada
+                     WHERE rodada_id = @rodada_id
+                       AND revogado_em_utc IS NULL
+                    """, conexao, transacao);
+                comandoParticipantes.Parameters.AddWithValue("rodada_id", rodadaId);
+                var jogadoresAtivos = Convert.ToInt32(
+                    await comandoParticipantes.ExecuteScalarAsync(cancellationToken));
+                if (jogadoresAtivos < 2)
+                    throw new InvalidOperationException(
+                        "A rodada exige no mínimo dois jogadores distintos e ativos para iniciar o sorteio.");
+            }
+
             var numerosUsados = new HashSet<int>();
             await using (var comando = new NpgsqlCommand(
                 "SELECT numero FROM bolas_sorteadas WHERE rodada_id = @rodada_id",
