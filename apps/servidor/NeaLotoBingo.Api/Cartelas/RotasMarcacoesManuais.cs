@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 
 namespace NeaLotoBingo.Api.Cartelas;
@@ -16,7 +17,7 @@ public static class RotasMarcacoesManuais
             Guid cartelaId,
             SolicitarMarcacaoManualRequest requisicao,
             ClaimsPrincipal usuario,
-            RepositorioMarcacoesManuaisPostgreSQL repositorio,
+            [FromServices] RepositorioMarcacoesManuaisPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             var sub = usuario.FindFirst("sub")?.Value;
