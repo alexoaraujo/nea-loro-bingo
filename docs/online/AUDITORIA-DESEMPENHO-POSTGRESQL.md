@@ -3,7 +3,7 @@
 **Projeto:** NEA Loto Bingo Online  
 **Branch:** `platform/online-foundation`  
 **Idioma:** português do Brasil  
-**Estado:** TESTE DE CARGA SINTÉTICA IMPLEMENTADO; EXECUÇÃO CI EM ANDAMENTO.
+**Estado:** TESTE SINTÉTICO DE 50 MIL EVENTOS APROVADO NO CI; CENÁRIOS ADICIONAIS PENDENTES.
 
 ## 1. Objetivo
 
@@ -21,14 +21,28 @@ O teste `HistoricoDeRodadaComAltaCardinalidadeUsaIndiceOrdenado`:
 
 A asserção não impõe limite fixo de milissegundos, pois isso produziria falsos negativos em executores compartilhados de CI. O foco é comprovar que o plano usa o índice ordenado e evita varredura e ordenação integral da tabela.
 
-## 3. Limites do teste
+## 3. Evidência de execução
+
+- Workflow: Testes do servidor .NET.
+- Run: `50560539917`.
+- Commit testado: `cd7c9327e45df665f7520941375d912a5c9ee31e`.
+- Resultado: **SUCCESS**.
+- Persistência PostgreSQL: **44/44** (inclui o ensaio de 50.000 eventos e a asserção do plano).
+- Domínio: **36/36**.
+- API HTTP: **7/7**.
+- Total: **87/87 testes aprovados**.
+- Compilações: zero avisos e zero erros.
+
+O teste comprovou por asserção automatizada que a consulta de histórico utiliza `Index Scan` sobre `uq_eventos_rodada_sequencia` e retorna os 50 eventos mais recentes. O teste também executou `EXPLAIN (ANALYZE, BUFFERS)`; a saída detalhada não é publicada no resumo do workflow, portanto nenhum valor de latência ou de buffers é declarado neste documento.
+
+## 4. Limites do teste
 
 - A massa de 50 mil eventos cobre a consulta de histórico de transições.
 - Ainda não representa a distribuição real de jogadores, cartelas, bolas, solicitações manuais, reivindicações ou Outbox.
 - Não é um benchmark de capacidade máxima, latência de ponta a ponta ou concorrência.
 - O plano pode variar conforme versão, estatísticas e volume; qualquer regressão será avaliada com evidência do plano completo.
 
-## 4. Próximos ensaios
+## 5. Próximos ensaios
 
 1. Medir listagens cronológicas de marcação manual e reivindicações com dados relacionais válidos.
 2. Medir reserva e publicação concorrente da Outbox.
@@ -37,7 +51,7 @@ A asserção não impõe limite fixo de milissegundos, pois isso produziria fals
 5. Executar testes concorrentes e repetir com volumes de 10 mil, 50 mil e 250 mil eventos.
 6. Registrar plano, buffers, tempo observado e versão PostgreSQL por execução.
 
-## 5. Preservação
+## 6. Preservação
 
 A massa é criada somente no PostgreSQL efêmero do CI. Nenhuma migration é aplicada ao Neon; nenhum banco legado é acessado ou alterado. Não há alteração de dados de clientes.
 
