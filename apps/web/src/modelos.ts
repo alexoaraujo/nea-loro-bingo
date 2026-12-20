@@ -90,6 +90,13 @@ export interface RodadaSalaApi {
   criadaEmUtc: string;
 }
 
+export interface PaginaAgendamentosRodadaApi {
+  itens: AgendamentoRodadaApi[];
+  pagina: number;
+  tamanho: number;
+  total: number;
+}
+
 export interface AgendamentoRodadaApi {
   id: string;
   rodadaId: string;
