@@ -172,3 +172,17 @@ Cenários automatizados:
 - validação dos parâmetros transmitidos à API.
 
 O workflow instala Chromium e executa esses cenários depois dos testes unitários e do build. Commit inicial do workflow/harness: `8a34b0a297cc1506ba5276fcca84b8bc02fe5c59`. A primeira execução `50664740571` falhou em um seletor Playwright ambíguo (`getByLabel("De")`), enquanto o cenário de carregamento/paginação passou; os testes unitários 11/11 e o build passaram. A correção de teste foi registrada em `b9e89a5fa5fb81478452a66e8389e3cddb3267ca`, usando correspondência exata nos campos `De` e `Até`. Nova execução `50665713656`, commit `b9e89a5fa5fb81478452a66e8389e3cddb3267ca`: SUCCESS. Playwright/Chromium 2/2 E2E aprovados; testes unitários web 11/11; build TypeScript/Vite aprovado. O cenário validou os filtros e a conversão 10:00/11:00 de `America/Sao_Paulo` para 13:00/14:00 UTC. Permanece pendente a homologação com OIDC real, PostgreSQL/Neon, recuperação e multiplataforma. A aprovação desses testes não substitui E2E com OIDC real, PostgreSQL/Neon, testes de recuperação ou homologação multiplataforma.
+
+
+## 14. Validação E2E CRUD e concorrência — 20/12/2026
+
+A validação do fluxo de agendamento foi ampliada para cobrir o ciclo CRUD no navegador e concorrência no servidor.
+
+- Branch de implementação: `platform/online-foundation`.
+- Web: commit `678d681437ccc668f5f4540b42e849ecd8bfd274`, workflow `50667413693` SUCCESS. Testes unitários: 11/11; Playwright/Chromium: 3/3; TypeScript/Vite build: SUCCESS.
+- E2E de navegador: carregamento automático, paginação, filtros por estado e intervalo de data/hora, conversão de `America/Sao_Paulo` para UTC, criação (POST), reagendamento (PUT) e cancelamento (DELETE). O cenário CRUD verificou a ordem GET/POST/PUT/DELETE e a conversão de 10:00 local para 13:00Z e 11:00 local para 14:00Z.
+- Servidor: commit `44dab1877090cf7fd9b64eef3f1cccbc45422fed`, workflow `50667375658` SUCCESS. PostgreSQL: 72/72; domínio: 42/42; API HTTP: 33/33; total 147/147, sem falhas/ignorados.
+- O teste `ReagendamentoECancelamentoConcorrentesSaoSerializados` foi aprovado. Também passaram `DuasInstanciasNaoReservamMesmoAgendamento`, `ReservaExpiradaPermiteRecuperacaoEImpedeConfirmacaoDoPublicadorAntigo` e `TrabalhadorAbreRodadaAgendadaSemIniciarSorteio`.
+- Backup/restauração PostgreSQL 18 descartável: SUCCESS.
+
+**Limites:** E2E usa harness e respostas HTTP controladas; não é homologação com OIDC real, Neon persistente, fuso/DST completo, dispositivos reais ou operação de produção. O aviso Node `DEP0040`/punycode e avisos não bloqueantes de dependências/build permanecem registrados. Production HOLD; migration 022 não aplicada ao Neon persistente.
