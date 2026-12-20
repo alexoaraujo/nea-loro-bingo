@@ -44,3 +44,29 @@ jobs:
       - name: Compilar aplicação
         working-directory: apps/web
         run: npm run build
+
+      - name: Instalar Playwright para E2E
+        working-directory: apps/web
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test
+
+      - name: Instalar Chromium
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+
+      - name: Iniciar servidor Vite para E2E
+        working-directory: apps/web
+        run: |
+          npm run dev -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/nea-vite-e2e.log 2>&1 &
+          echo $! > /tmp/nea-vite-e2e.pid
+          for tentativa in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/e2e/operador.html > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/nea-vite-e2e.log
+          exit 1
+
+      - name: Executar E2E do agendamento
+        working-directory: apps/web
+        run: npx playwright test --config=playwright.config.ts
