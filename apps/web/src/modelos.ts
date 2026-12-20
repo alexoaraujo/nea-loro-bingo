@@ -90,6 +90,19 @@ export interface RodadaSalaApi {
   criadaEmUtc: string;
 }
 
+export interface AgendamentoRodadaApi {
+  id: string;
+  rodadaId: string;
+  programadaParaUtc: string;
+  estado: "AGENDADO" | "PROCESSANDO" | "EXECUTADO" | "CANCELADO" | "OBSOLETO" | "FALHA_REPROCESSAVEL" | string;
+  criadoPorSub: string;
+  criadoEmUtc: string;
+  atualizadoEmUtc: string;
+  processadoEmUtc: string | null;
+  tentativas: number;
+  ultimaFalha: string | null;
+}
+
 export interface BolaSorteadaApi {
   eventoId: string;
   rodadaId: string;
