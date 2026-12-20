@@ -65,10 +65,28 @@ O cadastro e a atribuição de papéis devem ser feitos no provedor OIDC ou por 
 
 - A configuração real do tenant/provedor e a emissão de tokens de teste ainda não foram ligadas ao ambiente de homologação.
 - Os nomes e a origem exata dos claims de papéis precisam ser confirmados no token real do tenant antes de liberar operações.
-- A suíte HTTP atual contém testes de acesso anônimo (401), separação de papéis (403) e negociação SignalR anônima/autenticada (401/200). A execução integral 50572009578 (run 336) aprovou 18/18 testes HTTP. Ainda faltam testes negativos com tokens reais de emissor/audiência incorretos, expiração, assinatura inválida, rotação JWKS e tenant efetivo.
+- A suíte HTTP mantém testes de 401/403 e SignalR. A CI `50672958070` (commit `04b12aa3ea267a6620d94ae971c885fd789c2184`) acrescentou sete testes pelo middleware `JwtBearer` real, usando tokens assinados com chave exclusiva de teste: token válido, emissor incorreto, audiência incorreta, expirado, assinatura inválida, bloqueio de papel e ausência de Bearer. Resultado: 40/40 testes HTTP. Isso valida a camada JWT, mas não equivale a OIDC real: descoberta de metadados, JWKS assimétrico/rotação e tenant efetivo continuam pendentes.
 - A consulta de cartelas próprias exige participação do usuário na rodada; a solicitação de marcação manual é vinculada ao `sub` autenticado e o repositório valida propriedade, cartela e bola já sorteada. A distribuição exige participante ativo e papel Operador/Administrador.
 - As migrations 001–019 e o script de papéis mínimos ainda não foram aplicados ao Neon novo. A validação ocorreu em PostgreSQL 18 descartável no CI.
 - O publicador SignalR, a consulta dinâmica de destinatários e o endpoint de replay foram implementados. Permanecem pendentes testes de transporte real, reconexão automática, perda de rede e deduplicação no navegador.
 - Execução 50572009578 (run 336): SUCCESS, com 52 testes PostgreSQL, 36 de domínio e 18 HTTP — total 106/106 — e backup/restauração descartável aprovado. Os testes também cobrem configuração de banco ausente: identidade e saúde permanecem acessíveis, enquanto prontidão e rotas de negócio retornam 503.
 
 **Estado: implementação funcional no repositório; homologação de identidade real, banco e transporte pendente. Produção: HOLD.**
+
+
+## Validação JWT Bearer com tokens assinados — 20/12/2026
+
+Foi adicionada a suíte `JwtBearerValidacaoTests`, que executa o middleware `JwtBearer` da aplicação, sem o autenticador por cabeçalhos usado em outros testes HTTP. O ambiente de teste injeta chave HMAC exclusiva e fixa para os testes; nenhum segredo real é usado.
+
+Cenários cobertos:
+- token assinado válido e leitura de identidade;
+- emissor incorreto;
+- audiência incorreta;
+- token expirado;
+- assinatura feita com outra chave;
+- jogador autenticado sem autorização para criar sala;
+- requisição sem Bearer.
+
+Evidência: commit `04b12aa3ea267a6620d94ae971c885fd789c2184`, CI `50672958070` SUCCESS. PostgreSQL 73/73, domínio 42/42, HTTP 40/40 — total **155/155**, sem falhas/ignorados. Compilações sem warnings/errors; backup/restauração PostgreSQL 18 descartável SUCCESS.
+
+**Limite da evidência:** os testes usam assinatura HMAC local para testar o pipeline JWT; não verificam descoberta OIDC remota, assinatura RSA/EC com JWKS, rotação de chaves, MFA, login/callback/logout ou tenant real. Esses itens permanecem bloqueadores da homologação de identidade.
