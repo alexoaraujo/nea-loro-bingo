@@ -45,8 +45,8 @@ Os arquivos `.ui` em `src/*/ui/` podem ser abertos e editados no Qt Designer.
 
 - Servidor de domínio .NET 10: [apps/servidor](apps/servidor/README.md).
 - Pendências técnicas e políticas provisórias: [documento de pendências](docs/online/PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md).
-- O motor inicial, gerador de cartelas e avaliador de máscaras estão em implementação; a persistência PostgreSQL e o transporte SignalR ainda não estão concluídos.
-- A execução automatizada de testes .NET está configurada em `.github/workflows/servidor-dotnet.yml`; o primeiro disparo terminou antes de iniciar os passos do job e precisa de diagnóstico.
+- O servidor .NET 10, a persistência PostgreSQL, a API REST e o transporte SignalR estão implementados na linha de desenvolvimento; consulte `apps/servidor/README.md` para escopo e limitações verificadas.
+- O workflow `.github/workflows/servidor-dotnet.yml` executou com sucesso na branch `development` após a correção do gatilho. Execução 50573018781 (run 338): 33 testes PostgreSQL + 25 de domínio + 7 HTTP = 65/65 aprovados; compilações sem erros. O relatório TRX foi publicado no artefato `testes-servidor-dotnet` (ID 17344256833).
 
 ## Fidelidade e segurança
 
