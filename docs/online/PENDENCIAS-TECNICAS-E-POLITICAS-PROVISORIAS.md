@@ -3127,3 +3127,5 @@ CI `50674000181`, commit `3416929f7cfaad9cd36efd15b62b82cda83c414a`: SUCCESS —
 
 
 | PEND-023 | API com credenciais PostgreSQL runtime/auditoria | CI `50685520791` (run 491) aprovado sem warnings: PostgreSQL 73/73, domínio 42/42, API 51/51, total 166/166; rotas de sala sob `nea_loto_runtime`; rota `/api/v1/auditoria/salas/{id}/eventos` sob `nea_loto_audit_reader`; UPDATE negado; artefatos `17389004978` e `17390480348` | Ampliar para rotas de negócio/auditoria adicionais e homologar credenciais segregadas em ambiente de homologação |
+
+| PEND-024 | Web / Node.js | CI web `50667413693` (run 96) aprovado: Vitest 11/11, Playwright 3/3, build Vite/TypeScript; aviso não bloqueante DEP0040 (`punycode`) ainda sem origem identificada; workflow atualizado com `NODE_OPTIONS=--trace-deprecation` e `npm ls punycode --all` no commit `75ab22896847af7e6be72269ac639668650b5b26`; CI diagnóstico pendente | Identificar pacote/stack que importa o módulo core `punycode`, atualizar dependência responsável sem quebrar compatibilidade e repetir testes/build/E2E |
