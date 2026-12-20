@@ -416,13 +416,12 @@ function CartaoRodadaOperador({
 
   async function salvarAgendamento() {
     if (!dataHoraAgendada || salvandoAgendamento) return;
-    if (Number.isNaN(dataLocal.getTime()) || dataLocal.getTime() <= Date.now()) {
-      aoErro("Escolha uma data e hora futuras.");
-      return;
-    }
     setSalvandoAgendamento(true);
     try {
       const horarioIsoUtc = converterDataHoraLocalParaUtc(dataHoraAgendada);
+      if (new Date(horarioIsoUtc).getTime() <= Date.now()) {
+        throw new Error("Escolha uma data e hora futuras.");
+      }
       const salvo = agendamento
         ? await reagendarRodada(token, rodada.id, horarioIsoUtc)
         : await criarAgendamentoRodada(token, rodada.id, horarioIsoUtc);
