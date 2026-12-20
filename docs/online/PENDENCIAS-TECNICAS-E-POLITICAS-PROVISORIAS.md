@@ -33,7 +33,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | PEND-011 | Compra, venda, créditos e dinheiro | Fora do MVP de entretenimento | Não implementar sem nova decisão explícita |
 | PEND-012 | E-mail e notificações externas | Outbox disponível; integrações externas fora do caminho crítico | Adaptadores permanecem desativados |
 | PEND-013 | Mínimo de participantes | **Implementado e testado no CI 375:** dois usuários distintos e ativos exigidos antes de SORTEANDO | Ampliar teste de concorrência distribuída; manter política de entrada tardia separada |
-| PEND-014 | Premiação e acumulado | Quadra, Linha, Dupla Linha, Bingo principal, Consolação e Top Bola especificados; empates devem dividir integralmente a faixa | Preço/valores, percentuais, saldo inicial, contribuição, unidade comercial de rateio, precisão, arredondamento, resíduo, destino da Consolação sem ganhador e estornos. Hipótese técnica de rateio por cartela requer confirmação antes da ativação financeira |
+| PEND-014 | Premiação e acumulado | Quadra, Linha, Dupla Linha, Bingo principal, Consolação e Top Bola especificados; empates devem dividir integralmente a faixa | Preço/valores, percentuais, saldo inicial, contribuição, precisão, arredondamento, resíduo, destino da Consolação sem ganhador e estornos. Hipótese técnica de rateio por cartela requer confirmação antes da ativação financeira |
 | PEND-015 | Reservas e prazos | Compra, venda e reservas fora do MVP de entretenimento | A referência histórica descreve direcionamento de reservas após prazo para rodada seguinte e tratamento de rodadas especiais em falhas técnicas/comunicação; não implementar sem decisão explícita |
 | PEND-016 | Catálogo histórico de cartelas | Gerador atual cria cartelas sob demanda; não reproduz catálogo legado fixo | A referência cita uma série de 24.000 cartelas distintas; confirmar se era catálogo fechado, conjunto de combinações ou limite de distribuição, sem inferir algoritmo |
 | PEND-017 | Agendamento de rodadas | **Aprovado como requisito; não implementado** | Criar agendamento de data/hora única, execução idempotente e auditoria. Recorrência não foi definida; início do sorteio continua sujeito ao mínimo de dois jogadores. |
@@ -2549,7 +2549,7 @@ Novas faixas incluídas:
 - Acumulado/Top Bola: exclusivo dos vencedores do Bingo principal, condicionado ao limite configurado (40 por referência); Consolação não habilita Top Bola.
 - Empates em todas as faixas: todos os vencedores na mesma bola são reconhecidos e dividem integralmente o valor da faixa.
 
-Hipótese de implementação, ainda sem autorização financeira: unidade de rateio por cartela vencedora. Permanecem pendentes confirmação comercial, distribuição de resíduos monetários e destino da Consolação sem vencedor. A especificação não autoriza pagamentos reais. Production permanece HOLD.
+Unidade de rateio por jogador distinto confirmada pelo regulamento; falta implementar e testar. Permanecem pendentes distribuição de resíduos monetários e destino da Consolação sem vencedor. A especificação não autoriza pagamentos reais. Production permanece HOLD.
 
 
 ### Lacunas de implementação verificadas no código (20/12/2026)
@@ -2564,4 +2564,4 @@ A inspeção READ-ONLY da branch `development` encontrou:
 
 A implementação deve ser feita em migration nova, preservando registros e identificadores já existentes. Não alterar nem executar migrations contra o banco legado. Antes de aplicar no Neon novo, inspecionar schema real, histórico de migrations e constraints; executar em transação e validar rollback/recuperação em ambiente controlado.
 
-Critérios novos de aceite: PR-021 a PR-034 do Adendo Normativo 1.1. PR-022 permanece bloqueado até decisão explícita sobre os quatro números de canto em 3×9. Rateio financeiro não deve ser ativado até confirmar unidade por cartela ou jogador e política de centavos.
+Critérios novos de aceite: PR-021 a PR-034 do Adendo Normativo 1.1. PR-022 permanece bloqueado até decisão explícita sobre os quatro números de canto em 3×9. Rateio financeiro não deve ser ativado até implementar unidade por jogador distinto e política determinística de centavos.
