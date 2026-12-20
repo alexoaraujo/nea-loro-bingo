@@ -1,5 +1,6 @@
 using NeaLotoBingo.Dominio.Rodadas;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace NeaLotoBingo.Persistencia.PostgreSQL;
 
@@ -20,6 +21,12 @@ public sealed record AgendamentoRodadaReservado(
     Guid RodadaId,
     DateTimeOffset ProgramadaParaUtc,
     string ProprietarioLease);
+
+public sealed record PaginaAgendamentosRodada(
+    IReadOnlyList<AgendamentoRodada> Itens,
+    int Pagina,
+    int Tamanho,
+    long Total);
 
 /// <summary>
 /// Persistência transacional do agendamento pontual. A reserva usa SKIP LOCKED
@@ -90,6 +97,78 @@ public sealed class RepositorioAgendamentoRodadaPostgreSQL(NpgsqlDataSource font
         comando.Parameters.AddWithValue("rodada", rodadaId);
         await using var leitor = await comando.ExecuteReaderAsync(cancellationToken);
         return await leitor.ReadAsync(cancellationToken) ? Ler(leitor) : null;
+    }
+
+    public async Task<PaginaAgendamentosRodada> ListarAsync(
+        string? estado,
+        DateTimeOffset? deUtc,
+        DateTimeOffset? ateUtc,
+        int pagina,
+        int tamanho,
+        CancellationToken cancellationToken)
+    {
+        if (pagina is < 1 or > 1_000_000)
+            throw new ArgumentOutOfRangeException(nameof(pagina), "A página deve estar entre 1 e 1.000.000.");
+        if (tamanho is < 1 or > 100)
+            throw new ArgumentOutOfRangeException(nameof(tamanho), "O tamanho da página deve estar entre 1 e 100.");
+        if (estado is not null && estado is not (
+            "AGENDADO" or "PROCESSANDO" or "EXECUTADO" or "CANCELADO" or "OBSOLETO" or "FALHA_REPROCESSAVEL"))
+            throw new ArgumentException("Estado de agendamento inválido.", nameof(estado));
+        if (deUtc.HasValue && ateUtc.HasValue && deUtc.Value > ateUtc.Value)
+            throw new ArgumentException("A data inicial não pode ser posterior à data final.");
+
+        var deslocamento = checked((pagina - 1) * tamanho);
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var transacao = await conexao.BeginTransactionAsync(
+            System.Data.IsolationLevel.RepeatableRead, cancellationToken);
+
+        long total;
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT COUNT(*)
+              FROM agendamentos_rodada
+             WHERE (@estado IS NULL OR estado = @estado)
+               AND (@de IS NULL OR programada_para_utc >= @de)
+               AND (@ate IS NULL OR programada_para_utc <= @ate)
+            """, conexao, transacao))
+        {
+            comando.Parameters.Add("estado", NpgsqlDbType.Varchar).Value =
+                (object?)estado ?? DBNull.Value;
+            comando.Parameters.Add("de", NpgsqlDbType.TimestampTz).Value =
+                (object?)deUtc?.ToUniversalTime() ?? DBNull.Value;
+            comando.Parameters.Add("ate", NpgsqlDbType.TimestampTz).Value =
+                (object?)ateUtc?.ToUniversalTime() ?? DBNull.Value;
+            total = Convert.ToInt64(await comando.ExecuteScalarAsync(cancellationToken));
+        }
+
+        var itens = new List<AgendamentoRodada>();
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT id, rodada_id, programada_para_utc, estado, criado_por_sub,
+                   criado_em_utc, atualizado_em_utc, processado_em_utc, tentativas, ultima_falha
+              FROM agendamentos_rodada
+             WHERE (@estado IS NULL OR estado = @estado)
+               AND (@de IS NULL OR programada_para_utc >= @de)
+               AND (@ate IS NULL OR programada_para_utc <= @ate)
+             ORDER BY programada_para_utc, criado_em_utc, id
+             LIMIT @limite OFFSET @deslocamento
+            """, conexao, transacao))
+        {
+            comando.Parameters.Add("estado", NpgsqlDbType.Varchar).Value =
+                (object?)estado ?? DBNull.Value;
+            comando.Parameters.Add("de", NpgsqlDbType.TimestampTz).Value =
+                (object?)deUtc?.ToUniversalTime() ?? DBNull.Value;
+            comando.Parameters.Add("ate", NpgsqlDbType.TimestampTz).Value =
+                (object?)ateUtc?.ToUniversalTime() ?? DBNull.Value;
+            comando.Parameters.AddWithValue("limite", tamanho);
+            comando.Parameters.AddWithValue("deslocamento", deslocamento);
+            await using var leitor = await comando.ExecuteReaderAsync(cancellationToken);
+            while (await leitor.ReadAsync(cancellationToken))
+                itens.Add(Ler(leitor));
+        }
+
+        await transacao.CommitAsync(cancellationToken);
+        return new PaginaAgendamentosRodada(itens, pagina, tamanho, total);
     }
 
     public async Task<AgendamentoRodada> ReagendarAsync(
