@@ -4,7 +4,7 @@
 BEGIN;
 
 ALTER TABLE outbox_mensagens
-    ADD COLUMN IF NOT EXISTS disponivel_em_utc TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ADD COLUMN IF NOT EXISTS disponivel_em_utc TIMESTAMPTZ NOT NULL DEFAULT '-infinity',
     ADD COLUMN IF NOT EXISTS falha_permanente_em_utc TIMESTAMPTZ NULL;
 
 CREATE INDEX IF NOT EXISTS ix_outbox_disponiveis_reservas
