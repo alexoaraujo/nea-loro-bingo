@@ -1630,13 +1630,25 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             Assert.Equal("23503", erro.SqlState);
         }
 
+        await using (var etapaAberta = new NpgsqlCommand(
+            """
+            INSERT INTO etapas_premiacao_rodada (rodada_id, etapa_codigo, ordem)
+            VALUES (@rodada, 'UMA_LINHA', 1)
+            """, conexao))
+        {
+            etapaAberta.Parameters.AddWithValue("rodada", rodadaId);
+            await etapaAberta.ExecuteNonQueryAsync();
+        }
+
         await using (var etapa = new NpgsqlCommand(
             """
-            INSERT INTO etapas_premiacao_rodada
-                (rodada_id, etapa_codigo, ordem, estado, bola_id,
-                 sequencia_bola, encerrada_em_utc)
-            VALUES
-                (@rodada, 'UMA_LINHA', 1, 'ENCERRADA', @bola, 2, @agora)
+            UPDATE etapas_premiacao_rodada
+               SET estado = 'ENCERRADA',
+                   bola_id = @bola,
+                   sequencia_bola = 2,
+                   encerrada_em_utc = @agora
+             WHERE rodada_id = @rodada
+               AND etapa_codigo = 'UMA_LINHA'
             """, conexao))
         {
             etapa.Parameters.AddWithValue("rodada", rodadaId);
