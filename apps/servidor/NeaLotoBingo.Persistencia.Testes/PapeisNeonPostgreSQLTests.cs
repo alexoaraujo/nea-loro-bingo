@@ -1,4 +1,5 @@
 using Npgsql;
+using NeaLotoBingo.Persistencia.PostgreSQL;
 
 namespace NeaLotoBingo.Persistencia.Testes;
 
@@ -224,6 +225,41 @@ public sealed class PapeisNeonPostgreSQLTests
                 Password = senhaRuntime,
                 Pooling = false
             };
+            await using (var fonteDadosRuntime = NpgsqlDataSource.Create(runtimeCs.ConnectionString))
+            {
+                var repositorioAgendamento = new RepositorioAgendamentoRodadaPostgreSQL(fonteDadosRuntime);
+                await repositorioAgendamento.ReagendarAsync(
+                    rodadaRuntimeId,
+                    DateTimeOffset.UtcNow.AddHours(3),
+                    "teste:runtime",
+                    DateTimeOffset.UtcNow,
+                    CancellationToken.None);
+
+                await using (var conexaoVencimento = await fonteDadosRuntime.OpenConnectionAsync())
+                {
+                    await ExecuteAsync(conexaoVencimento, $"""
+                        UPDATE public.agendamentos_rodada
+                           SET programada_para_utc = now() - interval '1 minute',
+                               atualizado_em_utc = now()
+                         WHERE id = '{agendamentoRuntimeId}';
+                        """);
+                }
+
+                var reservas = await repositorioAgendamento.ReservarVencidosAsync(
+                    "teste:runtime",
+                    1,
+                    DateTimeOffset.UtcNow,
+                    TimeSpan.FromMinutes(2),
+                    CancellationToken.None);
+                var reserva = Assert.Single(reservas);
+                await repositorioAgendamento.MarcarExecutadoAsync(
+                    reserva, DateTimeOffset.UtcNow, CancellationToken.None);
+                var agendamentoFinal = await repositorioAgendamento.ObterPorRodadaAsync(
+                    rodadaRuntimeId, CancellationToken.None);
+                Assert.NotNull(agendamentoFinal);
+                Assert.Equal("EXECUTADO", agendamentoFinal.Estado);
+            }
+
             await using (var conexaoRuntime = new NpgsqlConnection(runtimeCs.ConnectionString))
             {
                 await conexaoRuntime.OpenAsync();
@@ -234,8 +270,6 @@ public sealed class PapeisNeonPostgreSQLTests
                     "INSERT INTO public.validacao_privilegios_futuros (id, valor) VALUES (2, 'runtime');");
                 await ExecuteAsync(conexaoRuntime,
                     $"UPDATE public.rodadas SET estado = 'PRONTA' WHERE id = '{rodadaRuntimeId}';");
-                await ExecuteAsync(conexaoRuntime,
-                    $"UPDATE public.agendamentos_rodada SET programada_para_utc = now() + interval '2 hours', atualizado_em_utc = now() WHERE id = '{agendamentoRuntimeId}';");
                 await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(conexaoRuntime,
                     $"DELETE FROM public.agendamentos_rodada WHERE id = '{agendamentoRuntimeId}';"));
                 await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(conexaoRuntime,
