@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NeaLotoBingo.Api.Servicos;
 using NeaLotoBingo.Api.TempoReal;
 
@@ -32,6 +33,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     private RepositorioSorteioPostgreSQL _repositorio = null!;
     private RepositorioOutboxPostgreSQL _outbox = null!;
     private RepositorioRodadaPostgreSQL _rodadas = null!;
+    private RepositorioAgendamentoRodadaPostgreSQL _agendamentos = null!;
     private RepositorioParticipacaoRodadaPostgreSQL _participacoes = null!;
     private RepositorioEventosRodadaPostgreSQL _eventos = null!;
     private RepositorioCartelasPostgreSQL _cartelas = null!;
@@ -48,6 +50,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _repositorio = new RepositorioSorteioPostgreSQL(_fonteDados);
         _outbox = new RepositorioOutboxPostgreSQL(_fonteDados);
         _rodadas = new RepositorioRodadaPostgreSQL(_fonteDados);
+        _agendamentos = new RepositorioAgendamentoRodadaPostgreSQL(_fonteDados);
         _participacoes = new RepositorioParticipacaoRodadaPostgreSQL(_fonteDados);
         _eventos = new RepositorioEventosRodadaPostgreSQL(_fonteDados);
         _cartelas = new RepositorioCartelasPostgreSQL(_fonteDados);
@@ -3181,6 +3184,101 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         }
 
         throw new InvalidOperationException("Não foi possível gerar cartela de Consolação com 14 números em comum.");
+    }
+
+    [Fact]
+    public async Task AgendamentoPodeSerCriadoReagendadoECanceladoComHistorico()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("operador-agenda", agora, CancellationToken.None);
+        var criado = await _agendamentos.CriarAsync(
+            rodadaId, agora.AddHours(1), "operador-agenda", agora, CancellationToken.None);
+        Assert.Equal("AGENDADO", criado.Estado);
+        Assert.Equal(agora.AddHours(1).ToUnixTimeSeconds(),
+            criado.ProgramadaParaUtc.ToUnixTimeSeconds());
+
+        var reagendado = await _agendamentos.ReagendarAsync(
+            rodadaId, agora.AddHours(2), "operador-agenda", agora.AddMinutes(1), CancellationToken.None);
+        Assert.Equal("AGENDADO", reagendado.Estado);
+        Assert.Equal(agora.AddHours(2).ToUnixTimeSeconds(),
+            reagendado.ProgramadaParaUtc.ToUnixTimeSeconds());
+
+        Assert.True(await _agendamentos.CancelarAsync(
+            rodadaId, "operador-agenda", agora.AddMinutes(2), CancellationToken.None));
+        var final = await _agendamentos.ObterPorRodadaAsync(rodadaId, CancellationToken.None);
+        Assert.NotNull(final);
+        Assert.Equal("CANCELADO", final.Estado);
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            "SELECT COUNT(*) FROM eventos_agendamento_rodada WHERE agendamento_id = @id", conexao);
+        comando.Parameters.AddWithValue("id", criado.Id);
+        Assert.Equal(3, Convert.ToInt32(await comando.ExecuteScalarAsync()));
+    }
+
+    [Fact]
+    public async Task DuasInstanciasNaoReservamMesmoAgendamento()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodada1 = await _rodadas.CriarAsync("operador-lease-1", agora, CancellationToken.None);
+        var rodada2 = await _rodadas.CriarAsync("operador-lease-2", agora, CancellationToken.None);
+        await _agendamentos.CriarAsync(rodada1, agora.AddHours(1), "operador-lease-1", agora, CancellationToken.None);
+        await _agendamentos.CriarAsync(rodada2, agora.AddHours(1), "operador-lease-2", agora, CancellationToken.None);
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var comando = new NpgsqlCommand(
+            "UPDATE agendamentos_rodada SET programada_para_utc = @vencido", conexao))
+        {
+            comando.Parameters.AddWithValue("vencido", agora.AddSeconds(-1));
+            await comando.ExecuteNonQueryAsync();
+        }
+
+        var reservas = await Task.WhenAll(
+            _agendamentos.ReservarVencidosAsync("trabalhador-a", 10, agora, TimeSpan.FromMinutes(1), CancellationToken.None),
+            _agendamentos.ReservarVencidosAsync("trabalhador-b", 10, agora, TimeSpan.FromMinutes(1), CancellationToken.None));
+        var ids = reservas.SelectMany(x => x).Select(x => x.Id).ToArray();
+        Assert.Equal(2, ids.Length);
+        Assert.Equal(2, ids.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task TrabalhadorAbreRodadaAgendadaSemIniciarSorteio()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("operador-worker", agora, CancellationToken.None);
+        await _agendamentos.CriarAsync(
+            rodadaId, agora.AddHours(1), "operador-worker", agora, CancellationToken.None);
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var comando = new NpgsqlCommand(
+            "UPDATE agendamentos_rodada SET programada_para_utc = @vencido WHERE rodada_id = @rodada",
+            conexao))
+        {
+            comando.Parameters.AddWithValue("vencido", agora.AddSeconds(-1));
+            comando.Parameters.AddWithValue("rodada", rodadaId);
+            await comando.ExecuteNonQueryAsync();
+        }
+
+        var trabalhador = new TrabalhadorAgendamentoRodadas(
+            _agendamentos, _rodadas, NullLogger<TrabalhadorAgendamentoRodadas>.Instance);
+        await trabalhador.StartAsync(CancellationToken.None);
+        try
+        {
+            var limite = DateTimeOffset.UtcNow.AddSeconds(10);
+            while (DateTimeOffset.UtcNow < limite
+                && await ObterEstadoAsync(rodadaId) != "ABERTA")
+                await Task.Delay(100);
+
+            Assert.Equal("ABERTA", await ObterEstadoAsync(rodadaId));
+            Assert.Equal(0, await ContarBolasAsync(rodadaId));
+            var agendamento = await _agendamentos.ObterPorRodadaAsync(rodadaId, CancellationToken.None);
+            Assert.NotNull(agendamento);
+            Assert.Equal("EXECUTADO", agendamento.Estado);
+        }
+        finally
+        {
+            await trabalhador.StopAsync(CancellationToken.None);
+        }
     }
 
     private async Task<Guid> CriarRodadaAsync(string estado)
