@@ -55,6 +55,13 @@ ALTER TABLE etapas_premiacao_rodada
 
 ALTER TABLE etapas_premiacao_rodada
     ALTER COLUMN estado TYPE VARCHAR(16);
+ALTER TABLE etapas_premiacao_rodada
+    DROP CONSTRAINT IF EXISTS etapas_premiacao_rodada_estado_check;
+ALTER TABLE etapas_premiacao_rodada
+    DROP CONSTRAINT IF EXISTS ck_etapas_premiacao_estado;
+ALTER TABLE etapas_premiacao_rodada
+    ADD CONSTRAINT ck_etapas_premiacao_estado
+    CHECK (estado IN ('ABERTA', 'AGUARDANDO', 'ENCERRADA', 'SEM_GANHADOR'));
 
 ALTER TABLE etapas_premiacao_rodada
     DROP CONSTRAINT IF EXISTS ck_etapa_premiacao_fechamento;
