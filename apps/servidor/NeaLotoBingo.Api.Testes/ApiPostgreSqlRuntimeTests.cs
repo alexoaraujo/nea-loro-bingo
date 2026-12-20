@@ -10,7 +10,7 @@ using Xunit;
 namespace NeaLotoBingo.Api.Testes;
 
 [CollectionDefinition("BancoRuntime", DisableParallelization = true)]
-public sealed class BancoRuntimeCollection;
+public sealed class BancoRuntimeCollection { }
 
 [Collection("BancoRuntime")]
 public sealed class ApiPostgreSqlRuntimeTests
