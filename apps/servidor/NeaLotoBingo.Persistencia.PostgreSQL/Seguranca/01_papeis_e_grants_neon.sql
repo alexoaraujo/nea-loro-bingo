@@ -5,7 +5,7 @@
 
 BEGIN;
 
-DO $$
+DO $role_setup$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nea_loto_owner') THEN
         CREATE ROLE nea_loto_owner NOLOGIN;
@@ -20,7 +20,7 @@ BEGIN
         CREATE ROLE nea_loto_audit_reader LOGIN NOINHERIT;
     END IF;
 END;
-$;
+$role_setup$;
 
 -- Um papel criado por um administrador CREATEROLE recebe ADMIN OPTION, mas
 -- nasce com SET FALSE. Habilita SET ROLE para que o administrador possa
@@ -83,7 +83,7 @@ RESET ROLE;
 
 -- Privilégios do banco são concedidos pelo proprietário do banco, fora do SET ROLE
 -- do proprietário do schema.
-DO $
+DO $database_grants$
 BEGIN
     EXECUTE format(
         'REVOKE CONNECT, TEMPORARY ON DATABASE %I FROM PUBLIC',
@@ -94,6 +94,6 @@ BEGIN
         current_database()
     );
 END;
-$;
+$database_grants$;
 
 COMMIT;
