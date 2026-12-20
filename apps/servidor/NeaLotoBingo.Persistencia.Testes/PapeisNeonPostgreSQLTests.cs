@@ -7,7 +7,7 @@ public sealed class PapeisNeonPostgreSQLTests
     [Fact]
     public async Task ScriptDePapeisFuncionaComAdministradorNaoSuperusuario()
     {
-        var connectionString = Environment.GetEnvironmentVariable("NEA_TEST_DATABASE_URL")
+        var connectionString = Environment.GetEnvironmentVariable("NEA_SECURITY_TEST_DATABASE_URL")
             ?? throw new InvalidOperationException("Defina NEA_TEST_DATABASE_URL para executar o teste de privilégios.");
 
         var superusuario = new NpgsqlConnectionStringBuilder(connectionString)
