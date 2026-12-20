@@ -20,7 +20,14 @@ BEGIN
         CREATE ROLE nea_loto_audit_reader LOGIN NOINHERIT;
     END IF;
 END;
-$$;
+$;
+
+-- Um papel criado por um administrador CREATEROLE recebe ADMIN OPTION, mas
+-- nasce com SET FALSE. Habilita SET ROLE para que o administrador possa
+-- transferir o schema e conceder privilégios em objetos pertencentes ao owner.
+-- Se o executor não tiver ADMIN OPTION sobre nea_loto_owner, a execução falha
+-- explicitamente em vez de prosseguir com privilégios incompletos.
+GRANT nea_loto_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
 
 -- O migrador só assume propriedade durante a janela controlada de migrations.
 GRANT nea_loto_owner TO nea_loto_migrator WITH INHERIT FALSE, SET TRUE;
