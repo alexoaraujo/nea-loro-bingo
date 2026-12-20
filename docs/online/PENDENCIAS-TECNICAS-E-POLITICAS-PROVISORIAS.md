@@ -1473,4 +1473,4 @@ Implementada a migration 019 e os métodos para reativar mensagem em falha perma
 
 Endpoints administrativos: POST e GET /api/v1/operacao/outbox/{mensagemId}/reativacoes. Ambos exigem Administrador. A rota POST exige justificativa entre 10 e 500 caracteres; a tabela de auditoria impede UPDATE, DELETE e TRUNCATE.
 
-**Estado:** implementação e testes adicionados; aguardando execução real do CI. Migration 019 não aplicada ao Neon. Aprovação em dupla, procedimento de produção e alertas permanecem pendentes.
+**Resultado real:** run 50563456608 — SUCCESS. Persistência 50/50, domínio 36/36 e API HTTP 11/11 — total 97/97. Compilações sem avisos ou erros. Migration 019 validada no PostgreSQL 18 efêmero; não aplicada ao Neon. Aprovação em dupla, procedimento de produção e alertas permanecem pendentes.
