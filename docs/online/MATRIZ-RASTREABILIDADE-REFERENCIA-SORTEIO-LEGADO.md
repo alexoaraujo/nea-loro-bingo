@@ -20,9 +20,9 @@ A aprovação do CI 371 comprova as suítes executadas, não a homologação int
 
 | ID | Requisito da referência | Estado no NEA Loto Bingo | Evidência no código atual | Lacuna / decisão necessária |
 |---|---|---|---|---|
-| RF-01 | Programar sala e rodada, com ciclo de vida controlado | **Parcial** | Rotas de salas; `RepositorioRodadaPostgreSQL`; máquina de estados | Há criação/transição de rodadas, mas não foi identificado agendamento completo por data/hora, recorrência ou calendário. |
+| RF-01 | Programar sala e rodada, com ciclo de vida controlado | **Parcial — requisito confirmado** | Rotas de salas; `RepositorioRodadaPostgreSQL`; máquina de estados | Agendamento está aprovado. Falta persistência de data/hora programada, fuso de apresentação, idempotência do agendador, auditoria e testes de conflito/alteração/cancelamento. Recorrência não foi definida. |
 | RF-02 | Cadastro, autenticação e identificação do jogador | **Parcial** | Rotas de jogadores; JWT/OIDC; políticas Jogador/Operador/Administrador | A API usa identidade autenticada e `sub`; falta homologação completa com provedor OIDC real e fluxo de perfil ponta a ponta. |
-| RF-03 | Participação do jogador na rodada | **Implementado parcialmente** | `participantes_rodada`; rotas de associação/revogação; migrations 005, 013 e 014 | Associação e revogação existem; regra de mínimo de jogadores e política de entrada tardia ainda não estão configuradas. |
+| RF-03 | Participação do jogador na rodada | **Parcial — mínimo confirmado, implementação pendente** | `participantes_rodada`; rotas de associação/revogação; migrations 005, 013 e 014 | Regra aprovada: mínimo de 2 jogadores distintos e ativos por rodada. Ainda falta impor a regra na transição de início, com bloqueio transacional e testes concorrentes. Política de entrada tardia permanece pendente. |
 | RF-04 | Compra, reserva e confirmação de cartelas | **Não implementado** | Existe distribuição operacional de cartelas, sem compra ou reserva | Não há estados completos de reserva/compra/confirmação, cobrança, expiração ou estorno. Não criar fluxo financeiro por inferência. |
 | RF-05 | Catálogo histórico de cartelas distintas | **Pendente de confirmação** | `GeradorCartela15` gera cartelas aleatórias por CSPRNG | A referência menciona catálogo histórico de 24.000 cartelas; esse catálogo não foi reconstruído nem validado. Não impor esse limite ao gerador atual. |
 | RF-06 | Matriz tradicional 3x9 e visualização compacta 3x5 | **Implementado e testado** | `Cartela90`, `GeradorCartela15`; testes de domínio | Uma cartela 3x9 com 15 números gera a projeção 3x5 das mesmas linhas; não são duas cartelas independentes. |
@@ -31,9 +31,9 @@ A aprovação do CI 371 comprova as suítes executadas, não a homologação int
 | RF-09 | Marcação manual autorizada e auditável | **Implementado e testado** | `RotasMarcacoesManuais`; migration 009 e 012; testes de integridade | O servidor valida cartela, rodada, número sorteado, autorização e idempotência. É uma capacidade adicional; a política de quem pode solicitar marcação manual deve permanecer explícita. |
 | RF-10 | Sorteio de 90 bolas sem repetição | **Implementado e testado** | `Loto90`; `ServicoSorteio`; `RepositorioSorteioPostgreSQL`; migrations 013 e 015 | CSPRNG, limites 1–90, concorrência por rodada, idempotência e rejeição após 90 bolas. Ensaio estatístico de larga escala continua pendente. |
 | RF-11 | Persistir a bola antes de publicar e preservar sequência | **Implementado e testado** | Transação do repositório de sorteio; Outbox; migrations 016–019 | Bola, evento, apuração e Outbox são persistidos na mesma transação antes da publicação. Testes adicionais de recuperação sob falha real de processo permanecem necessários. |
-| RF-12 | Premiações tradicionais: uma linha, duas linhas e cartela cheia | **Implementado e testado** | `AvaliadorPremiacaoTradicional`; `ApuradorTradicional`; `ApuradorTradicionalPostgreSQL` | Os estágios do código são UmaLinha, DuasLinhas e CartelaCheia. A equivalência terminológica exata com Quina/Loto do legado precisa ser confirmada. |
+| RF-12 | Premiações: Linha e Bingo | **Parcial — regra confirmada, modelo atual divergente** | `AvaliadorPremiacaoTradicional`; `ApuradorTradicional`; `ApuradorTradicionalPostgreSQL` | Regra aprovada: Linha horizontal completa e Bingo (cartela inteira). O código atual ainda possui `UMA_LINHA`, `DUAS_LINHAS` e `CARTELA_CHEIA`; precisa alinhar categorias e testar empate por mesma bola. Não tratar Duas Linhas como prêmio oficial sem nova decisão. |
 | RF-13 | Identificar todos os ganhadores no mesmo corte | **Implementado e testado** | `ApuradorTradicionalPostgreSQL`; testes de ganhadores simultâneos | O motor avalia todas as cartelas elegíveis no corte da bola e registra múltiplos ganhadores; manter regressão de empate e simultaneidade. |
-| RF-14 | Calcular valor do prêmio, rateio, acumulado e modalidades especiais | **Não implementado** | O código registra etapa e ganhadores; não há cálculo financeiro completo associado | Não foram identificados valores, percentuais, acumulados, TOP BOLA ou Duplo-Loto implementados. Exige regra versionada e decisão formal. |
+| RF-14 | Acumulado até a 40ª bola e rateio de empate | **Parcial — elegibilidade confirmada, implementação pendente** | O apurador registra vencedores e sequência da bola; não há liquidação/rateio completo | Acumulado é devido somente se o Bingo ocorrer até a 40ª bola inclusive; a partir da 41ª permanece para a rodada seguinte. Empates na mesma bola dividem igualmente Linha, Bingo e Acumulado. Valores nominais, incremento do acumulado, unidade mínima e resíduo ainda precisam de definição. Não presumir dinheiro real. |
 | RF-15 | Reivindicar e validar ganhador | **Implementado parcialmente** | Rotas de apuração e reivindicação; repositório de apuração | Existe reivindicação/validação de identidade e resultado; não equivale a autorização de pagamento nem liquidação de prêmio. |
 | RF-16 | Encerrar rodada e registrar motivo | **Implementado e testado** | `RepositorioSorteioPostgreSQL` | Encerramento automático por cartela cheia ou limite de 90 bolas sem ganhador. Regras de encerramento manual, cancelamento e reabertura precisam de matriz própria. |
 | RF-17 | Painel público e atualização em tempo real | **Implementado parcialmente** | Rotas do Painel Público; `HubBingo`; publicador Outbox | API, SignalR e publicação existem; faltam E2E de navegador, reconexão em dispositivos reais, latência e homologação multiplataforma. |
@@ -47,7 +47,7 @@ A aprovação do CI 371 comprova as suítes executadas, não a homologação int
 
 ### 3.1 Mínimo de jogadores
 
-A referência histórica menciona mínimo de dois jogadores, mas o código atual não impõe esse mínimo na transição de rodada. A regra deve ser confirmada e classificada como global, por sala ou configurável antes de ser implementada.
+A regra foi confirmada: mínimo de **dois jogadores distintos e ativos por rodada**. O código ainda precisa impor a regra no servidor e na transição transacional de início; quantidade de cartelas não substitui quantidade de jogadores.
 
 ### 3.2 Catálogo de 24.000 cartelas
 
@@ -55,7 +55,7 @@ O gerador atual produz cartelas 3x9 aleatórias com CSPRNG e uma visão 3x5 deri
 
 ### 3.3 Quina, Loto e modalidades especiais
 
-O motor atual tem três etapas tradicionais: uma linha, duas linhas e cartela cheia. Não renomear automaticamente essas etapas para Quina/Loto sem validar a semântica histórica. TOP BOLA, Duplo-Loto, acumulados e outras modalidades não estão implementados.
+O requisito aprovado define Linha horizontal completa, Bingo (cartela cheia) e Acumulado extra quando o Bingo ocorrer até a 40ª bola inclusive. O código atual ainda expõe uma linha, duas linhas e cartela cheia; requer ajuste para não conceder Duas Linhas como prêmio oficial. Empates na mesma bola dividem igualmente o prêmio da categoria. TOP BOLA e Duplo-Loto continuam fora do escopo confirmado.
 
 ### 3.4 Compra, créditos e pagamentos
 
@@ -66,11 +66,11 @@ O escopo mestre do NEA Loto Bingo trata o sistema como entretenimento e não pre
 
 ## 4. Critérios de aceite para fechar as lacunas
 
-1. Confirmar com evidência do legado o mínimo de jogadores, regras de entrada tardia, agendamento e catálogo de cartelas.
+1. Implementar o mínimo aprovado de dois jogadores ativos e agendamento; manter entrada tardia e catálogo histórico como itens separados pendentes.
 2. Definir estados de cartela não financeiros: criada, distribuída, elegível, cancelada e não elegível, com transições e trilha auditável.
 3. Criar testes de marcação automática após cada bola, reconexão e reconstrução integral da cartela usando apenas a sequência persistida.
 4. Versionar padrões vencedores e validar empate/simultaneidade em todas as modalidades aprovadas.
-5. Definir se haverá prêmio simbólico/pontuação sem dinheiro real; não criar rateio monetário sem autorização.
+5. Implementar a elegibilidade do acumulado e rateio igualitário; definir valores/unidade de prêmio antes de qualquer liquidação. Não criar dinheiro real, carteira ou saque.
 6. Ampliar E2E de painel, SignalR, reconexão, autorização e acessibilidade.
 7. Executar backup/restauração do schema completo e ensaios de concorrência/carga.
 8. Homologar perfis Administrador, Operador, Jogador e Auditor em ambiente isolado.
@@ -83,3 +83,18 @@ O escopo mestre do NEA Loto Bingo trata o sistema como entretenimento e não pre
 - A referência DOCX é especificação funcional histórica e não substitui confirmação por código legado, binários, banco ou execução observada.
 
 **Estado final:** a base online está validada no escopo dos testes executados; os requisitos parciais/não implementados permanecem pendentes. **PRODUCTION: HOLD.**
+
+
+## 6. Decisões funcionais confirmadas em 20/12/2026
+
+- Mínimo de **2 jogadores distintos e ativos** por rodada.
+- Agendamento de rodadas habilitado; recorrência não especificada.
+- **Linha:** primeiro jogador a completar uma linha horizontal inteira.
+- **Bingo:** primeiro jogador a preencher toda a cartela.
+- **Acumulado:** prêmio extra somente se o Bingo ocorrer até a 40ª bola, inclusive. A partir da 41ª bola, permanece acumulado para a próxima rodada.
+- **Empate:** quando dois ou mais jogadores completarem a mesma categoria na mesma bola, o valor correspondente é dividido igualmente.
+- Categorias independentes; apurar vencedores usando a bola e sequência persistidas.
+- A regra antiga de duas linhas não foi confirmada como categoria premiada.
+- Valores nominais, incremento do acumulado e unidade mínima permanecem pendentes; não inferir dinheiro real.
+
+Essas regras são requisitos aprovados, mas a implementação e homologação correspondentes continuam pendentes. **PRODUCTION: HOLD.**
