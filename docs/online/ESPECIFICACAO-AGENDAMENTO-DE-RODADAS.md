@@ -186,3 +186,13 @@ A validação do fluxo de agendamento foi ampliada para cobrir o ciclo CRUD no n
 - Backup/restauração PostgreSQL 18 descartável: SUCCESS.
 
 **Limites:** E2E usa harness e respostas HTTP controladas; não é homologação com OIDC real, Neon persistente, fuso/DST completo, dispositivos reais ou operação de produção. O aviso Node `DEP0040`/punycode e avisos não bloqueantes de dependências/build permanecem registrados. Production HOLD; migration 022 não aplicada ao Neon persistente.
+
+
+### Recuperação após queda entre abertura e confirmação — evidência adicional
+
+Foi criado o teste `AgendadorFinalizaRodadaAbertaQuandoProcessoCaiAntesDeConfirmarAgendamento`, que prepara a rodada em `ABERTA`, simula lease de trabalhador anterior expirado e executa um novo trabalhador. O teste verifica que o agendamento termina em `EXECUTADO`, a rodada permanece `ABERTA`, nenhuma bola é sorteada e a tentativa é contabilizada.
+
+- Commit servidor: `e48217bf7ecb629384a33642019152f1b077e926`.
+- CI `50669213863`: SUCCESS — PostgreSQL 73/73, domínio 42/42, API HTTP 33/33; total 148/148; zero falhas/ignorados; builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável SUCCESS.
+
+Esse teste cobre a recuperação lógica da janela de falha descrita; não substitui um ensaio de encerramento abrupto de processo em ambiente hospedado.
