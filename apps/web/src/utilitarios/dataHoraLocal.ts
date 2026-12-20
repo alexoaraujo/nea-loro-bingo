@@ -4,7 +4,7 @@
  * evitando que o navegador escolha silenciosamente um instante diferente.
  */
 export function converterDataHoraLocalParaUtc(valor: string): string {
-  const correspondencia = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(valor);
+  const correspondencia = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(valor);
   if (!correspondencia) {
     throw new Error("Informe uma data e hora local válida.");
   }
