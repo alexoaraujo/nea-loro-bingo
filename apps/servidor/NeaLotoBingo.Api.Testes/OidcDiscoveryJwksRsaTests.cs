@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -22,8 +21,6 @@ namespace NeaLotoBingo.Api.Testes;
 /// </summary>
 public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
 {
-    public bool? UsarLkg { get; set; }
-
     public const string Emissor = "https://oidc-local.nea.invalid/";
     public const string Audiencia = "https://api-local.nea.invalid";
     public const string Kid = "nea-oidc-rsa-test-2026";
@@ -39,14 +36,6 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        if (UsarLkg.HasValue)
-        {
-            builder.ConfigureAppConfiguration((_, configuracao) =>
-                configuracao.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION"] = UsarLkg.Value.ToString()
-                }));
-        }
         builder.ConfigureTestServices(servicos =>
         {
             servicos.Configure<JwtBearerOptions>(
@@ -174,15 +163,25 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
     [Fact]
     public void LkgPermaneceHabilitadoPorPadraoQuandoNaoConfigurado()
     {
-        using var fabrica = new FabricaApiOidcRsaTeste();
-        using var cliente = fabrica.CreateClient();
-        var opcoesJwt = fabrica.Services
-            .GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
-            .Get(JwtBearerDefaults.AuthenticationScheme);
-        var gerenciador = Assert.IsAssignableFrom<BaseConfigurationManager>(
-            opcoesJwt.ConfigurationManager);
+        const string variavel = "NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION";
+        var valorAnterior = Environment.GetEnvironmentVariable(variavel);
+        Environment.SetEnvironmentVariable(variavel, null);
+        try
+        {
+            using var fabrica = new FabricaApiOidcRsaTeste();
+            using var cliente = fabrica.CreateClient();
+            var opcoesJwt = fabrica.Services
+                .GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
+                .Get(JwtBearerDefaults.AuthenticationScheme);
+            var gerenciador = Assert.IsAssignableFrom<BaseConfigurationManager>(
+                opcoesJwt.ConfigurationManager);
 
-        Assert.True(gerenciador.UseLastKnownGoodConfiguration);
+            Assert.True(gerenciador.UseLastKnownGoodConfiguration);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variavel, valorAnterior);
+        }
     }
 
     [Fact]
@@ -216,23 +215,26 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
     [Fact]
     public async Task ChaveNovaForcaAtualizacaoDoJwksEValidaToken()
     {
-        // Uma fábrica isolada garante que o cache de metadados/JWKS comece vazio.
-        using var fabricaIsolada = new FabricaApiOidcRsaTeste { UsarLkg = false };
-        using var clienteIsolado = fabricaIsolada.CreateClient();
-
-        // A configuração real do Program deve aplicar a política estrita solicitada.
-        var opcoesJwt = fabricaIsolada.Services
-            .GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
-            .Get(JwtBearerDefaults.AuthenticationScheme);
-        var gerenciadorConfiguracao = Assert.IsAssignableFrom<BaseConfigurationManager>(
-            opcoesJwt.ConfigurationManager);
-        Assert.False(gerenciadorConfiguracao.UseLastKnownGoodConfiguration);
-
-        FabricaApiOidcRsaTeste.ReiniciarContagemJwks();
-        FabricaApiOidcRsaTeste.PublicarSomenteChaveAtual = true;
-        FabricaApiOidcRsaTeste.PublicarSomenteChaveRotacao = false;
+        const string variavel = "NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION";
+        var valorAnterior = Environment.GetEnvironmentVariable(variavel);
+        Environment.SetEnvironmentVariable(variavel, "false");
         try
         {
+            // Uma fábrica independente começa com cache OIDC/JWKS vazio.
+            using var fabricaIsolada = new FabricaApiOidcRsaTeste();
+            using var clienteIsolado = fabricaIsolada.CreateClient();
+
+            var opcoesJwt = fabricaIsolada.Services
+                .GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
+                .Get(JwtBearerDefaults.AuthenticationScheme);
+            var gerenciadorConfiguracao = Assert.IsAssignableFrom<BaseConfigurationManager>(
+                opcoesJwt.ConfigurationManager);
+            Assert.False(gerenciadorConfiguracao.UseLastKnownGoodConfiguration);
+
+            FabricaApiOidcRsaTeste.ReiniciarContagemJwks();
+            FabricaApiOidcRsaTeste.PublicarSomenteChaveAtual = true;
+            FabricaApiOidcRsaTeste.PublicarSomenteChaveRotacao = false;
+
             using (var tokenInicial = CriarRequisicao(
                 FabricaApiOidcRsaTeste.CriarToken("oidc|rsa-chave-atual")))
             using (var respostaInicial = await clienteIsolado.SendAsync(tokenInicial))
@@ -241,7 +243,7 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
                 Assert.Equal(1, FabricaApiOidcRsaTeste.ContagemLeiturasJwks);
             }
 
-            // Simula a publicação da chave seguinte e a retirada da chave anterior.
+            // Publica somente a chave seguinte; a chave atual deixa de constar no JWKS.
             FabricaApiOidcRsaTeste.PublicarSomenteChaveAtual = false;
             FabricaApiOidcRsaTeste.PublicarSomenteChaveRotacao = true;
 
@@ -259,7 +261,6 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
                 FabricaApiOidcRsaTeste.ContagemLeiturasJwks >= 2,
                 "A validação da chave nova precisa provocar uma nova leitura do JWKS.");
 
-            // Após o refresh, a chave anterior não deve continuar autorizando tokens.
             using var tokenChaveRetirada = CriarRequisicao(
                 FabricaApiOidcRsaTeste.CriarToken("oidc|rsa-chave-retirada"));
             using var respostaChaveRetirada = await clienteIsolado.SendAsync(tokenChaveRetirada);
@@ -269,6 +270,7 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
         {
             FabricaApiOidcRsaTeste.PublicarSomenteChaveAtual = false;
             FabricaApiOidcRsaTeste.PublicarSomenteChaveRotacao = false;
+            Environment.SetEnvironmentVariable(variavel, valorAnterior);
         }
     }
 
