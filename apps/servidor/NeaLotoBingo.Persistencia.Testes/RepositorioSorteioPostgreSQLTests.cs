@@ -766,6 +766,92 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
 
     [Fact]
+    public async Task CargaConcorrenteDeApuracaoMarcacoesEReivindicacoesPreservaTodosOsGanhadores()
+    {
+        const int quantidadeJogadores = 20;
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador-aud16", agora, CancellationToken.None);
+        var matriz = GeradorCartela15.GerarCartela90();
+        var cartelas = new List<(string UsuarioSub, CartelaDistribuida Cartela)>();
+
+        for (var indice = 0; indice < quantidadeJogadores; indice++)
+        {
+            var usuarioSub = $"oidc|aud16-jogador-{indice:D2}";
+            await _participacoes.AssociarAsync(
+                rodadaId, usuarioSub, "oidc|operador-aud16",
+                agora.AddMilliseconds(indice), CancellationToken.None);
+            await _jogadores.SalvarPerfilAsync(
+                usuarioSub, $"Jogador AUD16 {indice:D2}", agora, CancellationToken.None);
+            var cartela = CartelaDistribuida.Criar(
+                Guid.NewGuid(), rodadaId, usuarioSub, 1, matriz, agora);
+            await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
+            cartelas.Add((usuarioSub, cartela));
+        }
+
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada para ensaio concorrente.", "oidc|operador-aud16", false,
+            agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta para ensaio concorrente.", "oidc|operador-aud16", false,
+            agora.AddSeconds(2), CancellationToken.None);
+
+        var primeiraLinha = matriz.Compacta3x5.ObterGrupo(0);
+        for (var indice = 0; indice < primeiraLinha.Count; indice++)
+        {
+            await _repositorio.PersistirProximaBolaAsync(
+                rodadaId, primeiraLinha[indice], $"aud16-bola-{indice}",
+                agora.AddSeconds(3 + indice), CancellationToken.None);
+        }
+
+        var marcacoes = await Task.WhenAll(cartelas.Select((item, indice) =>
+            _marcacoesManuais.SolicitarAsync(
+                rodadaId, item.Cartela.Id, item.UsuarioSub, primeiraLinha[0],
+                $"aud16-marcacao-{indice:D2}", agora.AddMinutes(1), CancellationToken.None)));
+
+        Assert.Equal(quantidadeJogadores, marcacoes.Length);
+        Assert.All(marcacoes, marcacao => Assert.Equal("ACEITA", marcacao.Resultado));
+        Assert.Equal(quantidadeJogadores, marcacoes.Select(x => x.Id).Distinct().Count());
+
+        var reivindicacoes = await Task.WhenAll(cartelas.Select((item, indice) =>
+            _reivindicacoes.SolicitarAsync(
+                rodadaId, item.Cartela.Id, item.UsuarioSub, "UMA_LINHA",
+                $"aud16-reivindicacao-{indice:D2}", agora.AddMinutes(2), CancellationToken.None)));
+
+        Assert.Equal(quantidadeJogadores, reivindicacoes.Length);
+        Assert.All(reivindicacoes, reivindicacao =>
+        {
+            Assert.Equal("CONFIRMADA", reivindicacao.Resultado);
+            Assert.Equal((short?)5, reivindicacao.SequenciaBola);
+        });
+        Assert.Equal(quantidadeJogadores, reivindicacoes.Select(x => x.Id).Distinct().Count());
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT
+                (SELECT COUNT(*) FROM ganhadores
+                  WHERE rodada_id = @rodada AND etapa_codigo = 'UMA_LINHA'),
+                (SELECT COUNT(*) FROM solicitacoes_marcacao_manual
+                  WHERE rodada_id = @rodada AND resultado = 'ACEITA'),
+                (SELECT COUNT(*) FROM reivindicacoes_ganhador
+                  WHERE rodada_id = @rodada AND resultado = 'CONFIRMADA')
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada", rodadaId);
+        await using var leitor = await comando.ExecuteReaderAsync();
+        Assert.True(await leitor.ReadAsync());
+        Assert.Equal((long)quantidadeJogadores, leitor.GetInt64(0));
+        Assert.Equal((long)quantidadeJogadores, leitor.GetInt64(1));
+        Assert.Equal((long)quantidadeJogadores, leitor.GetInt64(2));
+
+        var resumo = await _apuracao.ObterResumoAsync(rodadaId, CancellationToken.None);
+        var etapa = Assert.Single(resumo, item => item.Codigo == "UMA_LINHA");
+        Assert.Equal(quantidadeJogadores, etapa.Ganhadores.Count);
+    }
+
+
+    [Fact]
     public async Task ParticipanteRevogadoNaoConsultaCartelaNemRecebePremiacao()
     {
         var agora = DateTimeOffset.UtcNow;
