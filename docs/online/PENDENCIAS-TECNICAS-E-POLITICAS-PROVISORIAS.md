@@ -3058,3 +3058,19 @@ Pendências funcionais e de homologação permanecem: E2E de navegador para agen
 - CI `50666343350` está IN_PROGRESS na última consulta; testes unitários 11/11 e build TypeScript/Vite já passaram, instalação do Chromium em andamento, E2E ainda não iniciado. O cenário CRUD completo continua não aprovado até execução integral e inspeção dos logs.
 
 **Production: HOLD. Neon persistente sem alterações.**
+
+
+## 11. Atualização de pendências após CI/E2E — 20/12/2026
+
+### PEND-017 — Agendamento de rodadas
+
+A listagem geral, os filtros e a paginação já foram implementados na branch `platform/online-foundation`. O ciclo de criação, reagendamento e cancelamento também foi exercitado no navegador. A concorrência de reagendamento/cancelamento e reserva por múltiplas instâncias foi validada em PostgreSQL descartável.
+
+Evidências finais:
+- Web commit `678d681437ccc668f5f4540b42e849ecd8bfd274`, CI `50667413693`: 11/11 testes unitários, 3/3 Playwright E2E e build TypeScript/Vite aprovados.
+- Servidor commit `44dab1877090cf7fd9b64eef3f1cccbc45422fed`, CI `50667375658`: PostgreSQL 72/72, domínio 42/42 e API HTTP 33/33; total 147/147, zero falhas/ignorados; backup/restauração PostgreSQL 18 descartável aprovado.
+- Testes específicos aprovados: `ReagendamentoECancelamentoConcorrentesSaoSerializados`, `DuasInstanciasNaoReservamMesmoAgendamento`, `ReservaExpiradaPermiteRecuperacaoEImpedeConfirmacaoDoPublicadorAntigo` e `TrabalhadorAbreRodadaAgendadaSemIniciarSorteio`.
+
+Pendências remanescentes: homologação OIDC real; testes de fuso horário de verão/DST e limites de calendário; queda do processo exatamente entre a abertura da rodada e a confirmação do agendamento; execução integrada em ambiente isolado com PostgreSQL/Neon; observabilidade/alertas e homologação multiplataforma. O harness Playwright usa mocks HTTP. O aviso Node DEP0040/punycode permanece não bloqueante e requer identificar/atualizar a dependência transitiva.
+
+Nenhuma alteração foi feita no banco Neon persistente. Nenhum valor financeiro, carteira, compra, crédito ou pagamento foi presumido. **PRODUCTION: HOLD.**
