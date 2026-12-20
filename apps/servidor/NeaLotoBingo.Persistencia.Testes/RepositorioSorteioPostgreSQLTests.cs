@@ -281,6 +281,56 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task OutboxSemDestinatariosAdiaMensagemSemConsumirTentativas()
+    {
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        var agora = DateTimeOffset.UtcNow;
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 69, Guid.NewGuid().ToString("N"), agora, CancellationToken.None);
+
+        var lote = await _outbox.ReservarLoteAsync(
+            "publicador-aud21", 200, TimeSpan.FromMinutes(1), agora, CancellationToken.None);
+        var mensagem = Assert.Single(lote, item => item.AgregadoId == rodadaId);
+        Assert.Equal(1, mensagem.Tentativas);
+
+        Assert.True(await _outbox.AdiarSemDestinatariosAsync(
+            mensagem.Id, "publicador-aud21", agora,
+            TimeSpan.FromSeconds(5), CancellationToken.None));
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT tentativas, tentativas_ciclo, reservada_por,
+                   falha_permanente_em_utc IS NULL,
+                   disponivel_em_utc
+              FROM outbox_mensagens
+             WHERE id = @id
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("id", mensagem.Id);
+            await using var leitor = await comando.ExecuteReaderAsync();
+            Assert.True(await leitor.ReadAsync());
+            Assert.Equal(0, leitor.GetInt32(0));
+            Assert.Equal(0, leitor.GetInt32(1));
+            Assert.True(leitor.IsDBNull(2));
+            Assert.True(leitor.GetBoolean(3));
+            Assert.Equal(agora.AddSeconds(5), leitor.GetFieldValue<DateTimeOffset>(4));
+        }
+
+        var antesDoPrazo = await _outbox.ReservarLoteAsync(
+            "publicador-aud21-b", 200, TimeSpan.FromMinutes(1),
+            agora.AddSeconds(4), CancellationToken.None);
+        Assert.DoesNotContain(antesDoPrazo, item => item.Id == mensagem.Id);
+
+        var aposPrazo = await _outbox.ReservarLoteAsync(
+            "publicador-aud21-b", 200, TimeSpan.FromMinutes(1),
+            agora.AddSeconds(5), CancellationToken.None);
+        var recuperada = Assert.Single(aposPrazo, item => item.Id == mensagem.Id);
+        Assert.Equal(1, recuperada.Tentativas);
+    }
+
+
+    [Fact]
     public async Task OutboxAplicaRetentativaExponencialELimiteDeFalhasPermanentes()
     {
         var rodadaId = await CriarRodadaAsync("ABERTA");
