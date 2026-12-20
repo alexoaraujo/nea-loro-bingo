@@ -184,3 +184,11 @@ A aprovação cobre a implementação do mínimo de dois participantes ativos e 
 - Compatibilidade do workflow: commit `db60d3285433c8dbb9881b402db8d61a6a58fab3`, CI `50662292369` SUCCESS; actions v5 em Node.js 24. O aviso Node 20 das actions foi eliminado; aviso depreciação `punycode` continua não bloqueante e não foi suprimido.
 - A listagem já está no PainelOperador com filtros, estado, período, paginação, total, tentativas, falhas e abertura da rodada. E2E de navegador e homologação visual/móvel continuam pendentes.
 
+
+
+### Regra de mínimo de jogadores — proteção em todos os caminhos
+
+- A transição explícita para `SORTEANDO` já exige dois participantes distintos e ativos e possui teste para zero, um, dois e revogação.
+- A revisão de dezembro identificou que a primeira bola podia ser persistida diretamente a partir de `ABERTA`, contornando a transição explícita.
+- A persistência da primeira bola foi reforçada para repetir a contagem dos participantes ativos dentro da transação que bloqueia a rodada; zero e um são rejeitados, dois são aceitos. Teste de integração dedicado adicionado.
+- CI do commit de teste `62c0b762c1e18faac998ce611819cc8ec45311ec` está pendente. A regra só será considerada validada depois do CI integral.
