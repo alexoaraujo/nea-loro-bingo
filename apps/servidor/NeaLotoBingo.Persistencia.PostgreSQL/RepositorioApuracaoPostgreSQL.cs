@@ -8,6 +8,14 @@ public sealed record GanhadorResumo(
     short SequenciaBola,
     DateTimeOffset ValidadoEmUtc);
 
+public sealed record ResultadoAcumuladoResumo(
+    string ResultadoCodigo,
+    short SequenciaBola,
+    short LimiteBolas,
+    int CartelasVencedoras,
+    int JogadoresDistintos,
+    DateTimeOffset RegistradoEmUtc);
+
 public sealed record EtapaPremiacaoResumo(
     string Codigo,
     short Ordem,
@@ -18,6 +26,36 @@ public sealed record EtapaPremiacaoResumo(
 
 public sealed class RepositorioApuracaoPostgreSQL(NpgsqlDataSource fonteDados)
 {
+
+    public async Task<ResultadoAcumuladoResumo?> ObterResultadoAcumuladoAsync(
+        Guid rodadaId,
+        CancellationToken cancelamento = default)
+    {
+        if (rodadaId == Guid.Empty)
+            throw new ArgumentException("Identificador da rodada inválido.", nameof(rodadaId));
+
+        await using var conexao = await fonteDados.OpenConnectionAsync(cancelamento);
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT resultado_codigo, sequencia_bola, limite_bolas,
+                   cartelas_vencedoras, jogadores_distintos, registrado_em_utc
+              FROM resultados_acumulado_rodada
+             WHERE rodada_id = @rodada_id
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada_id", rodadaId);
+        await using var leitor = await comando.ExecuteReaderAsync(cancelamento);
+        if (!await leitor.ReadAsync(cancelamento))
+            return null;
+
+        return new ResultadoAcumuladoResumo(
+            leitor.GetString(0),
+            leitor.GetInt16(1),
+            leitor.GetInt16(2),
+            leitor.GetInt32(3),
+            leitor.GetInt32(4),
+            leitor.GetFieldValue<DateTimeOffset>(5));
+    }
+
     public async Task<IReadOnlyList<EtapaPremiacaoResumo>> ObterResumoAsync(
         Guid rodadaId,
         CancellationToken cancelamento = default)
