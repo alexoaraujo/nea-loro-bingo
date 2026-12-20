@@ -77,7 +77,7 @@ NEA_TEST_DATABASE_URL="Host=localhost;Database=nea_loto_bingo_teste;Username=pos
 dotnet test apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj
 ```
 
-O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: CI 277 — 43 PostgreSQL + 36 domínio + 7 HTTP = 86/86, sem avisos ou erros de compilação.
+O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: CI 50560539917 — 44 PostgreSQL + 36 domínio + 7 HTTP = 87/87, sem avisos ou erros de compilação.
 
 ## Limites atuais
 
