@@ -22,7 +22,7 @@ public sealed class PapeisNeonPostgreSQLTests
             "SELECT rolsuper FROM pg_roles WHERE rolname = current_user;"),
             "O teste exige bootstrap superusuário em PostgreSQL descartável; nunca use banco persistente.");
 
-        const string proprietario = "nea_loto_owner";
+        const string proprietario = "nea_loto_schema_owner";
         const string migrador = "nea_loto_migrator";
         const string runtime = "nea_loto_runtime";
         const string auditor = "nea_loto_audit_reader";
@@ -74,7 +74,7 @@ public sealed class PapeisNeonPostgreSQLTests
             await using (var conexaoMigracoes = new NpgsqlConnection(adminCs.ConnectionString))
             {
                 await conexaoMigracoes.OpenAsync();
-                await ExecuteAsync(conexaoMigracoes, "SET ROLE nea_loto_owner;");
+                await ExecuteAsync(conexaoMigracoes, "SET ROLE nea_loto_schema_owner;");
                 var diretorio = AppContext.BaseDirectory;
                 var migrations = Directory.GetFiles(diretorio, "*.sql")
                     .OrderBy(Path.GetFileName, StringComparer.Ordinal)
@@ -133,7 +133,7 @@ public sealed class PapeisNeonPostgreSQLTests
                 "SELECT has_function_privilege('nea_loto_runtime', p.oid, 'EXECUTE') FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = 'validar_matriz_cartela_90' LIMIT 1;"));
 
             var rodadaRuntimeId = Guid.NewGuid();
-            await ExecuteAsync(conexaoExecucao, "SET ROLE nea_loto_owner;");
+            await ExecuteAsync(conexaoExecucao, "SET ROLE nea_loto_schema_owner;");
             await ExecuteAsync(conexaoExecucao,
                 "CREATE TABLE public.validacao_privilegios_futuros (id integer PRIMARY KEY, valor text NOT NULL);");
             await ExecuteAsync(conexaoExecucao,
@@ -214,7 +214,7 @@ public sealed class PapeisNeonPostgreSQLTests
                 await conexaoMigrador.OpenAsync();
                 await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(conexaoMigrador,
                     "CREATE TABLE public.tabela_proibida_migrador (id integer);"));
-                await ExecuteAsync(conexaoMigrador, "SET ROLE nea_loto_owner;");
+                await ExecuteAsync(conexaoMigrador, "SET ROLE nea_loto_schema_owner;");
                 await ExecuteAsync(conexaoMigrador,
                     "CREATE TABLE public.tabela_criada_pelo_migrador (id integer);");
                 await ExecuteAsync(conexaoMigrador,
