@@ -36,6 +36,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 26. [AUD-13 — Auditoria de concorrência da Outbox](AUDITORIA-CONCORRENCIA-OUTBOX.md)
 27. [AUD-14 — Auditoria de backup e restauração PostgreSQL](AUDITORIA-BACKUP-E-RESTAURACAO-POSTGRESQL.md)
 28. [AUD-15 — Auditoria de recuperação da Outbox após interrupção](AUDITORIA-RECUPERACAO-OUTBOX-APOS-INTERRUPCAO.md)
+29. [AUD-16 — Carga concorrente de apuração, marcações e reivindicações](AUDITORIA-CARGA-CONCORRENTE-APURACAO-MARCACOES-REIVINDICACOES.md)
 29. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
 30. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
 31. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
