@@ -143,3 +143,14 @@ A aprovação cobre a implementação do mínimo de dois participantes ativos e 
 - Interface web: CI `50657035048`, commit `944fd0fe92eeb7e54bda80fb6b880ce568f229f8` — 8/8 testes web e build Vite aprovados.
 - O painel local permite criar, reagendar e cancelar; falta E2E específico e listagem geral paginada.
 - Correção de conversão de timestamp no backend: commit `8fbc514e9288b393715b3f8e90e81eebb9e6adbb`; CI `50657153803` em execução na última verificação.
+
+
+## Revisão de aderência — 20/12/2026
+
+- **RF-01 Agendamento:** implementação inicial na branch `platform/online-foundation` (migration 022, repositório com lease, trabalhador, API e painel). CI PostgreSQL do commit `8fbc514e9288b393715b3f8e90e81eebb9e6adbb` permanece em execução; homologação pendente.
+- **RF-03 Mínimo de jogadores:** requisito confirmado = dois jogadores distintos e ativos. A transição para `SORTEANDO` valida participantes não revogados; testes cobrem zero, um, dois e revogação. Política de exigir cartela ativa por participante ainda não foi definida.
+- **RF-14 Acumulado:** resultado de elegibilidade é persistido por rodada. Bingo até a 40ª bola inclusive = `ELEGIVEL`; após a 40ª = `PRESERVADO`; sem Bingo até a 90ª = `SEM_BINGO`. A migração 021 não cria saldo monetário nem transporta valor entre rodadas.
+- **RF-13 Empates:** todas as cartelas vencedoras no mesmo corte são registradas; teste de empate no Bingo principal também verifica o registro conjunto no resultado do Acumulado. O rateio em valor permanece bloqueado por ausência de valor/faixa, unidade de rateio e política de arredondamento.
+- **Agendamento UI:** CI web `50657035048` passou com 8/8 testes e build TypeScript/Vite. E2E real de navegador e validação de fuso/DST continuam pendentes.
+
+**Ressalva de homologação:** não confundir elegibilidade auditável com liquidação financeira. Não inferir saldo inicial, contribuição, percentual ou pagamento. Production HOLD; Neon persistente não alterado.
