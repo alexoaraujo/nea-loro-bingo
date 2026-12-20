@@ -2771,3 +2771,14 @@ Evidências:
 - Web React run 70, ID `50643761863`: testes e build SUCCESS.
 
 **Pendências:** homologação funcional com operador real; ciclo Outbox/SignalR completo e isolamento de sala privada; reconexão/cursor; livro-razão e políticas financeiras; homologação Neon novo; aplicação das migrations 020/021 somente após autorização e backup/restore. **PRODUCTION: HOLD.**
+
+
+## Atualização — PR #12 integrado; whitelist pública validada (20/12/2026)
+
+PR #12 integrado; merge commit `6706afd4b7c5b5cfdff21241f72a56ae8a866217`.
+
+A whitelist central do painel público permite somente bola sorteada, etapa concluída, resultado do Acumulado, alteração de estado e encerramento. Eventos de marcação manual, autenticação e auditoria administrativa não são enviados ao canal público.
+
+**CI 417**, run `50643994138`: 64 persistência + 42 domínio + 32 HTTP = **138/138**, zero falhas/ignorados, builds sem warnings/errors e backup/restauração PostgreSQL 18 SUCCESS.
+
+**Pendência crítica restante:** teste integrado completo com Outbox real, rodada pública e privada, publicador e cliente SignalR, comprovando que nenhum evento privado chega ao grupo público. Também faltam queda abrupta, reconexão/cursor e homologação operacional/financeira. **PRODUCTION: HOLD.**
