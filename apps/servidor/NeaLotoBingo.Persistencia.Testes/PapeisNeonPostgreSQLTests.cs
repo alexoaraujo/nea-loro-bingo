@@ -137,9 +137,14 @@ public sealed class PapeisNeonPostgreSQLTests
                 conexaoExecucao,
                 "SELECT has_function_privilege('nea_loto_runtime', 'public.validar_matriz_cartela_90(uuid)', 'EXECUTE');"));
 
+            var rodadaRuntimeId = Guid.NewGuid();
             await ExecuteAsync(conexaoExecucao, "SET ROLE nea_loto_owner;");
             await ExecuteAsync(conexaoExecucao,
                 "CREATE TABLE public.validacao_privilegios_futuros (id integer PRIMARY KEY, valor text NOT NULL);");
+            await ExecuteAsync(conexaoExecucao,
+                "INSERT INTO public.validacao_privilegios_futuros (id, valor) VALUES (1, 'inicial');");
+            await ExecuteAsync(conexaoExecucao,
+                $"INSERT INTO public.rodadas (id, estado) VALUES ('{rodadaRuntimeId}', 'RASCUNHO');");
             await ExecuteAsync(conexaoExecucao, "RESET ROLE;");
 
             Assert.True(await ScalarAsync<bool>(conexaoExecucao,
@@ -152,6 +157,75 @@ public sealed class PapeisNeonPostgreSQLTests
                 "SELECT has_table_privilege('nea_loto_audit_reader', 'public.validacao_privilegios_futuros', 'SELECT');"));
             Assert.False(await ScalarAsync<bool>(conexaoExecucao,
                 "SELECT has_table_privilege('nea_loto_audit_reader', 'public.validacao_privilegios_futuros', 'INSERT');"));
+
+            var senhaRuntime = $"Runtime-{Guid.NewGuid():N}-Teste";
+            var senhaAuditor = $"Auditor-{Guid.NewGuid():N}-Teste";
+            var senhaMigrador = $"Migrador-{Guid.NewGuid():N}-Teste";
+            await ExecuteAsync(conexaoBootstrap, $"ALTER ROLE {Q(runtime)} PASSWORD '{senhaRuntime}';");
+            await ExecuteAsync(conexaoBootstrap, $"ALTER ROLE {Q(auditor)} PASSWORD '{senhaAuditor}';");
+            await ExecuteAsync(conexaoBootstrap, $"ALTER ROLE {Q(migrador)} PASSWORD '{senhaMigrador}';");
+
+            var runtimeCs = new NpgsqlConnectionStringBuilder(superusuario.ConnectionString)
+            {
+                Database = banco,
+                Username = runtime,
+                Password = senhaRuntime,
+                Pooling = false
+            };
+            await using (var conexaoRuntime = new NpgsqlConnection(runtimeCs.ConnectionString))
+            {
+                await conexaoRuntime.OpenAsync();
+                Assert.Equal("inicial", await ScalarAsync<string>(
+                    conexaoRuntime,
+                    "SELECT valor FROM public.validacao_privilegios_futuros WHERE id = 1;"));
+                await ExecuteAsync(conexaoRuntime,
+                    "INSERT INTO public.validacao_privilegios_futuros (id, valor) VALUES (2, 'runtime');");
+                await ExecuteAsync(conexaoRuntime,
+                    $"UPDATE public.rodadas SET estado = 'PRONTA' WHERE id = '{rodadaRuntimeId}';");
+                await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(conexaoRuntime,
+                    "UPDATE public.validacao_privilegios_futuros SET valor = 'alterado' WHERE id = 1;"));
+                await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(conexaoRuntime,
+                    "DELETE FROM public.validacao_privilegios_futuros WHERE id = 1;"));
+                await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(conexaoRuntime,
+                    "CREATE TABLE public.tabela_proibida_runtime (id integer);"));
+            }
+
+            var auditorCs = new NpgsqlConnectionStringBuilder(superusuario.ConnectionString)
+            {
+                Database = banco,
+                Username = auditor,
+                Password = senhaAuditor,
+                Pooling = false
+            };
+            await using (var conexaoAuditor = new NpgsqlConnection(auditorCs.ConnectionString))
+            {
+                await conexaoAuditor.OpenAsync();
+                Assert.Equal(2L, await ScalarAsync<long>(
+                    conexaoAuditor,
+                    "SELECT count(*) FROM public.validacao_privilegios_futuros;"));
+                await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(conexaoAuditor,
+                    "INSERT INTO public.validacao_privilegios_futuros (id, valor) VALUES (3, 'negado');"));
+            }
+
+            var migradorCs = new NpgsqlConnectionStringBuilder(superusuario.ConnectionString)
+            {
+                Database = banco,
+                Username = migrador,
+                Password = senhaMigrador,
+                Pooling = false
+            };
+            await using (var conexaoMigrador = new NpgsqlConnection(migradorCs.ConnectionString))
+            {
+                await conexaoMigrador.OpenAsync();
+                await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(conexaoMigrador,
+                    "CREATE TABLE public.tabela_proibida_migrador (id integer);"));
+                await ExecuteAsync(conexaoMigrador, "SET ROLE nea_loto_owner;");
+                await ExecuteAsync(conexaoMigrador,
+                    "CREATE TABLE public.tabela_criada_pelo_migrador (id integer);");
+                await ExecuteAsync(conexaoMigrador,
+                    "DROP TABLE public.tabela_criada_pelo_migrador;");
+                await ExecuteAsync(conexaoMigrador, "RESET ROLE;");
+            }
         }
         finally
         {
@@ -171,7 +245,7 @@ public sealed class PapeisNeonPostgreSQLTests
     {
         await using var comando = new NpgsqlCommand(
             """
-            SELECT m.inherit_option, m.set_option, m.admin_option
+            SELECT bool_or(m.inherit_option), bool_or(m.set_option), bool_or(m.admin_option)
               FROM pg_auth_members m
               JOIN pg_roles r_papel ON r_papel.oid = m.roleid
               JOIN pg_roles r_membro ON r_membro.oid = m.member
