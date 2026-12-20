@@ -1408,3 +1408,16 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 - Compilações sem avisos ou erros.
 
 **A falha foi registrada e corrigida antes de avançar. Nenhum dado real foi alterado.**
+
+
+## 23. Continuação — backup e restauração PostgreSQL (AUD-14)
+
+Foi acrescentado ao workflow .github/workflows/servidor-dotnet.yml o job independente backup-restauracao-postgresql. Ele cria dois registros sintéticos no PostgreSQL 18 efêmero, gera backup customizado com pg_dump -Fc, calcula SHA-256, restaura em outro banco descartável e confere a quantidade e o conteúdo dos registros.
+
+**Estado antes da execução:** implementação adicionada; resultado ainda não certificado. O aceite depende da execução real do CI e da inspeção dos logs/artefatos.
+
+Limites: o ensaio não acessa Neon, SQL Server legado, projeto Sorteio ou clone dbBingo. Também não certifica RPO/RTO, retenção externa, criptografia, recuperação point-in-time nem backup operacional do provedor.
+
+Pendências subsequentes: executar o job; definir RPO/RTO e retenção; validar custódia externa; preparar runbook específico do Neon após autorização operacional.
+
+**PRODUCTION: HOLD.**
