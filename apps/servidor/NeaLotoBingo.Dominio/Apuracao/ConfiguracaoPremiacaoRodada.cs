@@ -21,6 +21,7 @@ public sealed class ConfiguracaoPremiacaoRodada
         QuadraHabilitada = quadraHabilitada;
         DuplaLinhaHabilitada = duplaLinhaHabilitada;
         BingoConsolacaoHabilitado = bingoConsolacaoHabilitado;
+        LimiteAcumuladoEmBolas = limiteAcumuladoEmBolas;
 
         var etapas = new List<EtapaPremiacaoTradicional>
         {
