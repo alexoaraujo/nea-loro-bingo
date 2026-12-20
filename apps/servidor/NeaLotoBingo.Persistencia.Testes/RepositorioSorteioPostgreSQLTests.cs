@@ -1613,6 +1613,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal("SORTEANDO", painel.EstadoRodada);
         Assert.Single(painel.Bolas);
         Assert.Equal(2, painel.Etapas.Count);
+        Assert.Null(painel.Acumulado);
         Assert.DoesNotContain(jogadorSub, System.Text.Json.JsonSerializer.Serialize(painel));
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
@@ -1962,6 +1963,14 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal(40, Convert.ToInt32(leitor.GetInt16(2)));
         Assert.Equal(1, leitor.GetInt32(3));
         Assert.Equal(1, leitor.GetInt32(4));
+
+        var resumo = await new RepositorioApuracaoPostgreSQL(_fonteDados)
+            .ObterResultadoAcumuladoAsync(rodadaId, CancellationToken.None);
+        Assert.NotNull(resumo);
+        Assert.Equal(resultadoEsperado, resumo.ResultadoCodigo);
+        Assert.Equal(40, resumo.LimiteBolas);
+        Assert.Equal(1, resumo.CartelasVencedoras);
+        Assert.Equal(1, resumo.JogadoresDistintos);
     }
 
     [Fact]
