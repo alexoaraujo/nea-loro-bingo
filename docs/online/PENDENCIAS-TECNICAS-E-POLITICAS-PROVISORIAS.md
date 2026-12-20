@@ -2914,3 +2914,17 @@ Production permanece HOLD. Nenhuma migration foi aplicada ao Neon persistente ne
 - Próximo critério de aceite: executar o workflow sobre o commit corrigido e confirmar migration 022, suíte PostgreSQL, testes de domínio e testes HTTP. Se o push não disparar workflow automaticamente, iniciar uma execução manual autorizada ou criar um commit de instrumentação mínimo no mesmo escopo.
 
 **Estado:** correção de código registrada; CI pós-correção pendente. Production permanece HOLD e Neon persistente permanece intocado.
+
+
+### Resultado final do CI pós-correção — 20/12/2026
+
+- Execução `50661739337`, commit `ea76cc82aa336ede996f3cb0f2444f3a7d101246`: **SUCCESS**.
+- Integração PostgreSQL: 69/69 aprovados; domínio: 42/42 aprovados; HTTP API: 33/33 aprovados. Total: 144/144, zero falhas, zero ignorados.
+- Compilações da persistência, API e testes concluídas com 0 warnings e 0 errors.
+- Backup/restauração PostgreSQL 18: SUCCESS.
+- Artefato de testes `17379539148`, SHA-256 `42e98ae8713d5a768bec1126fa52bc55efa2465b2aa14d92471cf7156595ca25`.
+- Artefato backup/restauração `17379429354`, SHA-256 `abecee7ffdb72ca3dbd1b85fabed3f66651263bacf0d90cc2272a8724d812bf7`.
+- A migration 022 foi executada com sucesso no PostgreSQL descartável do CI após correção dos delimitadores PL/pgSQL.
+- Isso valida o código e migrations no ambiente descartável PostgreSQL 18; não representa homologação integrada, implantação no Neon ou autorização para Produção.
+
+Pendências funcionais e de homologação permanecem: E2E de navegador para agendamento, listagem paginada, validação de fuso/DST, transporte de saldo acumulado e rateio financeiro após definição das regras de valores/unidade/arredondamento, testes de recuperação/concorrência adicionais e homologação multiplataforma. Production HOLD; Neon persistente não alterado.
