@@ -127,3 +127,19 @@ Arquivos implementados:
 A tela `PainelOperador` recebeu os controles de agendamento no cartão de cada rodada. O campo `datetime-local` usa o fuso local do navegador e converte o instante para ISO 8601 UTC antes de chamar a API. Ao consultar um agendamento existente, o instante UTC é convertido novamente para o horário local para preencher o campo.
 
 A interface permite criar e reagendar enquanto o estado está `AGENDADO), cancelar com confirmação e visualizar horário/estado. O sorteio permanece uma ação explícita do operador. A validação automatizada web (run `50657035048`, commit `944fd0fe92eeb7e54bda80fb6b880ce568f229f8`) aprovou 8/8 testes existentes e o build de produção Vite. Ainda faltam testes E2E de navegador específicos para agendamento e homologação de fusos/horário de verão.
+
+
+## 11. Listagem geral de agendamentos — implementação inicial
+
+Foi adicionada à branch de implementação uma consulta geral para operadores:
+
+- `GET /api/v1/agendamentos`.
+- Filtros opcionais: `estado`, `de` e `ate`.
+- Os filtros temporais exigem ISO 8601 com fuso explícito e são normalizados para UTC.
+- Paginação: `pagina` (padrão 1) e `tamanho` (padrão 20, máximo 100).
+- Ordenação determinística por horário programado, criação e identificador.
+- A contagem total e a página de itens são lidas na mesma transação `REPEATABLE READ`.
+- A rota exige papel Operador (administrador ou operador).
+- Estados aceitos: AGENDADO, PROCESSANDO, EXECUTADO, CANCELADO, OBSOLETO e FALHA_REPROCESSAVEL.
+
+Teste de integração criado para filtro por estado/período, ordenação, paginação e total consistente. Commit de implementação/teste: `9c447c42f96a5f3f78a1f9210de6ac9156755759`. CI `50662022423` pendente de conclusão na última verificação. Não considerar homologado antes do resultado do CI e E2E de navegador.
