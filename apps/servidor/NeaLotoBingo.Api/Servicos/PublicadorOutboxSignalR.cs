@@ -73,10 +73,9 @@ public sealed class PublicadorOutboxSignalR(
                 mensagem.AgregadoId, cancellationToken);
             if (destinatarios.Count == 0)
             {
-                await _repositorio.RegistrarFalhaAsync(
+                await _repositorio.AdiarSemDestinatariosAsync(
                     mensagem.Id, _identificadorPublicador,
-                    "Aguardando participantes ativos na rodada.", cancellationToken);
-                await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
+                    DateTimeOffset.UtcNow, TimeSpan.FromSeconds(5), cancellationToken);
                 return;
             }
 
