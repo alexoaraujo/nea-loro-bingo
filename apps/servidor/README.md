@@ -64,8 +64,9 @@ A trilha `eventos_rodada` registra em sequência única transições e bolas sor
 - `015_integridade_bola_sequencia_resultado.sql`: número e sequência vinculados à bola persistida.
 - `016_imutabilidade_registros_auditaveis.sql`: trilhas append-only e proteção das etapas encerradas.
 - `017_indices_consultas_auditoria.sql`: remove índice redundante e otimiza listagens cronológicas de auditoria.
+- `018_politica_retentativa_outbox.sql`: adiciona backoff exponencial, disponibilidade futura e estado terminal de falha permanente.
 
-O script de papéis e privilégios está em `NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/01_papeis_e_grants_neon.sql`; foi testado no CI, mas ainda não aplicado ao Neon. As migrations 001–017 também não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
+O script de papéis e privilégios está em `NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/01_papeis_e_grants_neon.sql`; foi testado no CI, mas ainda não aplicado ao Neon. As migrations 001–018 também não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
 
 ## Testes
 
@@ -77,7 +78,7 @@ NEA_TEST_DATABASE_URL="Host=localhost;Database=nea_loto_bingo_teste;Username=pos
 dotnet test apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj
 ```
 
-O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: CI 50561814139 — 46 PostgreSQL + 36 domínio + 7 HTTP = 89/89, sem avisos ou erros de compilação. O teste de recuperação de reserva expirada da Outbox foi aprovado. O job independente de backup/restauração PostgreSQL 18 também passou.
+O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: CI 50562422268 — 47 PostgreSQL + 36 domínio + 7 HTTP = 90/90, sem avisos ou erros de compilação. Foram aprovados os testes de recuperação de reserva expirada e carga concorrente de 20 jogadores. O job independente de backup/restauração PostgreSQL 18 também passou.
 
 ## Backup e restauração
 
@@ -87,7 +88,7 @@ O workflow possui um job isolado de validação básica de pg_dump -Fc e pg_rest
 
 - OIDC/JWT e RBAC estão implementados e seis testes HTTP verificam 401/403 e acesso anônimo/autenticado. Ainda não há tenant OIDC real, login/callback/logout E2E ou validação com tokens reais.
 - O Hub SignalR está autenticado; a Outbox publica bolas e etapas aos participantes ativos. Testes reais de transporte, reconexão, perda de rede e deduplicação no navegador permanecem pendentes; ainda não há grupos por sala.
-- Outbox transacional, reserva, tentativas e backoff limitado estão implementados. Dead-letter, métricas, alertas e operação em falhas prolongadas ainda faltam.
+- Outbox transacional, reserva, backoff exponencial e limite de tentativas com estado de falha permanente estão implementados na branch de desenvolvimento. A migration 018 ainda não foi aplicada ao Neon. Painel de falhas permanentes, métricas, alertas e reprocessamento manual auditável ainda faltam.
 - As migrations 001–010 foram testadas no PostgreSQL descartável, mas ainda não foram aplicadas ao Neon novo. Os papéis mínimos do Neon ainda não foram criados.
 - A cartela 3x9 e sua projeção 3x5 estão implementadas; a equivalência visual com o legado não foi certificada e exige teste em dispositivos reais.
 - Distribuição, consulta e marcação automática estão implementadas. Solicitação manual é auditada e validada pelo servidor; reivindicação de prêmio só confirma ganhador já apurado automaticamente.
