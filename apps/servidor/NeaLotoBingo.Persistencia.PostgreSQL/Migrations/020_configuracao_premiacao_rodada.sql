@@ -56,7 +56,7 @@ ALTER TABLE etapas_premiacao_rodada
     CHECK (
         (etapa_codigo = 'UMA_LINHA' AND ordem = 1)
         OR (etapa_codigo = 'DUAS_LINHAS' AND ordem = 2)
-        OR (etapa_codigo = 'CARTELA_CHEIA' AND ordem = 3)
+        OR (etapa_codigo = 'CARTELA_CHEIA' AND ordem IN (2, 3))
         OR (etapa_codigo = 'QUADRA' AND ordem = 4)
         OR (etapa_codigo = 'BINGO_CONSOLACAO' AND ordem = 5)
     );
