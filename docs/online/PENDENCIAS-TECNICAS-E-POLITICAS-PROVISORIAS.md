@@ -1498,3 +1498,22 @@ Corrigida uma condição operacional: ausência temporária de jogadores conecta
 ### 30.1 Causa raiz da primeira execução AUD-21 e correção
 
 Run 50564095859 falhou em uma única asserção por diferença de 100 ns na comparação do timestamp. PostgreSQL TIMESTAMPTZ armazena microssegundos, não ticks de 100 ns. Corrigida a asserção para comparar em milissegundos. O restante da suíte de persistência passou (51/52). Run 50564224188 — SUCCESS após a correção; 101/101 testes aprovados.
+
+
+## 31. Continuação — indisponibilidade do PostgreSQL e resposta HTTP 503 (AUD-22)
+
+Na revisão das rotas, foi identificada uma lacuna de resiliência: exceções de conectividade PostgreSQL não tratadas por cada endpoint poderiam escapar como HTTP 500, embora a indisponibilidade do banco deva ser comunicada como serviço indisponível.
+
+Correção implementada em `apps/servidor/NeaLotoBingo.Api/Program.cs`:
+- middleware central converte exceções não tratadas `NpgsqlException` e `TimeoutException` em HTTP 503, sem expor detalhes internos;
+- rotas de negócio falham fechadas com 503 quando a configuração do banco está ausente;
+- saúde, prontidão e identidade permanecem acessíveis sem conexão de negócio;
+- erros específicos tratados pelas rotas continuam mantendo seus códigos próprios.
+
+Teste HTTP adicionado: `BancoIndisponivelRetorna503EmRotaDeNegocio`, usando somente configuração sintética de teste; nenhum Neon ou banco legado foi acessado.
+
+**Resultado real:** run **50571578373** (run 324), commit `1b1c06797d4aed8a6310b61ff9606d70fdad50e4` — **SUCCESS**. Persistência PostgreSQL 52/52, domínio 36/36 e API HTTP 14/14: **102/102 testes aprovados**. O job independente de backup/restauração PostgreSQL 18 descartável também passou. Compilações sem avisos ou erros.
+
+O teste comprova a tradução de falha de conexão para 503 no cenário automatizado. Ainda deve ser executado um ensaio de homologação com banco realmente indisponível no ambiente isolado autorizado, além de validar RPO/RTO e alertas operacionais.
+
+**Nenhum dado real foi alterado. PRODUCTION: HOLD.**
