@@ -24,8 +24,6 @@ jobs:
   validar-web:
     name: Testar e compilar painel web
     runs-on: ubuntu-latest
-    env:
-      NODE_OPTIONS: --trace-deprecation
     steps:
       - name: Baixar código
         uses: actions/checkout@v5
@@ -38,10 +36,6 @@ jobs:
       - name: Instalar dependências
         working-directory: apps/web
         run: npm install --no-audit --no-fund
-
-      - name: Identificar dependências relacionadas a punycode
-        working-directory: apps/web
-        run: npm ls punycode --all || true
 
       - name: Executar testes
         working-directory: apps/web
