@@ -132,3 +132,8 @@ CI `50673396095`, commit `46fa6de402c3e2cf939d6042c822d84577422984`: SUCCESS —
 ## 11. Complemento — execução do agendador com papel runtime
 
 No commit `7b662f039c71401f9a803cb2a9a610861debb09b`, o teste de privilégios conecta com `nea_loto_runtime` e executa o repositório real de agendamento: reagenda, reserva tarefa vencida com lease, marca como executada e consulta o estado final. CI `50673732807` SUCCESS: PostgreSQL 73/73, domínio 42/42, HTTP 40/40 — 155/155; builds sem warnings/errors; backup/restauração descartável aprovado. Isso comprova o fluxo do agendador no PostgreSQL descartável, não a configuração do Neon persistente. OIDC real e demais testes integrados continuam pendentes; Production HOLD.
+
+
+## 12. Complemento — configuração de premiação com papel runtime
+
+O teste de privilégios passou a executar o repositório real `RepositorioRodadaPostgreSQL` com `nea_loto_runtime`: cria rodada, chama `ConfigurarPremiacaoAsync` e relê a configuração para confirmar a alteração. CI `50674000181`, commit `3416929f7cfaad9cd36efd15b62b82cda83c414a`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40 (155/155), sem falhas/ignorados; builds sem warnings/errors; backup/restauração descartável aprovado. O banco utilizado é efêmero; nenhum grant foi aplicado ao Neon persistente. Production HOLD.
