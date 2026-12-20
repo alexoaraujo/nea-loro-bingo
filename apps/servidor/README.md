@@ -35,6 +35,7 @@ A API valida tokens JWT por OIDC com validação de emissor, audiência, assinat
 - `GET /api/v1/auditoria/rodadas/{rodadaId}/marcacoes-manuais`: consulta restrita a Auditor/Administrador, com até 500 solicitações e sem chaves de idempotência.
 - `GET /api/v1/auditoria/rodadas/{rodadaId}/reivindicacoes`: consulta restrita das reivindicações confirmadas/rejeitadas.
 - `GET /api/v1/operacao/outbox/resumo` e `/api/v1/operacao/outbox/falhas-permanentes`: consulta operacional somente leitura, restrita a Administrador.
+- `POST` e `GET /api/v1/operacao/outbox/{mensagemId}/reativacoes`: reativação com justificativa e consulta da trilha imutável, restritas a Administrador.
 - `POST /api/v1/rodadas/{rodadaId}/cartelas/{cartelaId}/marcacoes`: registra solicitação manual; o servidor valida propriedade, participação, número da cartela e bola já sorteada.
 - `POST /api/v1/rodadas/{rodadaId}/cartelas/{cartelaId}/reivindicacoes`: confirma somente ganhador já registrado pela apuração automática; reivindicações não criam ganhadores.
 - `POST /api/v1/salas`, `GET /api/v1/salas`, `GET /api/v1/salas/{salaId}/rodadas`: criação e listagem de salas/rodadas por visibilidade.
@@ -66,8 +67,9 @@ A trilha `eventos_rodada` registra em sequência única transições e bolas sor
 - `016_imutabilidade_registros_auditaveis.sql`: trilhas append-only e proteção das etapas encerradas.
 - `017_indices_consultas_auditoria.sql`: remove índice redundante e otimiza listagens cronológicas de auditoria.
 - `018_politica_retentativa_outbox.sql`: adiciona backoff exponencial, disponibilidade futura e estado terminal de falha permanente.
+- `019_reprocessamento_auditavel_outbox.sql`: adiciona reativação administrativa, contador de tentativas por ciclo e trilha imutável.
 
-O script de papéis e privilégios está em `NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/01_papeis_e_grants_neon.sql`; foi testado no CI, mas ainda não aplicado ao Neon. As migrations 001–018 também não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
+O script de papéis e privilégios está em `NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/01_papeis_e_grants_neon.sql`; foi testado no CI, mas ainda não aplicado ao Neon. As migrations 001–019 também não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
 
 ## Testes
 
@@ -89,7 +91,7 @@ O workflow possui um job isolado de validação básica de pg_dump -Fc e pg_rest
 
 - OIDC/JWT e RBAC estão implementados e seis testes HTTP verificam 401/403 e acesso anônimo/autenticado. Ainda não há tenant OIDC real, login/callback/logout E2E ou validação com tokens reais.
 - O Hub SignalR está autenticado; a Outbox publica bolas e etapas aos participantes ativos. Testes reais de transporte, reconexão, perda de rede e deduplicação no navegador permanecem pendentes; ainda não há grupos por sala.
-- Outbox transacional, reserva, backoff exponencial e limite de tentativas com estado de falha permanente estão implementados na branch de desenvolvimento. A migration 018 ainda não foi aplicada ao Neon. A consulta administrativa de falhas permanentes e do resumo já está implementada; painel visual, métricas exportadas, alertas e reprocessamento manual auditável ainda faltam.
+- Outbox transacional, reserva, backoff exponencial e limite de tentativas com estado de falha permanente estão implementados na branch de desenvolvimento. A migration 018 ainda não foi aplicada ao Neon. A consulta administrativa de falhas permanentes, resumo e reativação com justificativa/trilha imutável estão implementados na branch; painel visual, métricas exportadas, alertas e aprovação em dupla ainda faltam.
 - As migrations 001–010 foram testadas no PostgreSQL descartável, mas ainda não foram aplicadas ao Neon novo. Os papéis mínimos do Neon ainda não foram criados.
 - A cartela 3x9 e sua projeção 3x5 estão implementadas; a equivalência visual com o legado não foi certificada e exige teste em dispositivos reais.
 - Distribuição, consulta e marcação automática estão implementadas. Solicitação manual é auditada e validada pelo servidor; reivindicação de prêmio só confirma ganhador já apurado automaticamente.
