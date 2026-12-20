@@ -32,6 +32,10 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | PEND-010 | Hospedagem | API e SignalR implementados | Hospedagem persistente, domínio, TLS, CORS e operação |
 | PEND-011 | Compra, venda, créditos e dinheiro | Fora do MVP de entretenimento | Não implementar sem nova decisão explícita |
 | PEND-012 | E-mail e notificações externas | Outbox disponível; integrações externas fora do caminho crítico | Adaptadores permanecem desativados |
+| PEND-013 | Mínimo de participantes | Não aplicado como regra global | A referência histórica informa mínimo de dois jogadores; confirmar se é regra global, configurável por modalidade ou específica da versão antes de bloquear a abertura |
+| PEND-014 | Modalidades especiais | MVP limitado à premiação tradicional de uma linha, duas linhas e cartela cheia | A referência histórica descreve Duplo-Loto, TOP BOLA e acumulado com limite de 40 bolas; regras, elegibilidade, período, desempate e rateio exigem evidência e decisão separada |
+| PEND-015 | Reservas e prazos | Compra, venda e reservas fora do MVP de entretenimento | A referência histórica descreve direcionamento de reservas após prazo para rodada seguinte e tratamento de rodadas especiais em falhas técnicas/comunicação; não implementar sem decisão explícita |
+| PEND-016 | Catálogo histórico de cartelas | Gerador atual cria cartelas sob demanda; não reproduz catálogo legado fixo | A referência cita uma série de 24.000 cartelas distintas; confirmar se era catálogo fechado, conjunto de combinações ou limite de distribuição, sem inferir algoritmo |
 
 ## 3. Pendências técnicas de implementação
 
@@ -42,12 +46,12 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | TEC-003 | Máquina de estados | Transições transacionais e eventos imutáveis implementados; encerramento automático por cartela cheia | Privilégios append-only, proteção contra alteração direta e trilha administrativa |
 | TEC-004 | Outbox transacional | Persistência, reserva, tentativas e publicação SignalR implementadas | Dead-letter, métricas, alertas e teste de falha prolongada |
 | TEC-005 | SignalR e recuperação | Hub autenticado, publicação privada por usuário e replay REST por cursor implementados | Testes reais de transporte, reconexão, perda de rede e deduplicação no navegador |
-| TEC-006 | API REST | Rotas de identidade, salas, rodadas, participantes, cartelas, sorteio, apuração, painel público e auditoria implementadas | Testes HTTP abrangentes, limites, rate limiting e contratos versionados |
+| TEC-006 | API REST | Rotas de identidade, salas, rodadas, participantes, cartelas, sorteio, apuração, painel público e auditoria implementadas; falha de banco/configuração retorna 503 | Testes HTTP adicionais de fluxos de negócio, limites, rate limiting e contratos versionados |
 | TEC-007 | Interface React/PWA | Painéis de jogador, operador, auditor e público implementados | E2E navegador, acessibilidade, instalação PWA e dispositivos reais |
 | TEC-008 | OIDC e RBAC | Validação JWT/OIDC e papéis Administrador, Operador, Jogador e Auditor implementados | Login real do provedor, sessão, revogação e E2E |
 | TEC-009 | Auditoria e integridade | Eventos de rodada, alterações de estado de salas, marcações manuais e reivindicações persistidos; consulta de auditoria de sala restrita a Auditor/Administrador | Exportação, cadeia de hashes, trilha completa de ações administrativas e verificação independente |
-| TEC-010 | Testes integrados | CI PostgreSQL, domínio, frontend e 7 testes HTTP de autenticação/autorização aprovados; concorrência de capacidade e apuração cobertas | Ampliar testes HTTP dos fluxos de negócio, WebSocket, recuperação e segurança |
-| TEC-011 | Observabilidade e operação | Health/readiness e logs básicos implementados | Métricas, tracing, alertas, backup/restore e runbooks |
+| TEC-010 | Testes integrados | CI PostgreSQL 52/52, domínio 36/36 e HTTP 18/18: 106/106 aprovados; backup/restauração em PostgreSQL 18 descartável passou | E2E de navegador, transporte WebSocket, recuperação de rede, segurança OIDC real e homologação integrada |
+| TEC-011 | Observabilidade e operação | Health/readiness, logs básicos e ensaio de backup/restauração PostgreSQL descartável implementados | Métricas, tracing, alertas, backup operacional Neon, retenção, RPO/RTO e runbooks |
 | TEC-012 | Homologação multiplataforma | Layouts responsivos e PWA implementados | Testes em Windows, Linux, macOS, Android, iOS, tablets e TVs |
 
 ## 4. Restrições de dados e segurança
