@@ -170,12 +170,12 @@ A cartela implementada possui 15 números em matriz 3x9, cinco por linha, com um
 
 ### CI mais recente consultado
 
-- Run **50564224188** (run number 321): SUCCESS.
-- PostgreSQL: 52/52; domínio: 36/36; API HTTP: 13/13.
-- Total: **101/101 testes aprovados**.
+- Run **50571578373** (run number 324): SUCCESS.
+- PostgreSQL: 52/52; domínio: 36/36; API HTTP: 14/14.
+- Total: **102/102 testes aprovados**.
 - Compilações sem avisos ou erros.
 - Job de backup/restauração PostgreSQL 18 descartável: SUCCESS.
-- Run **50564393967** (run number 322), no commit documental `226404d`: SUCCESS nos dois jobs, inclusive backup/restauração descartável.
+- A execução incluiu o teste `BancoIndisponivelRetorna503EmRotaDeNegocio`, que comprovou HTTP 503 em falha de conexão PostgreSQL.
 
 ### Neon exclusivo
 
