@@ -106,6 +106,20 @@ public sealed class RegrasBasicasTests
         Assert.False(configuracao.BingoConsolacaoHabilitado);
     }
 
+
+    [Fact]
+    public void LimiteDoAcumuladoEhConfiguravelEValidadoPorRodada()
+    {
+        var configuracao = new ConfiguracaoPremiacaoRodada(limiteAcumuladoEmBolas: 45);
+
+        Assert.True(configuracao.AcumuladoHabilitado);
+        Assert.Equal(45, configuracao.LimiteAcumuladoEmBolas);
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new ConfiguracaoPremiacaoRodada(limiteAcumuladoEmBolas: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new ConfiguracaoPremiacaoRodada(limiteAcumuladoEmBolas: 91));
+    }
+
     [Fact]
     public void ConfiguracaoEspecialHabilitaSomenteModalidadesSelecionadas()
     {
