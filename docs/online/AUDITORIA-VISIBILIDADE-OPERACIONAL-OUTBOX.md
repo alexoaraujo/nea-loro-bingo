@@ -1,6 +1,6 @@
 # AUD-18 — Visibilidade operacional e consulta de falhas permanentes da Outbox
 
-**Estado inicial:** implementação e testes adicionados; aguardando execução do CI.  
+**Estado:** aprovado no CI. Run 50563198884 — SUCCESS; persistência 49/49, domínio 36/36 e API HTTP 9/9, total 94/94.  
 **Escopo:** consultas administrativas de leitura; PostgreSQL 18 efêmero.
 
 ## Implementação
@@ -22,12 +22,12 @@ Ambas exigem papel **administrador**. O papel auditor não recebe o conteúdo do
 
 ## Critérios de aceite
 
-- [ ] Resumo operacional consulta PostgreSQL.
-- [ ] Listagem de falhas permanentes respeita limite e ordenação.
-- [ ] Jogador recebe 403.
-- [ ] Auditor recebe 403.
-- [ ] Administrador autorizado é aceito pelo mecanismo de política; integração com banco real será coberta em homologação.
-- [ ] Suíte integral de CI aprovada.
+- [x] Resumo operacional consulta PostgreSQL.
+- [x] Listagem de falhas permanentes respeita limite e ordenação.
+- [x] Jogador recebe 403.
+- [x] Auditor recebe 403.
+- [x] Política Administrador registrada; consulta ao banco depende de integração autorizada na homologação.
+- [x] Suíte integral aprovada: 49 persistência + 36 domínio + 9 HTTP = 94/94.
 
 ## Limites
 
