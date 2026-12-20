@@ -25,6 +25,8 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
     public const string KidRotacao = "nea-oidc-rsa-next-2026";
     public static readonly RSA ChavePrivada = RSA.Create(2048);
     public static readonly RSA ChavePrivadaRotacao = RSA.Create(2048);
+    public static bool PublicarSomenteChaveAtual { get; set; }
+    public static bool PublicarSomenteChaveRotacao { get; set; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -126,14 +128,14 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
             }
             else if (caminho == "/jwks.json")
             {
-                var chaveAtual = CriarJwk(ChavePrivada, Kid);
-                var chaveSeguinte = CriarJwk(ChavePrivadaRotacao, KidRotacao);
-                json = $$"""
+                var chaves = PublicarSomenteChaveAtual
+                    ? CriarJwk(ChavePrivada, Kid)
+                    : PublicarSomenteChaveRotacao
+                        ? CriarJwk(ChavePrivadaRotacao, KidRotacao)
+                        : $"{CriarJwk(ChavePrivada, Kid)},{CriarJwk(ChavePrivadaRotacao, KidRotacao)}";
+                json = $"""
                 {
-                  "keys": [
-                    {{chaveAtual}},
-                    {{chaveSeguinte}}
-                  ]
+                  "keys": [{{chaves}}]
                 }
                 """;
             }
@@ -185,6 +187,42 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
         var corpo = await resposta.Content.ReadAsStringAsync();
         Assert.Contains("oidc|rsa-chave-seguinte", corpo);
+    }
+
+    [Fact]
+    public async Task ChaveNovaForcaAtualizacaoDoJwksEValidaToken()
+    {
+        FabricaApiOidcRsaTeste.PublicarSomenteChaveAtual = true;
+        FabricaApiOidcRsaTeste.PublicarSomenteChaveRotacao = false;
+        try
+        {
+            using (var tokenInicial = CriarRequisicao(
+                FabricaApiOidcRsaTeste.CriarToken("oidc|rsa-chave-atual")))
+            using (var respostaInicial = await _cliente.SendAsync(tokenInicial))
+            {
+                Assert.Equal(HttpStatusCode.OK, respostaInicial.StatusCode);
+            }
+
+            // Simula a publicação da chave seguinte e a retirada da chave anterior.
+            FabricaApiOidcRsaTeste.PublicarSomenteChaveAtual = false;
+            FabricaApiOidcRsaTeste.PublicarSomenteChaveRotacao = true;
+
+            using var tokenRotacionado = CriarRequisicao(
+                FabricaApiOidcRsaTeste.CriarToken(
+                    "oidc|rsa-token-apos-rotacao",
+                    chaveAssinatura: FabricaApiOidcRsaTeste.ChavePrivadaRotacao,
+                    kid: FabricaApiOidcRsaTeste.KidRotacao));
+            using var respostaRotacionada = await _cliente.SendAsync(tokenRotacionado);
+
+            Assert.Equal(HttpStatusCode.OK, respostaRotacionada.StatusCode);
+            var corpo = await respostaRotacionada.Content.ReadAsStringAsync();
+            Assert.Contains("oidc|rsa-token-apos-rotacao", corpo);
+        }
+        finally
+        {
+            FabricaApiOidcRsaTeste.PublicarSomenteChaveAtual = false;
+            FabricaApiOidcRsaTeste.PublicarSomenteChaveRotacao = false;
+        }
     }
 
     [Fact]
