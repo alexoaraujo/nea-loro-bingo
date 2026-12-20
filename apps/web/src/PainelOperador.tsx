@@ -98,6 +98,7 @@ export function PainelOperador({ token, aoAbrirRodada }: PropriedadesPainelOpera
 
   useEffect(() => {
     void carregarSalas();
+    void carregarAgendamentos(1);
   }, [token]);
 
   async function criar(evento: FormEvent<HTMLFormElement>) {
@@ -288,6 +289,7 @@ export function PainelOperador({ token, aoAbrirRodada }: PropriedadesPainelOpera
                 rodada={rodada}
                 aoAbrir={() => aoAbrirRodada(rodada.id)}
                 aoAtualizar={() => void carregarRodadas(sala.id)}
+                aoAtualizarAgendamentos={() => void carregarAgendamentos(paginaAgendamentos?.pagina ?? 1)}
                 aoInformar={setMensagem}
                 aoErro={setErro}
               />
@@ -301,12 +303,13 @@ export function PainelOperador({ token, aoAbrirRodada }: PropriedadesPainelOpera
 }
 
 function CartaoRodadaOperador({
-  token, rodada, aoAbrir, aoAtualizar, aoInformar, aoErro
+  token, rodada, aoAbrir, aoAtualizar, aoAtualizarAgendamentos, aoInformar, aoErro
 }: {
   token: string;
   rodada: RodadaSalaApi;
   aoAbrir: () => void;
   aoAtualizar: () => void;
+  aoAtualizarAgendamentos: () => void;
   aoInformar: (mensagem: string) => void;
   aoErro: (mensagem: string | null) => void;
 }) {
@@ -421,6 +424,7 @@ function CartaoRodadaOperador({
       setAgendamento(salvo);
       aoInformar(agendamento ? "Agendamento atualizado." : "Rodada agendada para abertura.");
       aoErro(null);
+      aoAtualizarAgendamentos();
     } catch (falha) {
       aoErro(falha instanceof Error ? falha.message : "Não foi possível salvar o agendamento.");
     } finally {
@@ -437,6 +441,7 @@ function CartaoRodadaOperador({
       setAgendamento({ ...agendamento, estado: "CANCELADO", atualizadoEmUtc: new Date().toISOString() });
       aoInformar("Agendamento cancelado.");
       aoErro(null);
+      aoAtualizarAgendamentos();
     } catch (falha) {
       aoErro(falha instanceof Error ? falha.message : "Não foi possível cancelar o agendamento.");
     } finally {
