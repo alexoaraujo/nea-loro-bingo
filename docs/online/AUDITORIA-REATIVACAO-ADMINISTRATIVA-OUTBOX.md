@@ -1,6 +1,6 @@
 # AUD-19 — Reativação administrativa auditável da Outbox
 
-**Estado inicial:** implementação e testes adicionados; aguardando CI.  
+**Estado:** aprovado no CI. Run 50563456608 — SUCCESS; persistência 50/50, domínio 36/36 e API HTTP 11/11, total 97/97.  
 **Escopo:** reativação explícita de mensagens em falha permanente, com trilha imutável.
 
 ## Política
@@ -36,14 +36,14 @@ Ambos exigem papel Administrador. Jogador e Auditor recebem 403 no endpoint de r
 
 ## Critérios de aceite
 
-- [ ] Migration 019 aprovada no PostgreSQL 18 efêmero.
-- [ ] Reativação transacional aprovada.
-- [ ] Auditoria imutável aprovada.
-- [ ] Controle de autorização HTTP aprovado.
-- [ ] Suíte integral do CI aprovada.
+- [x] Migration 019 aprovada no PostgreSQL 18 efêmero.
+- [x] Reativação transacional aprovada.
+- [x] Auditoria imutável aprovada.
+- [x] Controle de autorização HTTP aprovado.
+- [x] Suíte integral do CI aprovada: 50 persistência + 36 domínio + 11 HTTP = 97/97.
 
 ## Limites
 
 O limite de três reativações é provisório e deverá ser homologado. Ainda faltam procedimento operacional, aprovação em dupla para reativação em produção, alertas e integração com monitoramento externo. Não executar reativação manual em Neon antes da homologação e autorização.
 
-**Migration 019 não aplicada ao Neon. Production: HOLD.**
+**Migration 019 aprovada apenas no PostgreSQL 18 efêmero; não aplicada ao Neon. Production: HOLD.**
