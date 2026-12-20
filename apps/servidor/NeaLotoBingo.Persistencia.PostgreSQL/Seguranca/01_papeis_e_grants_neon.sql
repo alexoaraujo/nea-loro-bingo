@@ -1,0 +1,67 @@
+-- NEA Loto Bingo Online — modelo de papéis e privilégios mínimos.
+-- EXECUTAR SOMENTE após aprovação, no banco nea_loto_bingo, com papel administrativo.
+-- Não define senhas. Criar/rotacionar credenciais pelo cofre/console do provedor.
+-- O papel nea_loto_migrator deve executar SET ROLE nea_loto_owner antes das migrations.
+
+BEGIN;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nea_loto_owner') THEN
+        CREATE ROLE nea_loto_owner NOLOGIN;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nea_loto_migrator') THEN
+        CREATE ROLE nea_loto_migrator LOGIN NOINHERIT;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nea_loto_runtime') THEN
+        CREATE ROLE nea_loto_runtime LOGIN NOINHERIT;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nea_loto_audit_reader') THEN
+        CREATE ROLE nea_loto_audit_reader LOGIN NOINHERIT;
+    END IF;
+END;
+$$;
+
+-- O migrador só assume propriedade durante a janela controlada de migrations.
+GRANT nea_loto_owner TO nea_loto_migrator WITH INHERIT FALSE, SET TRUE;
+
+-- A propriedade do schema deve permanecer com o papel administrativo, nunca com runtime.
+ALTER SCHEMA public OWNER TO nea_loto_owner;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+REVOKE ALL ON SCHEMA public FROM nea_loto_runtime, nea_loto_audit_reader, nea_loto_migrator;
+GRANT USAGE ON SCHEMA public TO nea_loto_migrator, nea_loto_runtime, nea_loto_audit_reader;
+
+-- Remove privilégios implícitos de PUBLIC e aplica somente os direitos explicitados.
+REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM PUBLIC;
+REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC;
+GRANT CONNECT ON DATABASE current_database() TO nea_loto_migrator, nea_loto_runtime, nea_loto_audit_reader;
+
+-- Runtime: leitura e inclusão como padrão; nunca DELETE ou TRUNCATE.
+GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA public TO nea_loto_runtime;
+
+-- Atualizações somente nas tabelas operacionais que exigem transição controlada.
+GRANT UPDATE ON
+    rodadas,
+    outbox_mensagens,
+    participantes_rodada,
+    jogadores,
+    etapas_premiacao_rodada,
+    salas
+TO nea_loto_runtime;
+
+-- Leitor de auditoria: somente SELECT.
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO nea_loto_audit_reader;
+
+-- Nenhum papel de aplicação recebe privilégios de criação de objetos.
+REVOKE CREATE ON SCHEMA public FROM nea_loto_runtime, nea_loto_audit_reader, nea_loto_migrator;
+
+-- Novas tabelas criadas pelo proprietário recebem apenas direitos mínimos.
+ALTER DEFAULT PRIVILEGES FOR ROLE nea_loto_owner IN SCHEMA public
+    GRANT SELECT, INSERT ON TABLES TO nea_loto_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE nea_loto_owner IN SCHEMA public
+    GRANT SELECT ON TABLES TO nea_loto_audit_reader;
+
+-- A função de validação é chamada pelo domínio e pode ser consultada pelo runtime.
+GRANT EXECUTE ON FUNCTION validar_matriz_cartela_90(UUID) TO nea_loto_runtime;
+
+COMMIT;
