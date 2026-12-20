@@ -2499,3 +2499,23 @@ Até decisão específica, implementar contratos e apuração de elegibilidade d
 Na revisão do código da branch `platform/online-foundation` no commit `c138e88864355b5e54309fc4b1eb0cf7018be11a`, foram identificados estágios `UMA_LINHA`, `DUAS_LINHAS` e `CARTELA_CHEIA`; não foi identificada a aplicação das regras confirmadas de mínimo de dois participantes, agendamento completo ou acumulado até a 40ª bola com rateio. Portanto, estes itens permanecem **aprovados como requisito e pendentes de implementação/teste**.
 
 **Próxima execução:** implementar primeiro a regra de mínimo de participantes com teste concorrente; em seguida, persistência/agendador idempotente; depois, revisão do modelo de premiações para Linha, Bingo e Acumulado. Executar CI após cada conjunto e registrar resultados reais. Não aplicar migrations no Neon persistente sem autorização específica. **PRODUCTION: HOLD.**
+
+
+## 58. Implementação inicial do mínimo de jogadores — 2026-12-20
+
+Foi implementada na branch `platform/online-foundation` a primeira proteção executável da regra aprovada de dois jogadores:
+
+- commit `8853a72928f417137249931bfda303a08e8fe7b4`: antes de transicionar para `SORTEANDO`, o repositório conta `COUNT(DISTINCT usuario_sub)` com participação não revogada; menos de dois bloqueia a operação;
+- commit `d8b4c10190e38c11f4d6528689ae86d81f360447`: `RevogarAsync` passou a bloquear a linha da rodada e executar a revogação em transação, serializando-a com a transição de início;
+- commit `0c206e54703f30cc99e1ee2964cd71b4c14c8700`: adicionados testes PostgreSQL para zero, um e dois jogadores e para exclusão de participante revogado da contagem.
+
+A associação de participante já bloqueava a linha da rodada; com a alteração de revogação, as três operações relevantes (associar, revogar e iniciar sorteio) usam o mesmo bloqueio de rodada.
+
+### Validação CI
+
+- Run 375, ID `50631331708`, commit `0c206e54703f30cc99e1ee2964cd71b4c14c8700`.
+- Job de backup/restauração PostgreSQL 18: **SUCCESS**.
+- Job de compilação/testes: ainda em execução na última consulta, durante a restauração de dependências.
+- Portanto, os testes novos ainda não estão confirmados; não marcar o requisito como homologado.
+
+**Próximo passo obrigatório:** aguardar o run 375, corrigir qualquer falha e repetir CI até obter resultado conclusivo. Em seguida, ampliar o teste de concorrência entre associação/revogação e transição para sorteio. Não aplicar migrations nem executar DDL/DML no Neon persistente. **PRODUCTION: HOLD.**
