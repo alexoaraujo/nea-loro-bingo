@@ -13,6 +13,7 @@ using NeaLotoBingo.Api.Auditoria;
 using NeaLotoBingo.Api.Salas;
 using NeaLotoBingo.Api.PainelPublico;
 using NeaLotoBingo.Api.Sorteio;
+using NeaLotoBingo.Api.Operacao;
 using NeaLotoBingo.Dominio.Sorteio;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
