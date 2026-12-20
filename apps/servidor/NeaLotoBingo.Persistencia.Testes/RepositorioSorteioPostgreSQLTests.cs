@@ -1845,6 +1845,10 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             "DELETE FROM rodadas WHERE estado = 'RASCUNHO'",
             "42501");
         await AssertarNegadoPorPapelAsync(
+            "nea_loto_runtime",
+            "UPDATE bolas_sorteadas SET numero = numero",
+            "42501");
+        await AssertarNegadoPorPapelAsync(
             "nea_loto_audit_reader",
             "INSERT INTO rodadas (id, estado) VALUES (gen_random_uuid(), 'RASCUNHO')",
             "42501");
