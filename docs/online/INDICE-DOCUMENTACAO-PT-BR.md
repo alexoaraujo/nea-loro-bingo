@@ -133,3 +133,13 @@ CI servidor `50673732807`, commit `7b662f039c71401f9a803cb2a9a610861debb09b`: SU
 Além do ciclo real do agendador, o teste de privilégios agora cria uma rodada e executa `ConfigurarPremiacaoAsync` por `RepositorioRodadaPostgreSQL` conectado exclusivamente como `nea_loto_runtime`. A configuração é relida e conferida. Isso comprova a permissão UPDATE necessária para congelamento/alteração da configuração no fluxo real, sem ampliar privilégios de exclusão.
 
 CI servidor `50674000181`, commit `3416929f7cfaad9cd36efd15b62b82cda83c414a`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40 (**155/155**), zero falhas/ignorados; builds sem warnings/errors e backup/restauração PostgreSQL 18 descartável aprovado. Neon persistente sem alterações; Production HOLD.
+
+
+
+## Atualização de continuidade — 20/12/2026 (discovery OIDC/JWKS e RS256)
+
+Na branch `platform/online-foundation`, o CI servidor **50675838762** (run 471), commit `9cbc328ec8b240a99fb9be7510388d06cb233783`, concluiu com **SUCCESS**: PostgreSQL 73/73, domínio 42/42 e API HTTP 46/46 (**161/161**), sem falhas/ignorados. Build concluído e backup/restauração PostgreSQL 18 descartável aprovado. A API HTTP passou a exercitar discovery OIDC local, JWKS RSA/RS256, emissor, audiência, expiração, assinatura e `kid` não publicado. Isso não equivale a tenant Auth0/IdP real.
+
+Em seguida, foi adicionado teste de sobreposição JWKS com duas chaves RSA (atual e seguinte) no commit `3367d3b72540e91ea9b1b6418e057c0eb61a3ed3`; CI **50676078336** (run 472) estava aguardando execução no momento desta atualização. A homologação de tenant externo, rotação/refresh real, MFA e login/callback/logout continuam pendentes.
+
+A documentação de auditoria OIDC e a matriz de pendências foram atualizadas nesta branch `development`. As branches permanecem separadas, sem merge automático; Neon persistente sem alterações. **PRODUCTION: HOLD.**
