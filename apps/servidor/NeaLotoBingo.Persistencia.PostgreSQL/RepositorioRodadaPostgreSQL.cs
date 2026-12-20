@@ -144,6 +144,7 @@ public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
                    quadra_habilitada = EXCLUDED.quadra_habilitada,
                    dupla_linha_habilitada = EXCLUDED.dupla_linha_habilitada,
                    bingo_consolacao_habilitado = EXCLUDED.bingo_consolacao_habilitado,
+                   limite_acumulado_bolas = EXCLUDED.limite_acumulado_bolas,
                    configurada_por = EXCLUDED.configurada_por,
                    configurada_em_utc = EXCLUDED.configurada_em_utc
              WHERE configuracoes_premiacao_rodada.congelada_em_utc IS NULL
