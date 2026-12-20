@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 
 namespace NeaLotoBingo.Api.Salas;
@@ -143,7 +144,7 @@ public static class RotasSalas
         rotas.MapPost("/api/v1/rodadas/{rodadaId:guid}/participantes/entrada", async (
             Guid rodadaId,
             ClaimsPrincipal usuario,
-            RepositorioParticipacaoRodadaPostgreSQL participacoes,
+            [FromServices] RepositorioParticipacaoRodadaPostgreSQL participacoes,
             CancellationToken cancelamento) =>
         {
             var sub = usuario.FindFirst("sub")?.Value;
