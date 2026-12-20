@@ -1,6 +1,6 @@
 # AUD-14 — Backup e restauração PostgreSQL
 
-**Estado inicial:** implementação adicionada ao pipeline; aguardando execução real do CI.  
+**Estado:** aprovado no ensaio automatizado descartável. Runs 50561723158 e 50561814139 — job de backup/restauração SUCCESS.  
 **Escopo:** validação técnica isolada, sem acesso ao Neon nem a bancos legados.
 
 ## Objetivo
@@ -22,13 +22,13 @@ O job backup-restauracao-postgresql do workflow Testes do servidor .NET:
 
 ## Critérios objetivos de aceite
 
-- [ ] Serviço PostgreSQL 18 saudável.
-- [ ] Backup customizado gerado e não vazio.
-- [ ] SHA-256 calculado e publicado.
-- [ ] Restauração concluída sem erro.
-- [ ] Contagem e conteúdo dos dois registros conferidos.
-- [ ] Artefatos publicados no workflow.
-- [ ] Execução integral do workflow concluída com sucesso.
+- [x] Serviço PostgreSQL 18 saudável.
+- [x] Backup customizado gerado e não vazio.
+- [x] SHA-256 calculado e publicado.
+- [x] Restauração concluída sem erro.
+- [x] Contagem e conteúdo dos dois registros conferidos.
+- [x] Artefatos publicados no workflow.
+- [x] Execução integral do workflow concluída com sucesso no run 50561723158; repetição no run 50561814139 também aprovada.
 
 ## Limites e segurança
 
