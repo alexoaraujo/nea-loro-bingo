@@ -40,7 +40,7 @@ public sealed class ConfiguracaoPremiacaoRodada
     /// <summary>O acumulado integra toda rodada; a elegibilidade depende do Bingo principal.</summary>
     public bool AcumuladoHabilitado => true;
 
-    /// <summary>Limite configurado por rodada, com referência padrão de 40 bolas.</summary>
+    /// <summary>Limite fixo do Acumulado: 40 bolas, inclusive.</summary>
     public int LimiteAcumuladoEmBolas => 40;
 
     /// <summary>
