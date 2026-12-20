@@ -1,7 +1,7 @@
 # Matriz de rastreabilidade — referência funcional do Sorteio.exe
 
 **Referência de origem:** `Referencia_Tecnica_Completa_Sorteio_Bingo.docx`, versão 1.0, 19/12/2026.  
-**Código avaliado:** branch `platform/online-foundation`, commit `c5889169a66add0fffb36bbb037c51f39ca2fc31`.  
+**Código avaliado:** branch `platform/online-foundation`, commit `8fbc514e9288b393715b3f8e90e81eebb9e6adbb`.  
 **Última validação geral anterior:** CI 426 — 140/140 testes. **Agendamento:** CI de correção em execução; ver seção 9.  
 **Idioma:** português do Brasil.  
 **Estado do produto:** desenvolvimento; Production HOLD.
@@ -128,13 +128,13 @@ A aprovação cobre a implementação do mínimo de dois participantes ativos e 
 
 ## 9. Implementação inicial do agendamento — evidências
 
-- Commit da implementação em avaliação: `c5889169a66add0fffb36bbb037c51f39ca2fc31`.
+- Commit da implementação em avaliação: `8fbc514e9288b393715b3f8e90e81eebb9e6adbb`.
 - Migration 022 cria agendamentos e eventos; histórico bloqueia UPDATE/DELETE.
 - O repositório reserva agendamentos vencidos com `FOR UPDATE SKIP LOCKED` e lease; o trabalhador recupera lease expirado.
 - API autenticada permite criar, consultar, reagendar e cancelar; data/hora exige fuso explícito.
 - Testes adicionados: ciclo criar/reagendar/cancelar e histórico; reserva por duas instâncias; abertura da rodada sem iniciar sorteio.
 - Runs intermediários de compilação e testes existentes passaram: `50656231185`, `50656272712`, `50656287325`, `50656308083`, `50656318191`.
-- Run `50656362595`: 67/68 testes PostgreSQL; falha por asserção observando a transição intermediária ABERTA/PROCESSANDO. Teste ajustado.
-- Run `50656525919`: aguardando conclusão no momento do registro.
+- Run `50656362595`: 67/68 testes PostgreSQL. A falha expôs cast inválido de `DateTime` para `DateTimeOffset` na finalização do agendamento; corrigido com conversão explícita e ciclo finito de processamento para testes.
+- Run `50657153803`: correção do cast em execução/aguardando conclusão no momento do registro.
 
 **Não considerar RF-01 homologado até CI final e testes adicionais. Production HOLD.**
