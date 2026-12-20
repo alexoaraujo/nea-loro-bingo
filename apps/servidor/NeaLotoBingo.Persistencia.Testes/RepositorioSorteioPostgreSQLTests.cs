@@ -5,6 +5,8 @@ using NeaLotoBingo.Persistencia.PostgreSQL;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 using Npgsql;
 using System.Text.Json;
+using System.Collections.Concurrent;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -3048,15 +3050,20 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             await using var conexaoSignalR = new HubConnectionBuilder()
                 .WithUrl($"{endereco}/hubs/painel-publico", opcoes =>
                 {
-                    opcoes.Transports = HttpTransportType.WebSockets;
+                    // Long Polling mantém ConnectionId negociado para que o teste
+                    // possa simular uma associação indevida ao grupo privado.
+                    opcoes.Transports = HttpTransportType.LongPolling;
                 })
                 .Build();
 
             var recebido = new TaskCompletionSource<JsonElement>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
+            var notificacoes = new ConcurrentQueue<JsonElement>();
             conexaoSignalR.On<JsonElement>("PainelAtualizado", payload =>
             {
-                recebido.TrySetResult(payload);
+                var copia = payload.Clone();
+                notificacoes.Enqueue(copia);
+                recebido.TrySetResult(copia);
             });
 
             await conexaoSignalR.StartAsync();
@@ -3082,6 +3089,63 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 """, conexaoVerificacao);
             publicada.Parameters.AddWithValue("rodada", rodadaId);
             Assert.True((bool)(await publicada.ExecuteScalarAsync() ?? false));
+
+            // Simula o pior caso de isolamento: o cliente público é inserido
+            // diretamente no grupo com nome da rodada privada. O publicador
+            // ainda deve impedir o envio porque a sala não é PUBLICA.
+            var salaPrivada = await _salas.CriarAsync(
+                "Sala privada Outbox E2E", null, "PRIVADA", 10,
+                operador, agora.AddSeconds(4), CancellationToken.None);
+            var rodadaPrivadaId = await _rodadas.CriarNaSalaAsync(
+                salaPrivada.Id, operador, agora.AddSeconds(4), CancellationToken.None);
+            await _participacoes.AssociarAsync(
+                rodadaPrivadaId, jogadorUm, operador, agora.AddSeconds(4), CancellationToken.None);
+            await _participacoes.AssociarAsync(
+                rodadaPrivadaId, jogadorDois, operador, agora.AddSeconds(4), CancellationToken.None);
+            await _rodadas.TransicionarAsync(
+                rodadaPrivadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+                "Preparada.", operador, false, agora.AddSeconds(5), CancellationToken.None);
+            await _rodadas.TransicionarAsync(
+                rodadaPrivadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+                "Aberta.", operador, false, agora.AddSeconds(6), CancellationToken.None);
+
+            Assert.False(await new RepositorioPainelPublicoPostgreSQL(
+                _fonteDados, new RepositorioApuracaoPostgreSQL(_fonteDados))
+                .EhRodadaPublicaAsync(rodadaPrivadaId, CancellationToken.None));
+
+            Assert.False(string.IsNullOrWhiteSpace(conexaoSignalR.ConnectionId));
+            var hubPublico = aplicacao.Services.GetRequiredService<IHubContext<HubPainelPublico>>();
+            await hubPublico.Groups.AddToGroupAsync(
+                conexaoSignalR.ConnectionId!,
+                HubPainelPublico.Grupo(rodadaPrivadaId));
+
+            await _repositorio.PersistirProximaBolaAsync(
+                rodadaPrivadaId, 48, "outbox-sala-privada-bola",
+                agora.AddSeconds(7), CancellationToken.None);
+
+            var privadaPublicada = false;
+            for (var tentativa = 0; tentativa < 100; tentativa++)
+            {
+                await using var conexaoOutbox = await _fonteDados.OpenConnectionAsync();
+                await using var verificar = new NpgsqlCommand(
+                    """
+                    SELECT publicada_em_utc IS NOT NULL
+                      FROM outbox_mensagens
+                     WHERE agregado_id = @rodada
+                       AND tipo_evento = 'BOLA_SORTEADA'
+                    """, conexaoOutbox);
+                verificar.Parameters.AddWithValue("rodada", rodadaPrivadaId);
+                privadaPublicada = (bool)(await verificar.ExecuteScalarAsync() ?? false);
+                if (privadaPublicada)
+                    break;
+                await Task.Delay(100);
+            }
+
+            Assert.True(privadaPublicada);
+            await Task.Delay(250);
+            Assert.DoesNotContain(
+                notificacoes,
+                item => item.GetProperty("rodadaId").GetGuid() == rodadaPrivadaId);
         }
         finally
         {
@@ -3167,3 +3231,4 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         return (string)(await comando.ExecuteScalarAsync())!;
     }
 }
+
