@@ -18,6 +18,14 @@ public sealed record FalhaPermanenteOutbox(
     string? UltimoErro,
     DateTimeOffset FalhaPermanenteEmUtc);
 
+public sealed record ReprocessamentoOutboxAuditoria(
+    Guid Id,
+    Guid MensagemId,
+    string AtorSub,
+    string Motivo,
+    int TentativasAnteriores,
+    DateTimeOffset ReativadaEmUtc);
+
 /// <summary>
 /// Reserva mensagens com SKIP LOCKED para permitir múltiplos publicadores.
 /// A entrega é pelo menos uma vez: consumidores devem deduplicar pelo Id.
@@ -59,7 +67,8 @@ public sealed class RepositorioOutboxPostgreSQL(NpgsqlDataSource fonteDados)
             UPDATE outbox_mensagens AS mensagem
             SET reservada_por = @publicador,
                 reservada_ate_utc = @ate,
-                tentativas = mensagem.tentativas + 1
+                tentativas = mensagem.tentativas + 1,
+                tentativas_ciclo = mensagem.tentativas_ciclo + 1
             FROM candidatas
             WHERE mensagem.id = candidatas.id
             RETURNING mensagem.id, mensagem.agregado_id, mensagem.tipo_evento,
@@ -140,13 +149,13 @@ public sealed class RepositorioOutboxPostgreSQL(NpgsqlDataSource fonteDados)
                 reservada_ate_utc = NULL,
                 ultimo_erro = @erro,
                 disponivel_em_utc = CASE
-                    WHEN tentativas >= @max_tentativas THEN disponivel_em_utc
+                    WHEN tentativas_ciclo >= @max_tentativas THEN disponivel_em_utc
                     ELSE @agora + make_interval(secs =>
                         LEAST(@atraso_base * power(2, LEAST(GREATEST(tentativas - 1, 0), 10)),
                               @atraso_maximo))
                 END,
                 falha_permanente_em_utc = CASE
-                    WHEN tentativas >= @max_tentativas THEN @agora
+                    WHEN tentativas_ciclo >= @max_tentativas THEN @agora
                     ELSE NULL
                 END
             WHERE id = @id
@@ -235,6 +244,122 @@ public sealed class RepositorioOutboxPostgreSQL(NpgsqlDataSource fonteDados)
                 leitor.GetFieldValue<DateTimeOffset>(6)));
         }
         return falhas;
+    }
+
+    public async Task<bool> ReativarFalhaPermanenteAsync(
+        Guid mensagemId,
+        string atorSub,
+        string motivo,
+        DateTimeOffset agoraUtc,
+        CancellationToken cancellationToken)
+    {
+        if (mensagemId == Guid.Empty)
+            throw new ArgumentException("Identificador da mensagem inválido.", nameof(mensagemId));
+        if (string.IsNullOrWhiteSpace(atorSub) || atorSub.Length > 160)
+            throw new ArgumentException("Identificador do administrador inválido.", nameof(atorSub));
+        if (string.IsNullOrWhiteSpace(motivo) || motivo.Trim().Length < 10 || motivo.Length > 500)
+            throw new ArgumentException("Informe um motivo entre 10 e 500 caracteres.", nameof(motivo));
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var transacao = await conexao.BeginTransactionAsync(cancellationToken);
+
+        int tentativasAnteriores;
+        await using (var bloquear = new NpgsqlCommand("""
+            SELECT tentativas
+              FROM outbox_mensagens
+             WHERE id = @id
+               AND publicada_em_utc IS NULL
+               AND falha_permanente_em_utc IS NOT NULL
+             FOR UPDATE
+            """, conexao, transacao))
+        {
+            bloquear.Parameters.AddWithValue("id", mensagemId);
+            var valor = await bloquear.ExecuteScalarAsync(cancellationToken);
+            if (valor is null)
+            {
+                await transacao.CommitAsync(cancellationToken);
+                return false;
+            }
+            tentativasAnteriores = Convert.ToInt32(valor);
+        }
+
+        await using (var contar = new NpgsqlCommand(
+            "SELECT COUNT(*) FROM outbox_reprocessamentos WHERE mensagem_id = @id",
+            conexao, transacao))
+        {
+            contar.Parameters.AddWithValue("id", mensagemId);
+            var reativacoes = Convert.ToInt32(await contar.ExecuteScalarAsync(cancellationToken));
+            if (reativacoes >= 3)
+                throw new InvalidOperationException("A mensagem atingiu o limite de três reativações administrativas.");
+        }
+
+        await using (var atualizar = new NpgsqlCommand("""
+            UPDATE outbox_mensagens
+               SET falha_permanente_em_utc = NULL,
+                   disponivel_em_utc = @agora,
+                   reservada_por = NULL,
+                   reservada_ate_utc = NULL,
+                   tentativas_ciclo = 0
+             WHERE id = @id
+               AND publicada_em_utc IS NULL
+               AND falha_permanente_em_utc IS NOT NULL
+            """, conexao, transacao))
+        {
+            atualizar.Parameters.AddWithValue("id", mensagemId);
+            atualizar.Parameters.AddWithValue("agora", agoraUtc);
+            if (await atualizar.ExecuteNonQueryAsync(cancellationToken) != 1)
+                throw new InvalidOperationException("A mensagem deixou de estar em falha permanente durante a reativação.");
+        }
+
+        await using (var registrar = new NpgsqlCommand("""
+            INSERT INTO outbox_reprocessamentos
+                (id, mensagem_id, ator_sub, motivo, tentativas_anteriores, reativada_em_utc)
+            VALUES (@id, @mensagem, @ator, @motivo, @tentativas, @reativada)
+            """, conexao, transacao))
+        {
+            registrar.Parameters.AddWithValue("id", Guid.NewGuid());
+            registrar.Parameters.AddWithValue("mensagem", mensagemId);
+            registrar.Parameters.AddWithValue("ator", atorSub);
+            registrar.Parameters.AddWithValue("motivo", motivo.Trim());
+            registrar.Parameters.AddWithValue("tentativas", tentativasAnteriores);
+            registrar.Parameters.AddWithValue("reativada", agoraUtc);
+            await registrar.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transacao.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<IReadOnlyList<ReprocessamentoOutboxAuditoria>> ListarReprocessamentosAsync(
+        Guid mensagemId,
+        CancellationToken cancellationToken = default)
+    {
+        if (mensagemId == Guid.Empty)
+            throw new ArgumentException("Identificador da mensagem inválido.", nameof(mensagemId));
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var comando = new NpgsqlCommand("""
+            SELECT id, mensagem_id, ator_sub, motivo,
+                   tentativas_anteriores, reativada_em_utc
+              FROM outbox_reprocessamentos
+             WHERE mensagem_id = @mensagem
+             ORDER BY reativada_em_utc, id
+            """, conexao);
+        comando.Parameters.AddWithValue("mensagem", mensagemId);
+
+        var registros = new List<ReprocessamentoOutboxAuditoria>();
+        await using var leitor = await comando.ExecuteReaderAsync(cancellationToken);
+        while (await leitor.ReadAsync(cancellationToken))
+        {
+            registros.Add(new ReprocessamentoOutboxAuditoria(
+                leitor.GetGuid(0),
+                leitor.GetGuid(1),
+                leitor.GetString(2),
+                leitor.GetString(3),
+                leitor.GetInt32(4),
+                leitor.GetFieldValue<DateTimeOffset>(5)));
+        }
+        return registros;
     }
 
     private static void ValidarPublicador(string identificador)
