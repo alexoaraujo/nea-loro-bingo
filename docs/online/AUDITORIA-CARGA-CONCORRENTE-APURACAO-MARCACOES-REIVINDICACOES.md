@@ -1,6 +1,6 @@
 # AUD-16 — Carga concorrente de apuração, marcações e reivindicações
 
-**Estado inicial:** teste de integração implementado; aguardando execução real no CI.  
+**Estado:** aprovado no CI. Run 50562422268 — persistência 47/47, domínio 36/36 e API 7/7; total 90/90.  
 **Ambiente:** PostgreSQL 18 efêmero do pipeline.  
 **Dados:** 20 jogadores sintéticos e cartelas idênticas geradas pelo motor do projeto.
 
@@ -19,12 +19,12 @@ O teste `CargaConcorrenteDeApuracaoMarcacoesEReivindicacoesPreservaTodosOsGanhad
 
 ## Critérios de aceite
 
-- [ ] 20/20 ganhadores persistidos para a mesma sequência de bola.
-- [ ] 20/20 marcações manuais aceitas e auditadas.
-- [ ] 20/20 reivindicações confirmadas e auditadas.
-- [ ] Nenhuma duplicidade de identificador.
-- [ ] Resumo da etapa contém todos os ganhadores.
-- [ ] Suíte integral de persistência aprovada no CI.
+- [x] 20/20 ganhadores persistidos para a mesma sequência de bola.
+- [x] 20/20 marcações manuais aceitas e auditadas.
+- [x] 20/20 reivindicações confirmadas e auditadas.
+- [x] Nenhuma duplicidade de identificador.
+- [x] Resumo da etapa contém todos os ganhadores.
+- [x] Suíte integral aprovada: 47 persistência + 36 domínio + 7 HTTP = 90/90.
 
 ## Limites de interpretação
 
