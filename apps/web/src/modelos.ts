@@ -98,6 +98,15 @@ export interface BolaSorteadaApi {
   ocorridoEmUtc: string;
 }
 
+export interface ConfiguracaoPremiacaoRodadaApi {
+  quadraHabilitada: boolean;
+  duplaLinhaHabilitada: boolean;
+  bingoConsolacaoHabilitado: boolean;
+  limiteAcumuladoEmBolas: 40;
+  congelada: boolean;
+  configuradaEmUtc: string;
+}
+
 export interface ResultadoAcumuladoApi {
   resultadoCodigo: "ELEGIVEL" | "PRESERVADO" | "SEM_BINGO" | string;
   sequenciaBola: number;
