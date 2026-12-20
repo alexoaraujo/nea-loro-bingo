@@ -407,13 +407,13 @@ Para todas as modalidades — Quadra, Linha, Dupla Linha/Duplo Loto, Bingo princ
 A implementação deve registrar, separadamente:
 - quantidade de cartelas vencedoras;
 - quantidade de jogadores distintos vencedores;
-- regra de unidade usada no rateio;
+- unidade de rateio: jogador distinto;
 - valor total reservado à faixa;
-- quantidade de cotas;
+- quantidade de cotas (jogadores distintos);
 - valor de cada cota;
 - eventual resíduo de unidade monetária e regra determinística de destinação.
 
-**Interpretação operacional provisória para desenvolvimento:** cada cartela vencedora é uma unidade elegível de rateio; se o mesmo jogador tiver duas cartelas vencedoras na mesma faixa e na mesma bola, ambas são registradas e recebem cotas distintas. Essa interpretação deriva da associação do prêmio à cartela e evita colapsar registros de cartelas diferentes. Deve ser confirmada como política comercial antes da ativação financeira real. A interface deve exibir também o total de jogadores distintos.
+**Unidade de rateio confirmada pelo regulamento:** jogador distinto vencedor. Se um mesmo jogador possuir mais de uma cartela vencedora na mesma faixa e na mesma bola, todas as cartelas devem ser registradas como evidência, mas o jogador recebe uma única cota daquela faixa. A quantidade de cotas é a quantidade de jogadores distintos vencedores, não a quantidade de cartelas. O relatório deve exibir os dois quantitativos.
 
 O rateio deve usar unidades monetárias inteiras (centavos) ou decimal exato, nunca ponto flutuante binário. A soma das cotas deve ser igual ao total reservado, sem perda nem criação de valor. O resíduo deve ser tratado por regra determinística documentada, não por ordem de chegada das mensagens nem pela ordem de processamento concorrente.
 
@@ -468,7 +468,7 @@ A transação deve persistir bola, transições de estado, todos os vencedores s
 ## A.10. Decisões ainda pendentes
 
 1. Mapeamento formal dos quatro números da Quadra, compatível com 3×5 e 3×9.
-2. Confirmação comercial da unidade de rateio: cartela vencedora (hipótese operacional) ou jogador distinto.
+2. Unidade de rateio definida: jogador distinto; implementar consolidação por jogador sem apagar o detalhe das cartelas vencedoras.
 3. Regra determinística para distribuir centavos residuais.
 4. Valor/percentual de cada faixa, contribuição e saldo inicial do acumulado.
 5. Destino do valor da Consolação quando a rodada termina sem ganhador.
