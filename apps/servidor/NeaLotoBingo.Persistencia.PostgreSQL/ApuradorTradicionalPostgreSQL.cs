@@ -7,8 +7,9 @@ using NpgsqlTypes;
 namespace NeaLotoBingo.Persistencia.PostgreSQL;
 
 /// <summary>
-/// Apura as três etapas tradicionais dentro da transação que persiste a bola.
-/// Todos os cartões vencedores no mesmo corte são gravados antes da publicação.
+/// Apura modalidades habilitadas na configuração congelada da rodada.
+/// O Bingo Consolação é processado exclusivamente na bola imediatamente
+/// posterior ao corte do Bingo principal.
 /// </summary>
 internal static class ApuradorTradicionalPostgreSQL
 {
@@ -22,18 +23,25 @@ internal static class ApuradorTradicionalPostgreSQL
         DateTimeOffset ocorridoEmUtc,
         CancellationToken cancelamento)
     {
-        var configuracao = await GarantirEtapasAsync(conexao, transacao, rodadaId, ocorridoEmUtc, cancelamento);
-        var etapasAbertas = await ObterEtapasAbertasAsync(conexao, transacao, rodadaId, cancelamento);
-        if (etapasAbertas.Count == 0)
+        var configuracao = await GarantirEtapasAsync(
+            conexao, transacao, rodadaId, ocorridoEmUtc, cancelamento);
+        var etapasAbertas = await ObterEtapasAbertasAsync(
+            conexao, transacao, rodadaId, cancelamento);
+        var sequenciaReferenciaConsolacao = await ObterConsolacaoAguardandoAsync(
+            conexao, transacao, rodadaId, cancelamento);
+
+        if (etapasAbertas.Count == 0 && sequenciaReferenciaConsolacao is null)
             return;
 
-        var cartelas = await ObterCartelasAtivasAsync(conexao, transacao, rodadaId, cancelamento);
+        var cartelas = await ObterCartelasAtivasAsync(
+            conexao, transacao, rodadaId, cancelamento);
         if (cartelas.Count == 0)
             return;
 
         var numerosSorteados = await ObterNumerosSorteadosAsync(
             conexao, transacao, rodadaId, cancelamento);
         var candidatos = ApuradorTradicional.Apurar(cartelas, numerosSorteados, configuracao);
+
         foreach (var etapaCodigo in etapasAbertas)
         {
             var etapa = ConverterEtapa(etapaCodigo);
@@ -87,6 +95,26 @@ internal static class ApuradorTradicionalPostgreSQL
             await RegistrarEventoEtapaAsync(
                 conexao, transacao, rodadaId, etapaCodigo, vencedores,
                 bolaId, sequenciaBola, numeroBola, ocorridoEmUtc, cancelamento);
+
+            if (etapa == EtapaPremiacaoTradicional.CartelaCheia
+                && configuracao.BingoConsolacaoHabilitado)
+            {
+                await CriarEtapaConsolacaoAsync(
+                    conexao, transacao, rodadaId, bolaId, sequenciaBola,
+                    ocorridoEmUtc, cancelamento);
+            }
+        }
+
+        if (sequenciaReferenciaConsolacao.HasValue
+            && sequenciaBola > sequenciaReferenciaConsolacao.Value)
+        {
+            if (sequenciaBola != sequenciaReferenciaConsolacao.Value + 1)
+                throw new InvalidOperationException(
+                    "A apuração da Consolação perdeu a bola imediatamente posterior ao Bingo principal.");
+
+            await ApurarConsolacaoAsync(
+                conexao, transacao, rodadaId, bolaId, sequenciaBola,
+                numeroBola, ocorridoEmUtc, candidatos, cancelamento);
         }
     }
 
@@ -201,6 +229,146 @@ internal static class ApuradorTradicionalPostgreSQL
         return etapas;
     }
 
+    private static async Task<int?> ObterConsolacaoAguardandoAsync(
+        NpgsqlConnection conexao,
+        NpgsqlTransaction transacao,
+        Guid rodadaId,
+        CancellationToken cancelamento)
+    {
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT sequencia_bola
+              FROM etapas_premiacao_rodada
+             WHERE rodada_id = @rodada_id
+               AND etapa_codigo = 'BINGO_CONSOLACAO'
+               AND estado = 'AGUARDANDO'
+             FOR UPDATE
+            """, conexao, transacao);
+        comando.Parameters.AddWithValue("rodada_id", rodadaId);
+        var resultado = await comando.ExecuteScalarAsync(cancelamento);
+        return resultado is short sequencia ? sequencia : null;
+    }
+
+    private static async Task CriarEtapaConsolacaoAsync(
+        NpgsqlConnection conexao,
+        NpgsqlTransaction transacao,
+        Guid rodadaId,
+        Guid bolaId,
+        int sequenciaBola,
+        DateTimeOffset ocorridoEmUtc,
+        CancellationToken cancelamento)
+    {
+        var estado = sequenciaBola >= 90 ? "SEM_GANHADOR" : "AGUARDANDO";
+        await using var comando = new NpgsqlCommand(
+            """
+            INSERT INTO etapas_premiacao_rodada
+                (rodada_id, etapa_codigo, ordem, estado, bola_id,
+                 sequencia_bola, encerrada_em_utc)
+            VALUES
+                (@rodada_id, 'BINGO_CONSOLACAO', 5, @estado, @bola_id,
+                 @sequencia_bola, @encerrada_em_utc)
+            ON CONFLICT (rodada_id, etapa_codigo) DO NOTHING
+            """, conexao, transacao);
+        comando.Parameters.AddWithValue("rodada_id", rodadaId);
+        comando.Parameters.AddWithValue("estado", estado);
+        comando.Parameters.AddWithValue("bola_id", bolaId);
+        comando.Parameters.AddWithValue("sequencia_bola", checked((short)sequenciaBola));
+        comando.Parameters.AddWithValue("encerrada_em_utc",
+            estado == "SEM_GANHADOR" ? ocorridoEmUtc : DBNull.Value);
+        await comando.ExecuteNonQueryAsync(cancelamento);
+
+        if (estado == "SEM_GANHADOR")
+        {
+            await RegistrarEventoEtapaAsync(
+                conexao, transacao, rodadaId, "BINGO_CONSOLACAO",
+                Array.Empty<GanhadorEtapa>(), bolaId, sequenciaBola,
+                0, ocorridoEmUtc, cancelamento);
+        }
+    }
+
+    private static async Task ApurarConsolacaoAsync(
+        NpgsqlConnection conexao,
+        NpgsqlTransaction transacao,
+        Guid rodadaId,
+        Guid bolaId,
+        int sequenciaBola,
+        int numeroBola,
+        DateTimeOffset ocorridoEmUtc,
+        IReadOnlyList<GanhadorEtapa> candidatos,
+        CancellationToken cancelamento)
+    {
+        var cartelasBingoPrincipal = new HashSet<Guid>();
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT cartela_id
+              FROM ganhadores
+             WHERE rodada_id = @rodada_id
+               AND etapa_codigo = 'CARTELA_CHEIA'
+            """, conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            await using var leitor = await comando.ExecuteReaderAsync(cancelamento);
+            while (await leitor.ReadAsync(cancelamento))
+                cartelasBingoPrincipal.Add(leitor.GetGuid(0));
+        }
+
+        var vencedores = candidatos
+            .Where(x => x.Etapa == EtapaPremiacaoTradicional.CartelaCheia)
+            .Where(x => !cartelasBingoPrincipal.Contains(x.CartelaId))
+            .Select(x => new GanhadorEtapa(
+                x.CartelaId, x.RodadaId, x.UsuarioSub,
+                EtapaPremiacaoTradicional.BingoConsolacao))
+            .ToArray();
+
+        foreach (var ganhador in vencedores)
+        {
+            await using var comando = new NpgsqlCommand(
+                """
+                INSERT INTO ganhadores
+                    (id, rodada_id, etapa_codigo, cartela_id, usuario_sub,
+                     bola_id, sequencia_bola, validado_em_utc)
+                VALUES
+                    (@id, @rodada_id, 'BINGO_CONSOLACAO', @cartela_id, @usuario_sub,
+                     @bola_id, @sequencia_bola, @validado_em_utc)
+                ON CONFLICT (rodada_id, etapa_codigo, cartela_id) DO NOTHING
+                """, conexao, transacao);
+            comando.Parameters.AddWithValue("id", Guid.NewGuid());
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            comando.Parameters.AddWithValue("cartela_id", ganhador.CartelaId);
+            comando.Parameters.AddWithValue("usuario_sub", ganhador.UsuarioSub);
+            comando.Parameters.AddWithValue("bola_id", bolaId);
+            comando.Parameters.AddWithValue("sequencia_bola", checked((short)sequenciaBola));
+            comando.Parameters.AddWithValue("validado_em_utc", ocorridoEmUtc);
+            await comando.ExecuteNonQueryAsync(cancelamento);
+        }
+
+        var estadoFinal = vencedores.Length > 0 ? "ENCERRADA" : "SEM_GANHADOR";
+        await using (var comando = new NpgsqlCommand(
+            """
+            UPDATE etapas_premiacao_rodada
+               SET estado = @estado,
+                   bola_id = @bola_id,
+                   sequencia_bola = @sequencia_bola,
+                   encerrada_em_utc = @encerrada_em_utc
+             WHERE rodada_id = @rodada_id
+               AND etapa_codigo = 'BINGO_CONSOLACAO'
+               AND estado = 'AGUARDANDO'
+            """, conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("estado", estadoFinal);
+            comando.Parameters.AddWithValue("bola_id", bolaId);
+            comando.Parameters.AddWithValue("sequencia_bola", checked((short)sequenciaBola));
+            comando.Parameters.AddWithValue("encerrada_em_utc", ocorridoEmUtc);
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            if (await comando.ExecuteNonQueryAsync(cancelamento) != 1)
+                throw new InvalidOperationException("A etapa Bingo Consolação perdeu sua reserva de apuração.");
+        }
+
+        await RegistrarEventoEtapaAsync(
+            conexao, transacao, rodadaId, "BINGO_CONSOLACAO", vencedores,
+            bolaId, sequenciaBola, numeroBola, ocorridoEmUtc, cancelamento);
+    }
+
     private static async Task<List<CartelaDistribuida>> ObterCartelasAtivasAsync(
         NpgsqlConnection conexao,
         NpgsqlTransaction transacao,
@@ -308,7 +476,9 @@ internal static class ApuradorTradicionalPostgreSQL
             sequenciaEvento = Convert.ToInt32(await comando.ExecuteScalarAsync(cancelamento));
         }
 
-        var motivo = $"Etapa {etapaCodigo} concluída com {vencedores.Count} ganhador(es).";
+        var motivo = vencedores.Count == 0
+            ? $"Etapa {etapaCodigo} encerrada sem ganhador."
+            : $"Etapa {etapaCodigo} concluída com {vencedores.Count} cartela(s) vencedora(s).";
         await using (var comando = new NpgsqlCommand(
             """
             INSERT INTO eventos_rodada
@@ -337,10 +507,7 @@ internal static class ApuradorTradicionalPostgreSQL
             bola_id = bolaId,
             sequencia_bola = sequenciaBola,
             numero_bola = numeroBola,
-            ganhadores = vencedores.Select(x => new
-            {
-                cartela_id = x.CartelaId
-            })
+            ganhadores = vencedores.Select(x => new { cartela_id = x.CartelaId })
         });
 
         await using var comandoOutbox = new NpgsqlCommand(
@@ -353,7 +520,8 @@ internal static class ApuradorTradicionalPostgreSQL
         comandoOutbox.Parameters.AddWithValue("id", Guid.NewGuid());
         comandoOutbox.Parameters.AddWithValue("rodada_id", rodadaId);
         comandoOutbox.Parameters.AddWithValue("conteudo", NpgsqlDbType.Jsonb, conteudo);
-        comandoOutbox.Parameters.AddWithValue("criada", ocorridoEmUtc.AddTicks(10 * (int)ConverterEtapa(etapaCodigo)));
+        comandoOutbox.Parameters.AddWithValue("criada",
+            ocorridoEmUtc.AddTicks(10 * (int)ConverterEtapa(etapaCodigo)));
         await comandoOutbox.ExecuteNonQueryAsync(cancelamento);
     }
 
@@ -364,6 +532,7 @@ internal static class ApuradorTradicionalPostgreSQL
             "QUADRA" => EtapaPremiacaoTradicional.Quadra,
             "DUAS_LINHAS" => EtapaPremiacaoTradicional.DuasLinhas,
             "CARTELA_CHEIA" => EtapaPremiacaoTradicional.CartelaCheia,
+            "BINGO_CONSOLACAO" => EtapaPremiacaoTradicional.BingoConsolacao,
             _ => throw new InvalidOperationException($"Etapa de premiação desconhecida: {codigo}.")
         };
 }
