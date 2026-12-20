@@ -1702,3 +1702,48 @@ A correção em `platform/online-foundation/apps/servidor/README.md` removeu a a
 A consulta de execuções `push` para o commit documental `b4f6fac...` retornou lista vazia. Assim, não há evidência de CI disparado/associado a esse SHA nesta consulta. O commit alterou README sob `apps/servidor/**`, caminho incluído no gatilho do workflow; investigar a ausência de run e obter execução vinculada à ponta atual é pendência explícita. Não declarar aprovação.
 
 **Sem merge, sem aplicação de migrations e sem acesso/modificação de banco persistente. PRODUCTION: HOLD.**
+
+
+
+## 37. Correção de pré-condição de chave estrangeira composta — 2026-12-20
+
+### 37.1 Falha encontrada
+
+Na revisão estática da cadeia de migrations da branch `platform/online-foundation`, foi identificado que:
+
+- Migration 012 cria FK `(rodada_id, bola_id)` referenciando `bolas_sorteadas(rodada_id, id)`.
+- Migration 013 cria FK `(rodada_id, evento_id)` referenciando a mesma lista de colunas.
+- Migration 001 declara `id` como PK individual, mas não declara UNIQUE específico para `(rodada_id, id)`.
+- A migration 015 cria índices únicos com colunas adicionais (`sequencia`), que não satisfazem a referência composta exata de 012/013.
+
+No PostgreSQL, a lista de colunas referenciada por uma FK composta precisa estar coberta por uma chave/índice único compatível. Portanto, a cadeia poderia falhar ao aplicar a migration 012.
+
+### 37.2 Correção implementada
+
+Na branch `platform/online-foundation`, migration 012 foi alterada para criar, antes da FK:
+
+```sql
+CREATE UNIQUE INDEX IF NOT EXISTS uq_bolas_sorteadas_rodada_id
+    ON bolas_sorteadas (rodada_id, id);
+```
+
+- Commit da correção: `97c06ba905d18306e847ddd6b01c7fae75a2fd22`.
+- Commit documental na branch online: `6e7a7501d347e9df1919199fec97ac92c3cf7069`.
+- A operação é aditiva; não remove nem reescreve registros.
+- A PK individual de `id` continua preservada.
+- A criação do índice antecede as FKs das migrations 012 e 013.
+
+### 37.3 Verificação e pendências
+
+A correção foi verificada por leitura do arquivo atualizado. A consulta de GitHub Actions para o SHA `97c06ba905d18306e847ddd6b01c7fae75a2fd22` não retornou execuções `push`. Assim, **não declarar CI aprovado**.
+
+Próximos critérios obrigatórios:
+1. Executar a cadeia completa 001–019 em PostgreSQL 18 descartável, com `ON_ERROR_STOP=1`.
+2. Confirmar criação da FK 012 e da FK 013.
+3. Confirmar que a migration 015 cria suas referências compostas sem erro.
+4. Testar cenário de FK inválida (bola de outra rodada) e comprovar rejeição.
+5. Testar rollback da transação em ambiente descartável.
+6. Executar suíte de persistência e domínio vinculada ao SHA corrigido.
+7. Só depois revisar novamente o diff e planejar integração controlada.
+
+Nenhuma migration foi executada em Neon, SQL Server legado ou dbBingo. Nenhum dado persistente foi alterado. **PRODUCTION: HOLD.**
