@@ -28,6 +28,18 @@ A referência do `Sorteio.exe` descreve 15 números no universo 01–90, agrupad
 
 A implementação atual adota a cartela lógica 3x9 tradicional, com cinco números por linha e um a três por coluna, nas faixas 1–9, 10–19, 20–29, 30–39, 40–49, 50–59, 60–69, 70–79 e 80–90. A visão 3x5 é derivada das mesmas 15 posições. O gerador usa `RandomNumberGenerator`. Essa é uma decisão de implementação do NEA, não uma afirmação de equivalência comprovada ao controle ActiveX legado.
 
+## 2.2 Requisitos históricos que permanecem pendentes de decisão
+
+A referência técnica histórica acrescenta informações que não devem ser silenciosamente convertidas em regras do MVP:
+
+- O material de perguntas e respostas informa mínimo de **dois jogadores**, mas não define se é regra global, configurável por modalidade ou específica daquela versão. O NEA ainda não aplica esse mínimo como regra global.
+- A referência descreve **24.000 cartelas diferentes**, sem comprovar se eram catálogo fechado, conjunto de combinações ou limite operacional. O gerador atual cria cartelas sob demanda e não afirma reproduzir esse catálogo.
+- São citadas as modalidades históricas **Quina, Loto, Duplo-Loto, TOP BOLA e acumulado**; o acumulado é associado a limite de 40 bolas. Duplo-Loto, TOP BOLA e acumulado não fazem parte da premiação tradicional aprovada para o MVP e dependem de regras e evidências adicionais.
+- A referência descreve reservas direcionadas à rodada seguinte quando realizadas após determinado prazo, além de tratamento de rodadas especiais diante de falhas técnicas ou de comunicação. Compra, reserva e movimentação financeira continuam fora do MVP de entretenimento.
+- O material informa marcação automática das cartelas e acompanhamento individual/geral; a marcação manual controlada do NEA é uma funcionalidade nova, subordinada à validação do servidor, e não deve ser apresentada como equivalência histórica.
+
+Esses pontos foram registrados nas pendências PEND-013 a PEND-016. Não alterar o comportamento atual nem ativar essas regras sem decisão funcional e homologação.
+
 ## 3. Estado implementado verificado no repositório
 
 Na branch `platform/online-foundation` foram localizados:
