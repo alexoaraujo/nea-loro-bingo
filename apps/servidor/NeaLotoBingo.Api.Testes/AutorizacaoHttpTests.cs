@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NeaLotoBingo.Dominio.Sorteio;
 using NeaLotoBingo.Persistencia.PostgreSQL;
+using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 using Npgsql;
 using Xunit;
 
@@ -40,6 +41,7 @@ public sealed class FabricaApiTeste : WebApplicationFactory<Program>
                 provedor.GetRequiredService<RepositorioSorteioPostgreSQL>());
             servicos.AddSingleton<ServicoSorteio>();
             servicos.AddSingleton<RepositorioEventosRodadaPostgreSQL>();
+            servicos.AddSingleton<RepositorioOutboxPostgreSQL>();
 
             servicos.AddAuthentication(opcoes =>
             {
@@ -141,6 +143,26 @@ public sealed class AutorizacaoHttpTests : IClassFixture<FabricaApiTeste>
         using var requisicao = new HttpRequestMessage(
             HttpMethod.Get, $"/api/v1/auditoria/salas/{Guid.NewGuid()}/eventos");
         requisicao.Headers.Add("X-Test-Role", "jogador");
+        var resposta = await _cliente.SendAsync(requisicao);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task JogadorNaoPodeConsultarOperacaoDaOutbox()
+    {
+        using var requisicao = new HttpRequestMessage(
+            HttpMethod.Get, "/api/v1/operacao/outbox/resumo");
+        requisicao.Headers.Add("X-Test-Role", "jogador");
+        var resposta = await _cliente.SendAsync(requisicao);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task AuditorNaoPodeConsultarDetalhesOperacionaisDaOutbox()
+    {
+        using var requisicao = new HttpRequestMessage(
+            HttpMethod.Get, "/api/v1/operacao/outbox/falhas-permanentes");
+        requisicao.Headers.Add("X-Test-Role", "auditor");
         var resposta = await _cliente.SendAsync(requisicao);
         Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
     }
