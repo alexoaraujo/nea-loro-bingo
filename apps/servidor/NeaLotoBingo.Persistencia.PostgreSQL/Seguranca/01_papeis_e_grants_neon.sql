@@ -58,7 +58,8 @@ GRANT UPDATE ON
     participantes_rodada,
     jogadores,
     etapas_premiacao_rodada,
-    salas
+    salas,
+    agendamentos_rodada
 TO nea_loto_runtime;
 
 -- Leitor de auditoria: somente SELECT.
