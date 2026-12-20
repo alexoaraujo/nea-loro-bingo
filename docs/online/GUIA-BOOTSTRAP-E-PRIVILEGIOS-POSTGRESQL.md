@@ -90,7 +90,7 @@ As migrations 001–019 revisadas não criam sequences `SERIAL`, `IDENTITY` ou `
 
 O workflow `.github/workflows/servidor-dotnet.yml` mantém um segundo serviço PostgreSQL 18 descartável, separado do banco de integração principal, para evitar colisões entre papéis globais do cluster.
 
-No CI 357, commit `16063d29446373a9e77aaf7454d97acc463f0bad`, o teste validou a versão anterior do script e os logins efetivos em cluster descartável. O CI 361, commit `186f5b7b33a88c0863043ef665d2ed70c6015b29`, validou a sequência completa com o nome antigo do papel owner. Após a pré-checagem do Neon, o código foi ajustado para separar o administrador existente `nea_loto_owner` do novo `nea_loto_schema_owner`; essa revisão de nomenclatura aguarda nova execução do CI.
+O CI 357 validou a versão anterior do script; o CI 361 validou a sequência completa com o nome anterior do papel proprietário. Após a pré-checagem somente leitura do Neon, foi confirmado que `nea_loto_owner` já existe como administrador/login proprietário do banco. O código foi ajustado para preservar esse papel e usar `nea_loto_schema_owner` como proprietário NOLOGIN dos objetos. Essa versão foi aprovada no CI 368, commit `7ae6503f2e8ec18d0c238c4b4e85f9ccdfa5c1b2`.
 - criou administrador CREATEROLE não-superusuário;
 - executou `00_bootstrap_proprietario_neon.sql`;
 - aplicou migrations 001–019 com a mesma identidade administrativa sob `SET ROLE nea_loto_schema_owner`;
@@ -99,11 +99,11 @@ No CI 357, commit `16063d29446373a9e77aaf7454d97acc463f0bad`, o teste validou a 
 - verificou permissões positivas e negativas, inclusive privilégios padrão de uma tabela criada depois;
 - removeu o banco e os papéis temporários.
 
-O CI 357 aprovou 52 testes PostgreSQL, 36 de domínio e 18 HTTP, além do job de backup/restauração sintéticos. A validação demonstra o comportamento no PostgreSQL 18 descartável sob o modelo de papéis testado.
+O CI 368 aprovou 52 testes PostgreSQL, 36 de domínio e 18 HTTP, além do job de backup/restauração sintéticos. O teste criou o administrador `nea_loto_owner` com CREATEROLE e sem SUPERUSER, executou o bootstrap `00`, aplicou as migrations 001–019 sob `SET ROLE nea_loto_schema_owner`, executou os grants `01` e validou conexões reais como runtime, audit_reader e migrator. A validação demonstra o comportamento no PostgreSQL 18 descartável sob o modelo de nomes atual.
 
 ## 6. Limites e bloqueios
 
-A aprovação do CI não comprova compatibilidade operacional específica do Neon. Antes de aplicar os scripts no Neon, ainda é necessário verificar, sem executar DDL:
+A aprovação do CI não comprova compatibilidade operacional específica do Neon. A inspeção somente leitura identificou `nea_loto_owner` como administrador/login proprietário do banco, com CREATEROLE, e o schema `public` pertencente a `pg_database_owner`; o usuário atual tem CREATE/USAGE no schema e CREATE no banco. Ainda é necessário confirmar novamente, imediatamente antes de qualquer DDL, sem executar alterações:
 - qual papel administrativo real tem `CREATEROLE`;
 - se ele é proprietário do banco e pode transferir o schema `public`;
 - se possui `ADMIN OPTION` sobre o papel owner, quando este já existir;
