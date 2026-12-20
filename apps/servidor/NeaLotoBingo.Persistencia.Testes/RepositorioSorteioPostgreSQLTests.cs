@@ -1044,6 +1044,9 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var cartela = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaId, jogadorSub, 1, matriz, agora);
         await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
+        await _rodadas.ConfigurarPremiacaoAsync(
+            rodadaId, new ConfiguracaoPremiacaoRodada(duplaLinhaHabilitada: true),
+            "oidc|operador", agora.AddMilliseconds(1), CancellationToken.None);
 
         await _rodadas.TransicionarAsync(
             rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
