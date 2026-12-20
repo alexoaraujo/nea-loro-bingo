@@ -31,6 +31,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 21. [Matriz de rastreabilidade da referência Sorteio.exe](MATRIZ-RASTREABILIDADE-REFERENCIA-SORTEIO-LEGADO.md)
 22. [Especificação técnica — agendamento de rodadas](ESPECIFICACAO-AGENDAMENTO-DE-RODADAS.md)
 23. [Especificação do livro-razão do prêmio acumulado](ESPECIFICACAO-LIVRO-RAZAO-ACUMULADO.md)
+24. [Auditoria de segurança, OIDC e privilégios Neon](AUDITORIA-SEGURANCA-OIDC-E-PRIVILEGIOS-NEON.md)
 
 ## Regras de idioma e nomenclatura
 
@@ -103,3 +104,10 @@ A branch `platform/online-foundation` está no commit `0fd415c370283c219f633b313
 O agendamento tem validação automatizada de CRUD, filtros, paginação, concorrência e recuperação lógica, mas ainda requer OIDC real, ambiente hospedado, ensaio de queda abrupta e homologação multiplataforma. A documentação de negócio do Acumulado foi consolidada em `ESPECIFICACAO-LIVRO-RAZAO-ACUMULADO.md`: saldo progressivo e fórmula conceitual estão confirmados, porém escopo do fundo, saldo inicial, contribuições, percentuais, rateio e arredondamento continuam sem definição. Não foi criada migration de livro-razão nem integração de pagamentos.
 
 As branches `development` e `platform/online-foundation` permanecem separadas; Neon persistente não foi alterado. **PRODUCTION: HOLD.**
+
+
+## Atualização de continuidade — 20/12/2026 (validação JWT)
+
+A branch `platform/online-foundation` está no commit `04b12aa3ea267a6620d94ae971c885fd789c2184`. CI servidor `50672958070` SUCCESS: PostgreSQL 73/73, domínio 42/42 e HTTP 40/40 — **155/155**, sem falhas/ignorados; builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável aprovado. Foram adicionados sete testes que exercitam o middleware JwtBearer real com tokens assinados por chave exclusiva de teste, verificando validade, emissor, audiência, expiração, assinatura e autorização por papel.
+
+A camada JWT está automatizada, mas OIDC remoto, descoberta/JWKS, rotação de chaves, MFA e tenant efetivo permanecem pendentes. A branch `development` recebeu a documentação da evidência; branches continuam separadas, sem merge. Neon persistente sem alterações. **PRODUCTION: HOLD.**
