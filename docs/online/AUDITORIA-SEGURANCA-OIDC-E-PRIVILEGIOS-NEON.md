@@ -116,3 +116,14 @@ A branch `platform/online-foundation` inclui `JwtBearerValidacaoTests`, que exec
 CI `50672958070`, commit `04b12aa3ea267a6620d94ae971c885fd789c2184`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40; total 155/155; sem falhas/ignorados; compilações sem warnings/errors; backup/restauração PostgreSQL 18 descartável aprovado.
 
 Essa suíte comprova a validação criptográfica e de claims no middleware sob configuração de teste. Não comprova descoberta de metadados OIDC, JWKS remoto, assinatura assimétrica/rotação, MFA ou tenant real. Essas validações continuam obrigatórias antes da homologação.
+
+
+## 10. Auditoria de grants do runtime e histórico de agendamentos — 20/12/2026
+
+A revisão dos comandos SQL em todos os repositórios de persistência encontrou duas tabelas operacionais que precisam de UPDATE pelo runtime, mas não estavam na lista original de grants: `agendamentos_rodada` e `configuracoes_premiacao_rodada`. A primeira é usada para reserva/lease/reagendamento/conclusão do trabalhador; a segunda é congelada pelo apurador. Ambas foram adicionadas à lista explícita de UPDATE do script de segurança.
+
+A tabela `eventos_agendamento_rodada` permanece sem UPDATE/DELETE para runtime, protegida também por trigger imutável. O leitor de auditoria recebe somente SELECT. A lista de UPDATE do runtime agora inclui somente: `rodadas`, `outbox_mensagens`, `participantes_rodada`, `jogadores`, `etapas_premiacao_rodada`, `configuracoes_premiacao_rodada`, `salas` e `agendamentos_rodada`.
+
+CI `50673396095`, commit `46fa6de402c3e2cf939d6042c822d84577422984`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40, total 155/155; sem falhas/ignorados; builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável aprovado. O teste usa banco efêmero e não toca no Neon persistente.
+
+**Limite:** a matriz foi validada no PostgreSQL descartável. Ainda falta aplicar e testar os papéis no Neon mediante autorização, e executar a API hospedada com connection string exclusiva do runtime. Production HOLD.
