@@ -708,6 +708,10 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var agora = DateTimeOffset.UtcNow;
         var rodadaId = await _rodadas.CriarAsync(
             "oidc|operador", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|trilha-jogador-1", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|trilha-jogador-2", "oidc|operador", agora.AddMilliseconds(1), CancellationToken.None);
         await _rodadas.TransicionarAsync(
             rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
             "Configuração concluída.", "oidc|operador", false,
@@ -744,6 +748,10 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var agora = DateTimeOffset.UtcNow;
         var rodadaId = await _rodadas.CriarAsync(
             "oidc|operador-aud20", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|aud20-jogador-1", "oidc|operador-aud20", agora.AddMilliseconds(10), CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|aud20-jogador-2", "oidc|operador-aud20", agora.AddMilliseconds(1), CancellationToken.None);
         await _rodadas.TransicionarAsync(
             rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
             "Preparada para teste de reconexão.", "oidc|operador-aud20", false,
@@ -943,6 +951,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await _participacoes.AssociarAsync(
             rodadaId, jogadorSub, "oidc|operador", agora, CancellationToken.None);
 
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|marcacao-auto-jogador-2", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
         var cartela = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaId, jogadorSub, 1,
             GeradorCartela15.GerarCartela90(), agora);
@@ -978,6 +988,10 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var agora = DateTimeOffset.UtcNow;
         var rodadaCartela = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
         var rodadaBola = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|bola-outra-rodada-1", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|bola-outra-rodada-2", "oidc|operador", agora.AddMilliseconds(1), CancellationToken.None);
         const string jogadorSub = "oidc|jogador-integridade-bola";
 
         await _participacoes.AssociarAsync(
@@ -1136,6 +1150,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await _participacoes.AssociarAsync(
             rodadaId, jogadorSub, "oidc|operador", agora, CancellationToken.None);
 
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|etapas-jogador-2", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
         var matriz = GeradorCartela15.GerarCartela90();
         var cartela = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaId, jogadorSub, 1, matriz, agora);
@@ -1304,6 +1320,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await _participacoes.AssociarAsync(
             rodadaId, jogadorRevogado, "oidc|operador", agora, CancellationToken.None);
 
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|jogador-ativo-premio-2", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
         var matriz = GeradorCartela15.GerarCartela90();
         await _cartelas.DistribuirAsync(
             CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, jogadorAtivo, 1, matriz, agora),
@@ -1570,6 +1588,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await _participacoes.AssociarAsync(
             rodadaId, jogadorSub, "oidc|operador", agora, CancellationToken.None);
 
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|marcacao-manual-jogador-2", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
         var cartela = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaId, jogadorSub, 1,
             GeradorCartela15.GerarCartela90(), agora);
@@ -1647,6 +1667,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var jogadorSub = "oidc|jogador-painel-publico";
         await _participacoes.AssociarAsync(
             rodadaPublica, jogadorSub, "oidc|operador", agora.AddSeconds(3), CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|jogador-painel-publico-2", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
         var cartela = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaPublica, jogadorSub, 1,
             GeradorCartela15.GerarCartela90(), agora.AddSeconds(4));
@@ -1718,6 +1740,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         const string jogadorSub = "oidc|jogador-reivindicacao";
         await _participacoes.AssociarAsync(
             rodadaId, jogadorSub, "oidc|operador", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|reivindicacao-jogador-2", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
         var cartela = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaId, jogadorSub, 1,
             GeradorCartela15.GerarCartela90(), agora);
@@ -1809,6 +1833,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         const string jogadorSub = "oidc|jogador-cartela-cheia";
         await _participacoes.AssociarAsync(
             rodadaId, jogadorSub, "oidc|operador", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|cartela-cheia-jogador-2", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
         var cartela = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaId, jogadorSub, 1,
             GeradorCartela15.GerarCartela90(), agora);
@@ -1872,6 +1898,10 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     {
         var agora = DateTimeOffset.UtcNow;
         var rodadaId = await _rodadas.CriarAsync("oidc|operador", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|sem-bingo-jogador-1", "oidc|operador", agora.AddMilliseconds(10), CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|sem-bingo-jogador-2", "oidc|operador", agora.AddMilliseconds(1), CancellationToken.None);
         await _rodadas.TransicionarAsync(
             rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
             "Preparada.", "oidc|operador", false, agora.AddSeconds(1), CancellationToken.None);
@@ -2473,6 +2503,10 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var agora = DateTimeOffset.UtcNow;
         var rodadaId = await _rodadas.CriarAsync(
             "oidc|operador-aud016", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|aud016-jogador-1", "oidc|operador-aud016", agora.AddMilliseconds(10), CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|aud016-jogador-2", "oidc|operador-aud016", agora.AddMilliseconds(1), CancellationToken.None);
         await _rodadas.TransicionarAsync(
             rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
             "Preparada.", "oidc|operador-aud016", false,
@@ -2524,6 +2558,10 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var agora = DateTimeOffset.UtcNow;
         var rodadaId = await _rodadas.CriarAsync(
             "oidc|operador-etapa-aud016", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|aud016-etapa-jogador-1", "oidc|operador-etapa-aud016", agora.AddMilliseconds(10), CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|aud016-etapa-jogador-2", "oidc|operador-etapa-aud016", agora.AddMilliseconds(1), CancellationToken.None);
         await _rodadas.TransicionarAsync(
             rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
             "Preparada.", "oidc|operador-etapa-aud016", false,
