@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using NeaLotoBingo.Dominio.Cartelas;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 using Npgsql;
@@ -14,7 +15,7 @@ public static class RotasCartelas
         rotas.MapPost("/api/v1/rodadas/{rodadaId:guid}/cartelas", async (
             Guid rodadaId,
             DistribuirCartelaRequest requisicao,
-            RepositorioCartelasPostgreSQL repositorio,
+            [FromServices] RepositorioCartelasPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             if (string.IsNullOrWhiteSpace(requisicao.UsuarioSub) || requisicao.Ordem <= 0)
@@ -66,8 +67,8 @@ public static class RotasCartelas
         rotas.MapGet("/api/v1/rodadas/{rodadaId:guid}/minhas-cartelas", async (
             Guid rodadaId,
             ClaimsPrincipal usuario,
-            RepositorioParticipacaoRodadaPostgreSQL participacoes,
-            RepositorioCartelasPostgreSQL repositorio,
+            [FromServices] RepositorioParticipacaoRodadaPostgreSQL participacoes,
+            [FromServices] RepositorioCartelasPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             var sub = usuario.FindFirst("sub")?.Value;
