@@ -14,9 +14,10 @@ import {
   obterAgendamentoRodada,
   criarAgendamentoRodada,
   reagendarRodada,
-  cancelarAgendamentoRodada
+  cancelarAgendamentoRodada,
+  listarAgendamentos
 } from "./api/cliente";
-import type { AgendamentoRodadaApi, ConfiguracaoPremiacaoRodadaApi, RodadaSalaApi, SalaApi } from "./modelos";
+import type { AgendamentoRodadaApi, ConfiguracaoPremiacaoRodadaApi, PaginaAgendamentosRodadaApi, RodadaSalaApi, SalaApi } from "./modelos";
 
 interface PropriedadesPainelOperador {
   token: string;
@@ -49,6 +50,42 @@ export function PainelOperador({ token, aoAbrirRodada }: PropriedadesPainelOpera
   const [capacidade, setCapacidade] = useState("90");
   const [erro, setErro] = useState<string | null>(null);
   const [mensagem, setMensagem] = useState<string | null>(null);
+  const [paginaAgendamentos, setPaginaAgendamentos] = useState<PaginaAgendamentosRodadaApi | null>(null);
+  const [estadoAgendamentoFiltro, setEstadoAgendamentoFiltro] = useState("");
+  const [deAgendamentoFiltro, setDeAgendamentoFiltro] = useState("");
+  const [ateAgendamentoFiltro, setAteAgendamentoFiltro] = useState("");
+  const [carregandoAgendamentos, setCarregandoAgendamentos] = useState(false);
+  const tamanhoPaginaAgendamentos = 10;
+
+  async function carregarAgendamentos(pagina = 1) {
+    setCarregandoAgendamentos(true);
+    try {
+      const de = deAgendamentoFiltro
+        ? new Date(deAgendamentoFiltro).toISOString()
+        : undefined;
+      const ate = ateAgendamentoFiltro
+        ? new Date(ateAgendamentoFiltro).toISOString()
+        : undefined;
+      if (de && ate && new Date(de).getTime() > new Date(ate).getTime()) {
+        throw new Error("A data inicial não pode ser posterior à data final.");
+      }
+      const resultado = await listarAgendamentos(token, {
+        estado: estadoAgendamentoFiltro || undefined,
+        de,
+        ate,
+        pagina,
+        tamanho: tamanhoPaginaAgendamentos
+      });
+      setPaginaAgendamentos(resultado);
+      setErro(null);
+    } catch (falha) {
+      setErro(falha instanceof Error
+        ? falha.message
+        : "Não foi possível consultar os agendamentos.");
+    } finally {
+      setCarregandoAgendamentos(false);
+    }
+  }
 
   async function carregarSalas() {
     try {
@@ -151,6 +188,80 @@ export function PainelOperador({ token, aoAbrirRodada }: PropriedadesPainelOpera
 
       {mensagem && <p className="mensagem sucesso" role="status">{mensagem}</p>}
       {erro && <p className="mensagem erro" role="alert">{erro}</p>}
+
+      <section className="config-premiacao-operador" aria-label="Lista geral de agendamentos">
+        <div>
+          <strong>Agendamentos programados</strong>
+          <small>Consulta por estado e período. Os horários são apresentados no fuso local deste dispositivo.</small>
+        </div>
+        <div className="form-associar">
+          <label>Estado
+            <select value={estadoAgendamentoFiltro} onChange={(evento) => setEstadoAgendamentoFiltro(evento.target.value)}>
+              <option value="">Todos</option>
+              <option value="AGENDADO">Agendado</option>
+              <option value="PROCESSANDO">Processando</option>
+              <option value="EXECUTADO">Executado</option>
+              <option value="CANCELADO">Cancelado</option>
+              <option value="OBSOLETO">Obsoleto</option>
+              <option value="FALHA_REPROCESSAVEL">Falha reprocessável</option>
+            </select>
+          </label>
+          <label>De
+            <input type="datetime-local" value={deAgendamentoFiltro} onChange={(evento) => setDeAgendamentoFiltro(evento.target.value)} />
+          </label>
+          <label>Até
+            <input type="datetime-local" value={ateAgendamentoFiltro} onChange={(evento) => setAteAgendamentoFiltro(evento.target.value)} />
+          </label>
+          <button className="botao pequeno secundario" disabled={carregandoAgendamentos} onClick={() => void carregarAgendamentos(1)}>
+            {carregandoAgendamentos ? "Consultando…" : "Consultar agendamentos"}
+          </button>
+        </div>
+        {paginaAgendamentos && (
+          <>
+            <div className="lista-salas">
+              {paginaAgendamentos.itens.map((item) => (
+                <article className="sala-operador" key={item.id}>
+                  <div className="sala-cabecalho">
+                    <div>
+                      <strong>Rodada {item.rodadaId.slice(0, 8)}</strong>
+                      <small>
+                        {new Date(item.programadaParaUtc).toLocaleString("pt-BR")}
+                        {" · "}{item.tentativas} tentativa(s)
+                      </small>
+                    </div>
+                    <span className="estado">{item.estado}</span>
+                  </div>
+                  {item.ultimaFalha && <p className="mensagem erro">{item.ultimaFalha}</p>}
+                  <div className="acoes-sala">
+                    <button className="botao pequeno texto" onClick={() => aoAbrirRodada(item.rodadaId)}>Abrir rodada</button>
+                  </div>
+                </article>
+              ))}
+              {paginaAgendamentos.itens.length === 0 && <p className="texto-suave">Nenhum agendamento encontrado para os filtros informados.</p>}
+            </div>
+            <div className="acoes-sala">
+              <button
+                className="botao pequeno secundario"
+                disabled={carregandoAgendamentos || paginaAgendamentos.pagina <= 1}
+                onClick={() => void carregarAgendamentos(paginaAgendamentos.pagina - 1)}
+              >
+                Anterior
+              </button>
+              <small>
+                Página {paginaAgendamentos.pagina} de {Math.max(1, Math.ceil(paginaAgendamentos.total / paginaAgendamentos.tamanho))}
+                {" · "}{paginaAgendamentos.total} registro(s)
+              </small>
+              <button
+                className="botao pequeno secundario"
+                disabled={carregandoAgendamentos || paginaAgendamentos.pagina >= Math.ceil(paginaAgendamentos.total / paginaAgendamentos.tamanho)}
+                onClick={() => void carregarAgendamentos(paginaAgendamentos.pagina + 1)}
+              >
+                Próxima
+              </button>
+            </div>
+          </>
+        )}
+      </section>
 
       <div className="lista-salas">
         {salas.map((sala) => (
