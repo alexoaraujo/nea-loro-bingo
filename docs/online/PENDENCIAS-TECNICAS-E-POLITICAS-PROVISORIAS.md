@@ -1796,3 +1796,58 @@ A falha crítica anteriormente anunciada foi reclassificada como **falso positiv
 O script `Seguranca/01_papeis_e_grants_neon.sql` foi lido estaticamente. Ele cria papéis sem senha, limita privilégios de runtime e leitor de auditoria, configura privilégios padrão para objetos criados pelo proprietário e exige que o migrador assuma explicitamente `nea_loto_owner`. Ainda é necessário comprovar sua execução com papéis não-superusuários em PostgreSQL 18 compatível com Neon, especialmente a transferência de propriedade do schema `public`, a associação do papel administrativo ao proprietário e a aplicação de privilégios padrão. Não foi aplicado em Neon nem em banco persistente.
 
 **Nenhuma migration foi executada em banco persistente. PRODUCTION: HOLD.**
+
+
+## 40. Resultado final do CI 346 da linha online — 2026-12-20
+
+Esta seção atualiza e substitui o estado provisório “em andamento” registrado na seção 39. A consulta final ao GitHub Actions confirmou:
+
+- Repositório: `alexoaraujo/nea-loro-bingo`.
+- Branch executada: `platform/online-foundation`.
+- Workflow: **Testes do servidor .NET**.
+- Run: **346**, ID `50626034240`.
+- Commit exato testado: `f22c14a5c72528c007e964a523170a294b34af1f`.
+- Resultado global: **SUCCESS**.
+- Job “Compilar e testar domínio”: **SUCCESS**.
+- Job “Validar backup e restauração PostgreSQL 18”: **SUCCESS**.
+
+### 40.1 Contagem de testes confirmada nos logs
+
+Os logs integrais do job de domínio registram:
+
+| Suíte | Aprovados | Falhas | Ignorados |
+|---|---:|---:|---:|
+| Persistência / integração PostgreSQL 18 | 52 | 0 | 0 |
+| Domínio | 36 | 0 | 0 |
+| API HTTP | 18 | 0 | 0 |
+| **Total** | **106** | **0** | **0** |
+
+As três compilações reportadas nos logs terminaram com **0 warnings e 0 errors**. O job de backup/restauração criou dois registros sintéticos, gerou backup PostgreSQL em formato customizado, restaurou-o em banco descartável independente e verificou a consulta de integridade com retorno `2:integridade-pos-restauracao:registro-sintetico-de-validacao`.
+
+### 40.2 Evidências publicadas
+
+- Artefato de testes: `testes-servidor-dotnet`, ID `17365229247`, SHA-256 do pacote `fec678e6462962b9710eb58933547b143b96e63cfae7dda20613c18d12414797`.
+- Artefato de backup/restauração: `evidencia-backup-restauracao-postgresql`, ID `17365982780`, SHA-256 do pacote `0e6af98f4349d4ac59340cdfbc92dd8162b39455707693334567b4197ea95a58`.
+- SHA-256 do dump PostgreSQL: `c99c73f9d104e0f9ec657a38cb62392ccbb9c2501623c67c43078fddab93908e`.
+
+### 40.3 Interpretação técnica e limites
+
+O PostgreSQL registrou mensagens ERROR/FATAL durante testes de integridade negativa, incluindo rejeições de FKs, unicidade, imutabilidade, privilégios e autenticação. Essas mensagens aparecem nos logs do servidor porque os testes exercitam operações inválidas e esperam sua rejeição; as 52 verificações da suíte de persistência terminaram aprovadas. Não classificar tais mensagens isoladamente como falhas da execução, mas mantê-las disponíveis para auditoria.
+
+O resultado comprova a execução das suítes listadas no SHA informado e o fluxo de backup/restauração sintético. **Não comprova**:
+- aplicação de todas as migrations 001–019 em banco persistente;
+- compatibilidade integral do script de papéis/grants com Neon;
+- homologação funcional completa de cliente, operador e administrador;
+- testes multiplataforma, carga, segurança externa ou operação real de WebSocket;
+- prontidão para produção.
+
+### 40.4 Próximas atividades e bloqueios
+
+1. Executar e registrar a cadeia completa de migrations 001–019 em PostgreSQL 18 descartável, com validação de constraints e rollback.
+2. Criar teste descartável específico para o script de papéis/grants, usando papéis não-superusuários e reproduzindo as restrições do Neon; não executar no projeto Neon persistente.
+3. Revisar os artefatos TRX e os testes negativos para confirmar cobertura e intenção de cada rejeição.
+4. Continuar a matriz de testes de concorrência, reconexão/recuperação de eventos SignalR, autorização e auditoria.
+5. Preservar a divergência entre `development` e `platform/online-foundation`; nenhuma integração automática autorizada.
+6. Atualizar a documentação de referência na branch `development` com resultados por SHA, sem atribuir a ela os testes executados na branch online.
+
+**Conclusão:** CI 346 aprovado para o escopo executado: **106/106 testes, 0 falhas, 0 ignorados**, mais backup/restauração sintéticos aprovados. Isso é aprovação de CI, não homologação final do produto. Nenhum banco persistente foi modificado. **PRODUCTION: HOLD.**
