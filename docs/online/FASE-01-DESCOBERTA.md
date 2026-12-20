@@ -176,7 +176,7 @@ A cartela implementada possui 15 números em matriz 3x9, cinco por linha, com um
 - Compilações sem avisos ou erros.
 - Job de backup/restauração PostgreSQL 18 descartável: SUCCESS.
 - Testes de falha de conexão e ausência de configuração PostgreSQL: rota de negócio 503; identidade 200; saúde 200; prontidão 503.
-- A primeira execução do cenário sem configuração (50571809337) falhou em 4/18 HTTP por inferência de parâmetros de serviço. A causa foi corrigida com `[FromServices]` explícito nas rotas e a suíte integral foi reexecutada com sucesso.
+- A primeira execução do cenário sem configuração (50571809337) falhou em 4/18 HTTP por inferência de parâmetros de serviço. A causa foi corrigida com `[FromServices]` explícito nas rotas e a suíte integral foi reexecutada com sucesso. Os runs intermediários 327–335 também falharam porque os atributos foram aplicados por arquivo em commits sucessivos; o run 336 validou o conjunto completo de dez áreas de rotas e 20 parâmetros anotados.
 
 ### Neon exclusivo
 
