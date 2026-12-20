@@ -15,6 +15,13 @@ public sealed class HubPainelPublico(
 {
     public static string Grupo(Guid rodadaId) => $"painel-publico:{rodadaId:N}";
 
+    public static bool EventoVisivelNoPainel(string tipoEvento) =>
+        tipoEvento is "BOLA_SORTEADA"
+            or "ETAPA_PREMIACAO_CONCLUIDA"
+            or "ACUMULADO_RESULTADO_APURADO"
+            or "ESTADO_RODADA_ALTERADO"
+            or "RODADA_CONCLUIDA";
+
     public async Task InscreverRodada(Guid rodadaId)
     {
         var validador = servicos.GetService<IValidadorRodadaPublica>();
