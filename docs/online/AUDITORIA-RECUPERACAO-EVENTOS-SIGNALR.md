@@ -26,3 +26,11 @@ Comprovar que um cliente pode recuperar eventos após desconexão usando cursor 
 Os testes cobrem recuperação via API e autorização de negociação, mas não simulam perda real de rede em navegador, reconexão automática do cliente React, transporte WebSocket em dispositivos móveis, latência nem entrega ponta a ponta. Esses itens permanecem na homologação E2E.
 
 **Production: HOLD.**
+
+
+## Registro de falha e correção — primeira execução CI
+
+- Run 50563753621: persistência e domínio passaram; a suíte HTTP registrou 12/13.
+- Falha: `HubSignalRAceitaNegociacaoDeUsuarioAutenticado` esperava 200, mas recebeu 405 Method Not Allowed.
+- Causa raiz: o teste usou GET para a rota de negociação SignalR. O protocolo exige POST; a falha estava no método HTTP do teste, não na autorização do Hub.
+- Correção: as duas verificações de negociação agora usam POST. A execução integral será repetida antes de aprovar AUD-20.
