@@ -3047,3 +3047,14 @@ Pendências funcionais e de homologação permanecem: E2E de navegador para agen
 - CI `50666117688` está QUEUED na última consulta. Não declarar o ciclo completo aprovado até concluir e inspecionar os logs.
 
 **Production: HOLD. Neon persistente sem alterações.**
+
+
+### Revisão do fluxo inicial de consulta do agendamento — correção preventiva e novo CI (20/12/2026)
+
+- CI `50666117688`: unitários 11/11 e build aprovados; dois E2E existentes passaram; o cenário CRUD falhou porque o estado AGENDADO não apareceu no cartão após a ação de criação dentro do timeout. A causa não foi mascarada nem atribuída ao servidor sem evidência.
+- Revisão do componente identificou que as ações de agendar/reagendar podiam ficar disponíveis enquanto a consulta inicial do agendamento ainda estava em andamento. Foi introduzido estado explícito `consultandoAgendamento`, indicação visual de consulta e bloqueio dos botões até a resposta da API, evitando corrida entre leitura inicial e escrita.
+- Correção de interface: commit `f7f199dd4b5f2cc402d0d248243199f08895a6f2`.
+- O E2E agora aguarda o GET inicial e a habilitação efetiva do botão antes de criar: commit `c5a08177369501a5d6690a26f890bb1a06676044`.
+- CI `50666343350` está QUEUED na última consulta. O cenário CRUD completo continua não aprovado até execução integral e inspeção dos logs.
+
+**Production: HOLD. Neon persistente sem alterações.**
