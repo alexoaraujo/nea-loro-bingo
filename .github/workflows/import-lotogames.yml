@@ -1,0 +1,42 @@
+name: Import lotogames
+
+on:
+  push:
+    paths:
+      - .github/workflows/import-lotogames.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout destino
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Obter diretório de origem
+        run: |
+          git clone --depth 1 https://github.com/alexoaraujo/loto.git /tmp/loto
+          test -d /tmp/loto/lotogames
+          mkdir -p projects
+          if [ -e projects/lotogames ]; then
+            echo 'projects/lotogames já existe; interrompendo para não sobrescrever.'
+            exit 1
+          fi
+          cp -a /tmp/loto/lotogames projects/lotogames
+      - name: Validar cópia e publicar
+        run: |
+          test -d projects/lotogames
+          files=$(find projects/lotogames -type f | wc -l)
+          dirs=$(find projects/lotogames -type d | wc -l)
+          echo "Arquivos copiados: $files"
+          echo "Diretórios copiados: $dirs"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add projects/lotogames
+          git commit -m 'feat: importar diretório lotogames'
+          git push origin HEAD:main
