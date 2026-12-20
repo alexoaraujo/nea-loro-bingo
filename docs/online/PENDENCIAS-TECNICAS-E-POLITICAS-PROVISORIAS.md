@@ -1851,3 +1851,45 @@ O resultado comprova a execução das suítes listadas no SHA informado e o flux
 6. Atualizar a documentação de referência na branch `development` com resultados por SHA, sem atribuir a ela os testes executados na branch online.
 
 **Conclusão:** CI 346 aprovado para o escopo executado: **106/106 testes, 0 falhas, 0 ignorados**, mais backup/restauração sintéticos aprovados. Isso é aprovação de CI, não homologação final do produto. Nenhum banco persistente foi modificado. **PRODUCTION: HOLD.**
+
+
+## 41. Auditoria de escopo do CI 346 — cadeia de migrations e limites do backup — 2026-12-20
+
+Após a aprovação do CI 346, foi feita leitura direta do workflow e do código de integração na branch `platform/online-foundation`, no SHA `f22c14a5c72528c007e964a523170a294b34af1f`.
+
+### 41.1 Cadeia de migrations executada pela suíte de persistência
+
+O arquivo `NeaLotoBingo.Persistencia.Testes/RepositorioSorteioPostgreSQLTests.cs` implementa `IAsyncLifetime`. Em `InitializeAsync()`, ele:
+
+1. Abre conexão PostgreSQL usando `NEA_TEST_DATABASE_URL`.
+2. Enumera os arquivos `*.sql` do diretório de saída com ordenação.
+3. Lê cada script e executa o SQL no PostgreSQL por `NpgsqlCommand.ExecuteNonQueryAsync()`.
+4. Só depois inicializa os cenários de teste.
+
+O projeto de testes inclui os scripts de `Migrations/*.sql` na raiz do diretório de saída. A configuração separa os scripts de segurança em `Seguranca/`; o enumerador mostrado busca apenas `*.sql` diretamente na raiz, portanto o script de papéis/grants não é executado por esse mecanismo.
+
+A listagem da pasta de migrations na branch online contém os arquivos numerados 001 a 019. Com isso, a suíte de integração PostgreSQL que passou (52/52 no CI 346) executou a cadeia de migrations da aplicação em PostgreSQL 18 descartável antes dos testes. Esta evidência corrige a pendência anterior da seção 40.4 quanto à execução descartável da cadeia: **a execução 001–019 ocorreu dentro da suíte de integração**.
+
+### 41.2 O que permanece não comprovado
+
+- O script `Seguranca/01_papeis_e_grants_neon.sql` não foi executado pelo ciclo acima; seu teste com papéis não-superusuários continua pendente.
+- A execução das migrations foi feita com a credencial de serviço de teste `postgres` (superusuário do container), não com o papel `nea_loto_migrator`.
+- O workflow não registra uma etapa explícita de rollback completo da cadeia 001–019 nem uma segunda aplicação idempotente isolada com verificação de estado.
+- Não foi demonstrado que a mesma sequência e permissões funcionam no Neon com os papéis de produção.
+- Nenhuma migration foi aplicada a Neon, SQL Server legado ou dbBingo.
+
+### 41.3 Escopo real da validação de backup
+
+O workflow `.github/workflows/servidor-dotnet.yml` cria uma tabela sintética `evidencia_recuperacao` com dois registros, executa `pg_dump -Fc`, gera SHA-256, restaura em banco descartável separado e compara a consulta de retorno esperada.
+
+Portanto, o job aprovado comprova o fluxo técnico básico de dump customizado, checksum e restauração de uma massa sintética pequena. **Não é ainda um ensaio de backup/restore do banco completo do NEA Loto Bingo**, nem valida RPO/RTO, roles, extensões, grandes volumes, restauração de ambiente ou consistência de dados de uma rodada real.
+
+### 41.4 Próximas ações priorizadas
+
+1. Criar teste descartável dedicado para `01_papeis_e_grants_neon.sql`, com usuários não-superusuários e privilégios equivalentes aos suportados no Neon.
+2. Testar a cadeia 001–019 com papel migrador dedicado, em PostgreSQL 18 descartável, sem privilégios de superusuário.
+3. Testar reaplicação/idempotência e rollback em banco descartável, documentando o resultado real.
+4. Ampliar o backup/restore para incluir o schema completo produzido pelas migrations, dados sintéticos relacionais e verificação de constraints, índices, funções e triggers.
+5. Manter os bancos persistentes intocados até autorização e plano de homologação.
+
+**Conclusão:** a aprovação 106/106 do CI 346 inclui execução da cadeia de migrations 001–019 dentro dos testes de persistência, em PostgreSQL 18 descartável e com usuário superusuário de teste. Não inclui execução do script de grants Neon nem backup integral do banco da aplicação. **PRODUCTION: HOLD.**
