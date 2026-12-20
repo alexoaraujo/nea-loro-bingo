@@ -512,6 +512,54 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RecuperacaoDeEventosEmPaginasNaoPerdeNemDuplicaEventos()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync(
+            "oidc|operador-aud20", agora, CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada para teste de reconexão.", "oidc|operador-aud20", false,
+            agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta para teste de reconexão.", "oidc|operador-aud20", false,
+            agora.AddSeconds(2), CancellationToken.None);
+
+        for (var indice = 0; indice < 20; indice++)
+        {
+            await _repositorio.PersistirProximaBolaAsync(
+                rodadaId, 41, $"aud20-evento-{indice}",
+                agora.AddSeconds(3 + indice), CancellationToken.None);
+        }
+
+        const int tamanhoPagina = 7;
+        var cursor = 0;
+        var recuperados = new List<dynamic>();
+        while (true)
+        {
+            var pagina = await _eventos.ObterAposAsync(
+                rodadaId, cursor, tamanhoPagina, CancellationToken.None);
+            if (pagina.Count == 0)
+                break;
+
+            Assert.True(pagina.Count <= tamanhoPagina);
+            Assert.All(pagina, evento => Assert.True(evento.Sequencia > cursor));
+            recuperados.AddRange(pagina);
+            cursor = pagina[^1].Sequencia;
+        }
+
+        Assert.Equal(23, recuperados.Count);
+        Assert.Equal(Enumerable.Range(1, 23), recuperados.Select(item => item.Sequencia));
+        Assert.Equal(23, recuperados.Select(item => item.EventoId).Distinct().Count());
+
+        var semNovosEventos = await _eventos.ObterAposAsync(
+            rodadaId, cursor, tamanhoPagina, CancellationToken.None);
+        Assert.Empty(semNovosEventos);
+    }
+
+
+    [Fact]
     public async Task ParticipanteAssociadoPodeEntrarNaRodada()
     {
         var rodadaId = await CriarRodadaAsync("ABERTA");
