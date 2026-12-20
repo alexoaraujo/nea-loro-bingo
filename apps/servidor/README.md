@@ -2,6 +2,8 @@
 
 Código do servidor em .NET 10. Todo o conteúdo e as mensagens da aplicação devem permanecer em português do Brasil, preservando nomes técnicos de protocolos e bibliotecas.
 
+> **Aviso de divergência entre branches:** este documento acompanha a linha de implementação mais avançada em `platform/online-foundation`. A branch `development` está divergente (235 commits à frente em `platform/online-foundation` e 31 commits exclusivos em `development`, a partir da base comum identificada). Na consulta de `development`, migrations 012–019 e o script `Seguranca/01_papeis_e_grants_neon.sql` não foram encontrados. Não presuma que todos os módulos e migrations descritos abaixo estejam presentes na branch `development`; a aprovação CI 65/65 da run 338 vale somente para o código dessa branch. A integração está bloqueada até reconciliação e nova validação.
+
 ## Módulos
 
 - `NeaLotoBingo.Dominio`: regras puras de sorteio LOTO 90, cartela lógica tradicional 3x9 (15 números) e projeção compacta 3x5 da mesma cartela, vínculo cartela/jogador/rodada, marcação automática, padrões tradicionais de premiação e máquina de estados.
