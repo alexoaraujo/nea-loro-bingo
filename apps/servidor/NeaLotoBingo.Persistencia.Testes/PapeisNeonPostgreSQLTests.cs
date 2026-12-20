@@ -1,4 +1,5 @@
 using Npgsql;
+using NeaLotoBingo.Dominio.Apuracao;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 
 namespace NeaLotoBingo.Persistencia.Testes;
@@ -227,6 +228,24 @@ public sealed class PapeisNeonPostgreSQLTests
             };
             await using (var fonteDadosRuntime = NpgsqlDataSource.Create(runtimeCs.ConnectionString))
             {
+                var agoraRuntime = DateTimeOffset.UtcNow;
+                var repositorioRodada = new RepositorioRodadaPostgreSQL(fonteDadosRuntime);
+                var rodadaConfiguracaoId = await repositorioRodada.CriarAsync(
+                    "teste:runtime",
+                    agoraRuntime,
+                    CancellationToken.None);
+                await repositorioRodada.ConfigurarPremiacaoAsync(
+                    rodadaConfiguracaoId,
+                    new ConfiguracaoPremiacaoRodada(quadraHabilitada: true),
+                    "teste:runtime",
+                    agoraRuntime.AddSeconds(1),
+                    CancellationToken.None);
+                var configuracaoRuntime = await repositorioRodada.ObterConfiguracaoPremiacaoAsync(
+                    rodadaConfiguracaoId, CancellationToken.None);
+                Assert.NotNull(configuracaoRuntime);
+                Assert.True(configuracaoRuntime.QuadraHabilitada);
+                Assert.False(configuracaoRuntime.Congelada);
+
                 var repositorioAgendamento = new RepositorioAgendamentoRodadaPostgreSQL(fonteDadosRuntime);
                 await repositorioAgendamento.ReagendarAsync(
                     rodadaRuntimeId,
