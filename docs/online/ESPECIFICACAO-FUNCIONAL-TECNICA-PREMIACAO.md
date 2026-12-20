@@ -480,3 +480,65 @@ A transação deve persistir bola, transições de estado, todos os vencedores s
 Este adendo amplia o catálogo anterior: Quadra e Bingo Consolação são agora modalidades obrigatórias da especificação. O antigo Acumulado Extra passa a ser denominado **Acumulado / Top Bola**. "Dupla Linha" e "Duplo Loto" são aliases da mesma faixa. A referência anterior que descrevia apenas Uma Linha, Duas Linhas, Bingo e Acumulado deve ser lida com estas ampliações.
 
 Nenhuma alteração desta especificação autoriza produção, movimentação financeira real ou conexão ao banco legado. Permanecem válidas as restrições de uso exclusivo do Neon novo autorizado, documentação em português do Brasil na branch `development`, preservação dos dados existentes e **PRODUCTION: HOLD**.
+
+
+## 17. Decisão normativa complementar — premiações padrão e especiais por rodada (20/12/2026)
+
+Esta seção registra a decisão mais recente do responsável e prevalece sobre qualquer trecho anterior que trate Quadra, Dupla-Linha, Duplo Loto ou Bingo Consolação como premiação automaticamente habilitada em todas as rodadas.
+
+### 17.1 Premiações padrão de todas as rodadas
+
+Toda rodada deve iniciar sua configuração com estas premiações padrão habilitadas:
+
+1. **Linha:** primeira cartela elegível a completar uma linha horizontal inteira (cinco números).
+2. **Bingo:** primeira cartela elegível a completar os quinze números da cartela; é o Bingo principal.
+3. **Acumulado:** premiação vinculada ao Bingo principal, sujeita ao limite de bolas configurado para a rodada. O valor de referência atualmente definido é até a 40ª bola, inclusive; a elegibilidade pertence aos vencedores do Bingo principal, nunca ao Bingo Consolação.
+
+A configuração padrão deve ser materializada e congelada na configuração versionada da rodada. Não depender de valores implícitos do código nem de configuração global mutável após o início.
+
+### 17.2 Premiações especiais opcionais por rodada
+
+As modalidades abaixo são especiais e **não ficam habilitadas automaticamente em todas as rodadas**. O administrador/operador autorizado deve selecioná-las na configuração de uma rodada previamente determinada/agendada, antes de seu início:
+
+- **Quadra:** completar os quatro cantos definidos na seção 17.3.
+- **Dupla-Linha:** completar duas linhas horizontais inteiras na mesma cartela (dez números). “Dupla-Linha” é o nome oficial da modalidade; “Duplo Loto” somente poderá ser tratado como alias de apresentação/catálogo, sem gerar prêmio duplicado.
+- **Bingo Consolação:** primeira cartela elegível a completar os quinze números após o corte em que o Bingo principal foi definido, conforme a regra de continuidade e exclusão dos cartões vencedores do principal.
+
+Cada rodada deve persistir explicitamente quais modalidades especiais estão habilitadas, sua configuração e a versão da regra. Se não estiver habilitada, a etapa não será apurada nem impedirá o encerramento da rodada. A habilitação deve ocorrer antes do início; não é permitido ativar ou desativar retroativamente uma modalidade após a primeira bola.
+
+### 17.3 Definição aprovada dos quatro cantos da Quadra
+
+A Quadra considera como seus quatro cantos os seguintes números ocupados da cartela lógica:
+
+- primeiro número ocupado da primeira linha;
+- último número ocupado da primeira linha;
+- primeiro número ocupado da terceira linha;
+- último número ocupado da terceira linha.
+
+A cartela somente conquista Quadra quando os quatro números estiverem marcados pelo histórico de bolas persistidas. A definição é lógica e independente da apresentação visual: aplica-se igualmente aos formatos 3×5 e 3×9. No formato 3×9, espaços vazios não são cantos e nunca podem ser considerados números. O gerador/validador deve persistir ou derivar sem ambiguidade as quatro posições lógicas, e testes devem provar equivalência entre as duas apresentações.
+
+### 17.4 Regras de progressão e coexistência
+
+- Linha, Bingo e Acumulado compõem a configuração padrão de toda rodada.
+- Quadra, Dupla-Linha e Bingo Consolação somente são apurados quando habilitados naquela rodada.
+- Ganhar Quadra, Linha ou Dupla-Linha não elimina cartela nem jogador de qualquer etapa posterior.
+- Bingo Consolação só pode ser apurado quando habilitado e depois de definido o Bingo principal. Os cartões que venceram o Bingo principal são excluídos da disputa da Consolação; outros cartões do mesmo jogador continuam elegíveis.
+- O sorteio continua após o Bingo principal somente quando a Consolação estiver habilitada e ainda puder ser decidida. Se não estiver habilitada, aplica-se o encerramento normal após persistência do Bingo principal e do Acumulado elegível.
+- O Acumulado/Top Bola permanece vinculado exclusivamente ao Bingo principal e ao limite configurado na rodada.
+- Empates no mesmo corte continuam sujeitos ao reconhecimento de todos os vencedores; rateio por jogador distinto, registrando todas as cartelas vencedoras, conforme decisão já confirmada.
+
+### 17.5 Critérios adicionais de aceite
+
+| ID | Cenário | Resultado esperado |
+|---|---|---|
+| PR-035 | Criar rodada padrão | Linha, Bingo e Acumulado habilitados por padrão |
+| PR-036 | Rodada sem especiais | Quadra, Dupla-Linha e Consolação não são apuradas |
+| PR-037 | Rodada especial | Somente modalidades especiais selecionadas antes do início são apuradas |
+| PR-038 | Alterar especiais após primeira bola | Operação recusada e auditada |
+| PR-039 | Quadra em cartela 3×5 | Avalia primeiro/último ocupados das linhas 1 e 3 |
+| PR-040 | Quadra em cartela 3×9 | Mesmos quatro números lógicos; espaços vazios ignorados |
+| PR-041 | Dupla-Linha habilitada | Reconhece duas linhas completas sem duplicar com alias Duplo Loto |
+| PR-042 | Consolação desabilitada | Bingo principal pode encerrar a rodada sem sorteio adicional |
+| PR-043 | Consolação habilitada | Continua o sorteio após o Bingo principal para apurar a etapa especial |
+
+**Estado:** regra de configuração por rodada e geometria da Quadra aprovadas funcionalmente. Implementação, migrations compatíveis e execução dos testes PR-035 a PR-043 permanecem pendentes até evidência real. PRODUCTION: HOLD.
