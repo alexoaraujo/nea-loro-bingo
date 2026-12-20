@@ -10,7 +10,11 @@ import {
   sortearProximaBola,
   transicionarRodada,
   obterConfiguracaoPremiacaoRodada,
-  configurarPremiacaoRodada
+  configurarPremiacaoRodada,
+  obterAgendamentoRodada,
+  criarAgendamentoRodada,
+  reagendarRodada,
+  cancelarAgendamentoRodada
 } from "./api/cliente";
 import type { ConfiguracaoPremiacaoRodadaApi, RodadaSalaApi, SalaApi } from "./modelos";
 
@@ -196,6 +200,9 @@ function CartaoRodadaOperador({
   const [configuracaoPremiacao, setConfiguracaoPremiacao] = useState<ConfiguracaoPremiacaoRodadaApi | null>(null);
   const [carregandoPremiacao, setCarregandoPremiacao] = useState(false);
   const [salvandoPremiacao, setSalvandoPremiacao] = useState(false);
+  const [agendamento, setAgendamento] = useState<AgendamentoRodadaApi | null>(null);
+  const [dataHoraAgendada, setDataHoraAgendada] = useState("");
+  const [salvandoAgendamento, setSalvandoAgendamento] = useState(false);
   const opcoes = proximosEstados[rodada.estado] ?? [];
 
   useEffect(() => {
@@ -220,6 +227,24 @@ function CartaoRodadaOperador({
       })
       .finally(() => {
         if (ativo) setCarregandoPremiacao(false);
+      });
+    return () => { ativo = false; };
+  }, [token, rodada.id, rodada.estado]);
+
+  useEffect(() => {
+    let ativo = true;
+    setAgendamento(null);
+    void obterAgendamentoRodada(token, rodada.id)
+      .then((resultado) => { if (ativo) setAgendamento(resultado); })
+      .catch((falha: unknown) => {
+        if (!ativo) return;
+        if (falha instanceof Error && falha.message.includes("HTTP 404")) {
+          setAgendamento(null);
+          return;
+        }
+        aoErro(falha instanceof Error
+          ? falha.message
+          : "Não foi possível consultar o agendamento da rodada.");
       });
     return () => { ativo = false; };
   }, [token, rodada.id, rodada.estado]);
@@ -256,6 +281,45 @@ function CartaoRodadaOperador({
         : "Não foi possível salvar as premiações especiais.");
     } finally {
       setSalvandoPremiacao(false);
+    }
+  }
+
+  async function salvarAgendamento() {
+    if (!dataHoraAgendada || salvandoAgendamento) return;
+    const dataLocal = new Date(dataHoraAgendada);
+    if (Number.isNaN(dataLocal.getTime()) || dataLocal.getTime() <= Date.now()) {
+      aoErro("Escolha uma data e hora futuras.");
+      return;
+    }
+    setSalvandoAgendamento(true);
+    try {
+      const horarioIsoUtc = dataLocal.toISOString();
+      const salvo = agendamento
+        ? await reagendarRodada(token, rodada.id, horarioIsoUtc)
+        : await criarAgendamentoRodada(token, rodada.id, horarioIsoUtc);
+      setAgendamento(salvo);
+      setMensagem(agendamento ? "Agendamento atualizado." : "Rodada agendada para abertura.");
+      aoErro(null);
+    } catch (falha) {
+      aoErro(falha instanceof Error ? falha.message : "Não foi possível salvar o agendamento.");
+    } finally {
+      setSalvandoAgendamento(false);
+    }
+  }
+
+  async function cancelarAgendamento() {
+    if (!agendamento || agendamento.estado !== "AGENDADO") return;
+    if (!window.confirm("Cancelar o agendamento desta rodada?")) return;
+    setSalvandoAgendamento(true);
+    try {
+      await cancelarAgendamentoRodada(token, rodada.id);
+      setAgendamento({ ...agendamento, estado: "CANCELADO", atualizadoEmUtc: new Date().toISOString() });
+      setMensagem("Agendamento cancelado.");
+      aoErro(null);
+    } catch (falha) {
+      aoErro(falha instanceof Error ? falha.message : "Não foi possível cancelar o agendamento.");
+    } finally {
+      setSalvandoAgendamento(false);
     }
   }
 
@@ -368,6 +432,47 @@ function CartaoRodadaOperador({
               <p className="texto-suave">Configuração bloqueada após o início do sorteio ou congelamento da rodada.</p>
             )}
           </>
+        )}
+      </section>
+      <section className="config-premiacao-operador" aria-label="Agendamento da rodada">
+        <div>
+          <strong>Agendamento de abertura</strong>
+          <small>O horário abre a rodada. O sorteio continua dependendo do comando do operador e de dois jogadores ativos.</small>
+        </div>
+        {agendamento && (
+          <p className="texto-suave">
+            Agendado para {new Date(agendamento.programadaParaUtc).toLocaleString("pt-BR")}
+            {" · "}{agendamento.estado}
+          </p>
+        )}
+        {(!agendamento || agendamento.estado === "AGENDADO") && (
+          <div className="form-associar">
+            <label>
+              Data e hora local
+              <input
+                type="datetime-local"
+                value={dataHoraAgendada}
+                onChange={(evento) => setDataHoraAgendada(evento.target.value)}
+                disabled={salvandoAgendamento}
+              />
+            </label>
+            <button
+              className="botao pequeno secundario"
+              disabled={!dataHoraAgendada || salvandoAgendamento}
+              onClick={() => void salvarAgendamento()}
+            >
+              {salvandoAgendamento ? "Salvando…" : agendamento ? "Reagendar" : "Agendar abertura"}
+            </button>
+            {agendamento?.estado === "AGENDADO" && (
+              <button
+                className="botao pequeno texto"
+                disabled={salvandoAgendamento}
+                onClick={() => void cancelarAgendamento()}
+              >
+                Cancelar agendamento
+              </button>
+            )}
+          </div>
         )}
       </section>
       <div className="acoes-rodada">
