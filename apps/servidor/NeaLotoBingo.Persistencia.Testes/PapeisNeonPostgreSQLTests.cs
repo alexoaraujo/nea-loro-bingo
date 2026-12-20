@@ -17,11 +17,10 @@ public sealed class PapeisNeonPostgreSQLTests
         await using var conexaoBootstrap = new NpgsqlConnection(superusuario.ConnectionString);
         await conexaoBootstrap.OpenAsync();
 
-        var ehSuperusuario = await ScalarAsync<bool>(
+        Assert.True(await ScalarAsync<bool>(
             conexaoBootstrap,
-            "SELECT rolsuper FROM pg_roles WHERE rolname = current_user;");
-        Assert.True(ehSuperusuario,
-            "O teste precisa de um PostgreSQL descartável com usuário de bootstrap; nunca use um banco persistente.");
+            "SELECT rolsuper FROM pg_roles WHERE rolname = current_user;"),
+            "O teste exige bootstrap superusuário em PostgreSQL descartável; nunca use banco persistente.");
 
         const string proprietario = "nea_loto_owner";
         const string migrador = "nea_loto_migrator";
@@ -43,14 +42,9 @@ public sealed class PapeisNeonPostgreSQLTests
 
         try
         {
-            await ExecuteAsync(conexaoBootstrap, $"CREATE ROLE {Q(proprietario)} NOLOGIN;");
-            criadosPapeis.Add(proprietario);
             await ExecuteAsync(conexaoBootstrap,
                 $"CREATE ROLE {Q(administrador)} LOGIN CREATEROLE PASSWORD '{senha}';");
             criadosPapeis.Add(administrador);
-
-            await ExecuteAsync(conexaoBootstrap,
-                $"GRANT {Q(proprietario)} TO {Q(administrador)} WITH ADMIN TRUE, SET TRUE, INHERIT FALSE;");
             await ExecuteAsync(conexaoBootstrap,
                 $"CREATE DATABASE {Q(banco)} OWNER {Q(administrador)};");
             criadoBanco = true;
@@ -63,84 +57,100 @@ public sealed class PapeisNeonPostgreSQLTests
                 Pooling = false
             };
 
-            await using var conexaoAdmin = new NpgsqlConnection(adminCs.ConnectionString);
-            await conexaoAdmin.OpenAsync();
-
-            await ExecuteAsync(conexaoAdmin, "ALTER SCHEMA public OWNER TO nea_loto_test_admin;");
-            await ExecuteAsync(conexaoAdmin, "GRANT CREATE ON SCHEMA public TO nea_loto_owner;");
-            await ExecuteAsync(conexaoAdmin, "GRANT CREATE ON DATABASE " + Q(banco) + " TO nea_loto_owner;");
-
-            await ExecuteAsync(conexaoAdmin, "SET ROLE nea_loto_owner;");
-            var diretorio = AppContext.BaseDirectory;
-            var migrations = Directory.GetFiles(diretorio, "*.sql")
-                .OrderBy(Path.GetFileName, StringComparer.Ordinal)
-                .ToArray();
-            Assert.NotEmpty(migrations);
-
-            foreach (var migrationPath in migrations)
+            await using (var conexaoAdmin = new NpgsqlConnection(adminCs.ConnectionString))
             {
-                var sql = await File.ReadAllTextAsync(migrationPath);
-                await ExecuteAsync(conexaoAdmin, sql, timeoutSeconds: 90);
+                await conexaoAdmin.OpenAsync();
+
+                // O próprio administrador CREATEROLE cria o owner. No PostgreSQL 18,
+                // essa associação automática tem ADMIN TRUE, mas SET FALSE.
+                await ExecuteAsync(conexaoAdmin, $"CREATE ROLE {Q(proprietario)} NOLOGIN;");
+                criadosPapeis.Add(proprietario);
+                await ExecuteAsync(conexaoAdmin, "ALTER SCHEMA public OWNER TO nea_loto_test_admin;");
+                await ExecuteAsync(conexaoAdmin, "GRANT CREATE ON SCHEMA public TO nea_loto_owner;");
+                await ExecuteAsync(conexaoAdmin,
+                    "GRANT CREATE ON DATABASE " + Q(banco) + " TO nea_loto_owner;");
             }
 
-            await ExecuteAsync(conexaoAdmin, "RESET ROLE;");
+            // O bootstrap usa SET ROLE somente para simular a execução das migrations
+            // como proprietário. O script de privilégios será executado abaixo pelo
+            // administrador CREATEROLE, sem SUPERUSER.
+            var migrationCs = new NpgsqlConnectionStringBuilder(superusuario)
+            {
+                Database = banco
+            };
+            await using (var conexaoMigracoes = new NpgsqlConnection(migrationCs.ConnectionString))
+            {
+                await conexaoMigracoes.OpenAsync();
+                await ExecuteAsync(conexaoMigracoes, "SET ROLE nea_loto_owner;");
+                var diretorio = AppContext.BaseDirectory;
+                var migrations = Directory.GetFiles(diretorio, "*.sql")
+                    .OrderBy(Path.GetFileName, StringComparer.Ordinal)
+                    .ToArray();
+                Assert.NotEmpty(migrations);
 
-            var scriptPath = Path.Combine(diretorio, "Seguranca", "01_papeis_e_grants_neon.sql");
+                foreach (var migrationPath in migrations)
+                {
+                    var sql = await File.ReadAllTextAsync(migrationPath);
+                    await ExecuteAsync(conexaoMigracoes, sql, timeoutSeconds: 90);
+                }
+            }
+
+            await using var conexaoExecucao = new NpgsqlConnection(adminCs.ConnectionString);
+            await conexaoExecucao.OpenAsync();
+
+            var scriptPath = Path.Combine(AppContext.BaseDirectory, "Seguranca", "01_papeis_e_grants_neon.sql");
             Assert.True(File.Exists(scriptPath), "O script de privilégios precisa estar publicado na saída dos testes.");
-            var script = await File.ReadAllTextAsync(scriptPath);
-            await ExecuteAsync(conexaoAdmin, script, timeoutSeconds: 90);
+            await ExecuteAsync(conexaoExecucao, await File.ReadAllTextAsync(scriptPath), timeoutSeconds: 90);
 
-            var membership = await ReadMembershipAsync(conexaoAdmin, migrador, proprietario);
-            Assert.False(membership.Inherit);
-            Assert.True(membership.CanSetRole);
+            var membershipMigrador = await ReadMembershipAsync(conexaoExecucao, migrador, proprietario);
+            Assert.False(membershipMigrador.Inherit);
+            Assert.True(membershipMigrador.CanSetRole);
 
-            var adminEhSuperusuario = await ScalarAsync<bool>(
-                conexaoAdmin,
-                "SELECT rolsuper FROM pg_roles WHERE rolname = current_user;");
-            Assert.False(adminEhSuperusuario);
+            var membershipAdministrador = await ReadMembershipAsync(conexaoExecucao, administrador, proprietario);
+            Assert.False(membershipAdministrador.Inherit);
+            Assert.True(membershipAdministrador.CanSetRole);
+            Assert.True(membershipAdministrador.HasAdminOption);
 
-            var runtimePodeCriar = await ScalarAsync<bool>(
-                conexaoAdmin,
-                "SELECT has_schema_privilege('nea_loto_runtime', 'public', 'CREATE');");
-            Assert.False(runtimePodeCriar);
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT rolsuper FROM pg_roles WHERE rolname = current_user;"));
 
-            var runtimePodeAtualizarRodada = await ScalarAsync<bool>(
-                conexaoAdmin,
-                "SELECT has_table_privilege('nea_loto_runtime', 'public.rodadas', 'UPDATE');");
-            var runtimePodeExcluirRodada = await ScalarAsync<bool>(
-                conexaoAdmin,
-                "SELECT has_table_privilege('nea_loto_runtime', 'public.rodadas', 'DELETE');");
-            Assert.True(runtimePodeAtualizarRodada);
-            Assert.False(runtimePodeExcluirRodada);
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT has_schema_privilege('nea_loto_runtime', 'public', 'CREATE');"));
 
-            var auditorPodeLer = await ScalarAsync<bool>(
-                conexaoAdmin,
-                "SELECT has_table_privilege('nea_loto_audit_reader', 'public.rodadas', 'SELECT');");
-            var auditorPodeInserir = await ScalarAsync<bool>(
-                conexaoAdmin,
-                "SELECT has_table_privilege('nea_loto_audit_reader', 'public.rodadas', 'INSERT');");
-            Assert.True(auditorPodeLer);
-            Assert.False(auditorPodeInserir);
+            Assert.True(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT has_table_privilege('nea_loto_runtime', 'public.rodadas', 'UPDATE');"));
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT has_table_privilege('nea_loto_runtime', 'public.rodadas', 'DELETE');"));
 
-            var runtimeExecutaValidacao = await ScalarAsync<bool>(
-                conexaoAdmin,
-                "SELECT has_function_privilege('nea_loto_runtime', 'public.validar_matriz_cartela_90(uuid)', 'EXECUTE');");
-            Assert.True(runtimeExecutaValidacao);
+            Assert.True(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT has_table_privilege('nea_loto_audit_reader', 'public.rodadas', 'SELECT');"));
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT has_table_privilege('nea_loto_audit_reader', 'public.rodadas', 'INSERT');"));
 
-            await ExecuteAsync(conexaoAdmin, "SET ROLE nea_loto_owner;");
-            await ExecuteAsync(conexaoAdmin,
+            Assert.True(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT has_function_privilege('nea_loto_runtime', 'public.validar_matriz_cartela_90(uuid)', 'EXECUTE');"));
+
+            await ExecuteAsync(conexaoExecucao, "SET ROLE nea_loto_owner;");
+            await ExecuteAsync(conexaoExecucao,
                 "CREATE TABLE public.validacao_privilegios_futuros (id integer PRIMARY KEY, valor text NOT NULL);");
-            await ExecuteAsync(conexaoAdmin, "RESET ROLE;");
+            await ExecuteAsync(conexaoExecucao, "RESET ROLE;");
 
-            Assert.True(await ScalarAsync<bool>(conexaoAdmin,
+            Assert.True(await ScalarAsync<bool>(conexaoExecucao,
                 "SELECT has_table_privilege('nea_loto_runtime', 'public.validacao_privilegios_futuros', 'SELECT');"));
-            Assert.True(await ScalarAsync<bool>(conexaoAdmin,
+            Assert.True(await ScalarAsync<bool>(conexaoExecucao,
                 "SELECT has_table_privilege('nea_loto_runtime', 'public.validacao_privilegios_futuros', 'INSERT');"));
-            Assert.False(await ScalarAsync<bool>(conexaoAdmin,
+            Assert.False(await ScalarAsync<bool>(conexaoExecucao,
                 "SELECT has_table_privilege('nea_loto_runtime', 'public.validacao_privilegios_futuros', 'UPDATE');"));
-            Assert.True(await ScalarAsync<bool>(conexaoAdmin,
+            Assert.True(await ScalarAsync<bool>(conexaoExecucao,
                 "SELECT has_table_privilege('nea_loto_audit_reader', 'public.validacao_privilegios_futuros', 'SELECT');"));
-            Assert.False(await ScalarAsync<bool>(conexaoAdmin,
+            Assert.False(await ScalarAsync<bool>(conexaoExecucao,
                 "SELECT has_table_privilege('nea_loto_audit_reader', 'public.validacao_privilegios_futuros', 'INSERT');"));
         }
         finally
@@ -156,12 +166,12 @@ public sealed class PapeisNeonPostgreSQLTests
         }
     }
 
-    private static async Task<(bool Inherit, bool CanSetRole)> ReadMembershipAsync(
+    private static async Task<(bool Inherit, bool CanSetRole, bool HasAdminOption)> ReadMembershipAsync(
         NpgsqlConnection conexao, string membro, string papel)
     {
         await using var comando = new NpgsqlCommand(
             """
-            SELECT m.inherit_option, m.set_option
+            SELECT m.inherit_option, m.set_option, m.admin_option
               FROM pg_auth_members m
               JOIN pg_roles r_papel ON r_papel.oid = m.roleid
               JOIN pg_roles r_membro ON r_membro.oid = m.member
@@ -172,7 +182,7 @@ public sealed class PapeisNeonPostgreSQLTests
         comando.Parameters.AddWithValue("membro", membro);
         await using var leitor = await comando.ExecuteReaderAsync();
         Assert.True(await leitor.ReadAsync(), $"Não existe associação de {membro} a {papel}.");
-        return (leitor.GetBoolean(0), leitor.GetBoolean(1));
+        return (leitor.GetBoolean(0), leitor.GetBoolean(1), leitor.GetBoolean(2));
     }
 
     private static async Task<bool> RoleExistsAsync(NpgsqlConnection conexao, string role) =>
