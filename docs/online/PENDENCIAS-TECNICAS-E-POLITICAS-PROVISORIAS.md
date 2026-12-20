@@ -3084,3 +3084,13 @@ Nenhuma alteração foi feita no banco Neon persistente. Nenhum valor financeiro
 - Backup/restauração PostgreSQL 18 descartável aprovado; builds sem warnings/errors.
 
 A evidência comprova a recuperação no teste de integração, não um ensaio de kill abrupto em infraestrutura hospedada. Os testes de fuso horário de verão do painel estão em implementação/validação separada. **Production HOLD; Neon persistente sem alterações.**
+
+
+## 12. Validação de fuso horário e estado final do agendamento — 20/12/2026
+
+- O painel utiliza agora `converterDataHoraLocalParaUtc`, que rejeita horário local inexistente ou ambíguo durante transições DST. A proteção é aplicada tanto aos filtros de listagem quanto à criação/reagendamento.
+- Testes cobrem São Paulo, lacuna de primavera, repetição de outono e horário após a transição.
+- Web commit `0fd415c370283c219f633b3137badd97d1fc86e6`, CI `50669543681` SUCCESS: 15/15 unitários, 3/3 Playwright E2E e build TypeScript/Vite aprovados.
+- Servidor commit `e48217bf7ecb629384a33642019152f1b077e926`, CI `50669213863` SUCCESS: PostgreSQL 73/73, domínio 42/42 e API HTTP 33/33; total 148/148; backup/restauração PostgreSQL 18 descartável aprovado.
+
+**Pendências remanescentes:** validação manual em navegadores/dispositivos com fusos diversos; OIDC real e integração hospedada; teste de kill abrupto em infraestrutura; monitoramento/alertas; política de recorrência e notificações. O aviso Node DEP0040/punycode segue não bloqueante. Nenhuma migration foi aplicada ao Neon persistente; Production HOLD.
