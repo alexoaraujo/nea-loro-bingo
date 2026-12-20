@@ -3461,6 +3461,54 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal("EXECUTADO", agendamento.Estado);
     }
 
+    [Fact]
+    public async Task AgendadorFinalizaRodadaAbertaQuandoProcessoCaiAntesDeConfirmarAgendamento()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("operador-recuperacao-abertura", agora, CancellationToken.None);
+        var criado = await _agendamentos.CriarAsync(
+            rodadaId, agora.AddHours(1), "operador-recuperacao-abertura", agora, CancellationToken.None);
+
+        await _rodadas.TransicionarAsync(
+            rodadaId, EstadoRodada.Pronta, "Preparação do teste de recuperação.",
+            "teste:recuperacao", false, agora, CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, EstadoRodada.Aberta, "Abertura antes da queda simulada.",
+            "teste:recuperacao", false, agora, CancellationToken.None);
+
+        // Simula queda do processo após ABERTA ser persistida, mas antes de EXECUTADO.
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var comando = new NpgsqlCommand(
+            """
+            UPDATE agendamentos_rodada
+               SET programada_para_utc = @vencido,
+                   estado = 'PROCESSANDO',
+                   lease_por = 'trabalhador-que-caiu',
+                   lease_ate_utc = @lease_expirado,
+                   tentativas = 1
+             WHERE id = @id
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("vencido", agora.AddSeconds(-2));
+            comando.Parameters.AddWithValue("lease_expirado", agora.AddSeconds(-1));
+            comando.Parameters.AddWithValue("id", criado.Id);
+            Assert.Equal(1, await comando.ExecuteNonQueryAsync());
+        }
+
+        var trabalhadorRecuperacao = new TrabalhadorAgendamentoRodadas(
+            _agendamentos, _rodadas, NullLogger<TrabalhadorAgendamentoRodadas>.Instance);
+        var processados = await trabalhadorRecuperacao.ProcessarAgendamentosVencidosUmaVezAsync(
+            CancellationToken.None);
+
+        Assert.Equal(1, processados);
+        Assert.Equal("ABERTA", await ObterEstadoAsync(rodadaId));
+        Assert.Equal(0, await ContarBolasAsync(rodadaId));
+        var recuperado = await _agendamentos.ObterPorRodadaAsync(rodadaId, CancellationToken.None);
+        Assert.NotNull(recuperado);
+        Assert.Equal("EXECUTADO", recuperado.Estado);
+        Assert.Equal(2, recuperado.Tentativas);
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado, bool incluirDoisJogadores = true)
     {
         var id = Guid.NewGuid();
