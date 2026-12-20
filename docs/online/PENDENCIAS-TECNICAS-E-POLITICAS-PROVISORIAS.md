@@ -2620,13 +2620,44 @@ Implementado:
 
 ### Pendências técnicas atualizadas
 
-1. Implementar persistência explícita do resultado de Acumulado/Top Bola por rodada, derivada exclusivamente do Bingo principal e do limite configurado.
-2. Implementar histórico de saldo acumulado transportado entre rodadas, sem presumir valor inicial ou contribuição.
-3. Definir e implementar rateio financeiro por jogador distinto, mantendo todas as cartelas vencedoras como evidência.
-4. Definir regra determinística de centavos/resíduos e reconciliação.
-5. Adicionar testes de fronteira do Acumulado nas bolas 39, 40 e 41, empate no Bingo principal e ausência de Bingo.
-6. Completar testes temporais da Consolação, incluindo Bingo principal na bola 90, recuperação após reinício e idempotência do processamento da bola seguinte.
-7. Executar homologação integrada com Neon novo, WebSocket, reconexão, segurança e recuperação.
-8. Não aplicar a migration 020 ao Neon persistente até pré-checagem, backup/restore e autorização explícita.
+1. Implementar histórico de saldo acumulado transportado entre rodadas, sem presumir valor inicial ou contribuição.
+2. Definir e implementar rateio financeiro por jogador distinto, mantendo todas as cartelas vencedoras como evidência.
+3. Definir regra determinística de centavos/resíduos e reconciliação.
+4. Expor no painel administrativo e público o resultado ELEGIVEL/PRESERVADO/SEM_BINGO, bola determinante e quantitativos de cartelas/jogadores.
+5. Completar testes temporais da Consolação, incluindo recuperação após reinício e idempotência do processamento da bola seguinte.
+6. Executar homologação integrada com Neon novo, WebSocket, reconexão, segurança e recuperação.
+7. Não aplicar as migrations 020 e 021 ao Neon persistente até pré-checagem, backup/restore e autorização explícita.
 
 **Importante:** a migration 020 foi validada apenas em PostgreSQL 18 descartável no CI. Neon persistente e banco legado continuam sem alterações. Não há liquidação financeira habilitada. **PRODUCTION: HOLD.**
+
+
+## Atualização — PR #4 e PR #5 integrados; CI 398 e 400 aprovados (20/12/2026)
+
+### Acumulado/Top Bola implementado
+
+A migration 021 registra o resultado auditável por rodada:
+- `ELEGIVEL`: Bingo principal até a 40ª bola, inclusive.
+- `PRESERVADO`: Bingo principal depois da 40ª bola.
+- `SEM_BINGO`: rodada esgotou 90 bolas sem Bingo principal.
+
+São persistidos bola/sequência, limite fixo 40, cartelas vencedoras e jogadores distintos. O evento de auditoria e a outbox são gravados na mesma transação. O resultado deriva somente de `CARTELA_CHEIA`; Consolação não concede nem altera Top Bola.
+
+**Ajuste de escopo:** o limite foi temporariamente exposto como configurável durante o desenvolvimento. PR #5 removeu essa possibilidade antes da integração. A regra vigente continua fixa em 40 bolas; operador não pode alterá-la.
+
+### Evidências
+
+- PR #4 integrado: `2a3b73cd0e20b16d976755bd331c608fd232d4d6`; CI 398, run `50640194459`: 124/124 testes, zero falhas/ignorados, builds sem avisos/erros e backup/restauração PostgreSQL 18 aprovados.
+- PR #5 integrado: `472dcb392a9b43fb8603b8971e6d7d868d19f95a`; CI 400, run `50640527178`: 123/123 testes, zero falhas/ignorados, builds sem avisos/erros e backup/restauração PostgreSQL 18 aprovados.
+
+### Pendências atuais
+
+1. Livro-razão/histórico de saldo acumulado transportado entre rodadas.
+2. Política de contribuição por rodada e saldo inicial, ainda sem valores aprovados.
+3. Rateio monetário por jogador distinto, preservando a lista de cartelas vencedoras.
+4. Política determinística de arredondamento, resíduos e reconciliação.
+5. Exposição dos resultados no painel administrativo e público.
+6. Recuperação após reinício e testes de idempotência temporal da Consolação e do acumulado.
+7. Homologação integrada no Neon novo, WebSocket, reconexão, segurança, backup/restore e multiplataforma.
+8. Pré-checagem, backup/restore e autorização explícita antes de aplicar migrations 020/021 no Neon persistente.
+
+**Não implementado:** saldo monetário, carteira, crédito, pagamento, compra ou saque. Nenhum valor financeiro foi inferido. Banco legado permanece intocado. **PRODUCTION: HOLD.**
