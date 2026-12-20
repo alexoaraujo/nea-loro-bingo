@@ -244,6 +244,21 @@ public sealed class AutorizacaoHttpTests : IClassFixture<FabricaApiTeste>
         Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
     }
     [Fact]
+    public async Task JogadorNaoPodeConfigurarPremiacoesEspeciaisDaRodada()
+    {
+        using var requisicao = new HttpRequestMessage(
+            HttpMethod.Put, $"/api/v1/rodadas/{Guid.NewGuid()}/premiacao");
+        requisicao.Headers.Add("X-Test-Role", "jogador");
+        requisicao.Content = new StringContent(
+            """{"quadraHabilitada":true,"duplaLinhaHabilitada":false,"bingoConsolacaoHabilitado":true}""",
+            System.Text.Encoding.UTF8, "application/json");
+
+        var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
+    }
+
+    [Fact]
     public async Task BancoIndisponivelRetorna503EmRotaDeNegocio()
     {
         using var requisicao = new HttpRequestMessage(
