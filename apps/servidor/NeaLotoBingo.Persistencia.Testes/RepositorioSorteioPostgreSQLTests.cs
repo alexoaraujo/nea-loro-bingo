@@ -1346,7 +1346,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task MovimentacaoDePosicaoNaoPodeDeixarCartelaDeOrigemIncompleta()
+    public async Task PosicaoDeCartelaDistribuidaNaoPodeSerMovida()
     {
         var rodadaId = Guid.NewGuid();
         var cartelaOrigem = Guid.NewGuid();
@@ -1379,32 +1379,19 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await InserirCartelaCompletaAuditoriaAsync(
             conexao, rodadaId, cartelaDestino, "jogador-destino-aud013");
 
-        await using var transacao = await conexao.BeginTransactionAsync();
-        await using (var removerDestino = new NpgsqlCommand(
-            "DELETE FROM cartela_numeros WHERE cartela_id = @cartela AND posicao = 0",
-            conexao, transacao))
-        {
-            removerDestino.Parameters.AddWithValue("cartela", cartelaDestino);
-            await removerDestino.ExecuteNonQueryAsync();
-        }
-
-        await using (var mover = new NpgsqlCommand(
+        await using var mover = new NpgsqlCommand(
             """
             UPDATE cartela_numeros
                SET cartela_id = @destino
              WHERE cartela_id = @origem
                AND posicao = 0
-            """, conexao, transacao))
-        {
-            mover.Parameters.AddWithValue("destino", cartelaDestino);
-            mover.Parameters.AddWithValue("origem", cartelaOrigem);
-            Assert.Equal(1, await mover.ExecuteNonQueryAsync());
-        }
-
+            """, conexao);
+        mover.Parameters.AddWithValue("destino", cartelaDestino);
+        mover.Parameters.AddWithValue("origem", cartelaOrigem);
         var erro = await Assert.ThrowsAsync<PostgresException>(
-            () => transacao.CommitAsync());
-        Assert.Equal("23514", erro.SqlState);
-        // A falha de constraint adiada no COMMIT já encerra e reverte a transação no PostgreSQL.
+            () => mover.ExecuteNonQueryAsync());
+        Assert.Equal("55000", erro.SqlState);
+
         await using var conferir = new NpgsqlCommand(
             """
             SELECT
