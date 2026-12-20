@@ -116,4 +116,4 @@ CI `50674000181`, commit `3416929f7cfaad9cd36efd15b62b82cda83c414a`: SUCCESS —
 
 Foi adicionado teste de integração HTTP que cria banco e papel LOGIN descartáveis usando o PostgreSQL de segurança do CI, sem conceder SUPERUSER, CREATEDB ou CREATEROLE. A API é iniciada com `NEA_DATABASE_URL` apontando para esse papel; a rota anônima de prontidão executa `SELECT 1` e deve responder HTTP 200. O teste tenta ainda criar tabela com a credencial runtime e exige erro `insufficient_privilege`, além de conferir os atributos de papel.
 
-Commit `0529b96a0eb3f543c52f8a2b1a7d854cfc6098d9`; CI `50684559644` em execução. O teste não toca Neon persistente.
+Commit `0529b96a0eb3f543c52f8a2b1a7d854cfc6098d9`; CI `50684559644` falhou no provisionamento: PostgreSQL não aceita `CURRENT_USER` como expressão em `CREATE DATABASE ... OWNER`. Corrigido removendo `OWNER` explícito (o criador torna-se proprietário) no commit `3a77e1faf0c63244041b4248797bc7531ee2def6`; CI `50684722062` em execução. O teste não toca Neon persistente.
