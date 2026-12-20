@@ -2966,3 +2966,13 @@ Pendências funcionais e de homologação permanecem: E2E de navegador para agen
 - `actions/checkout@v5` e `actions/setup-node@v5` executaram com sucesso sob Node.js 24.
 - Testes web: 8/8 aprovados; TypeScript/Vite build aprovado.
 - O aviso de depreciação Node.js 20 das actions v4 deixou de aparecer. Permanece aviso `[DEP0040]` do módulo `punycode`, disparado durante comandos Node/npm; é não bloqueante, não foi suprimido e permanece pendente de identificação da dependência transitiva.
+
+
+### Revisão de integridade do início do sorteio — 20/12/2026
+
+- A transição de estado `ABERTA -> SORTEANDO` já exigia dois participantes distintos e ativos. A revisão encontrou um segundo caminho: a primeira bola podia ser persistida diretamente enquanto a rodada estava `ABERTA`, sem passar pela transição explícita.
+- Corrigido no repositório transacional `RepositorioSorteioPostgreSQL`: antes de persistir a primeira bola a partir de `ABERTA`, a mesma transação conta participantes distintos não revogados e rejeita menos de dois. O bloqueio `FOR UPDATE` da rodada serializa essa verificação com a operação de revogação que também bloqueia a rodada.
+- Adicionado teste de integração cobrindo zero participantes (rejeita), um participante (rejeita) e dois participantes (aceita). Fixtures dos testes de sorteio foram adequadas para declarar dois participantes explícitos.
+- Commits: correção `552d09b3d68e81422f9cc1370bb338b163bbbfac`; fixtures `0f70b5b0703d916c6f7dd4ad4e4c53dd8fe13b11`; teste `62c0b762c1e18faac998ce611819cc8ec45311ec`.
+- CI `50664066582` e execuções sequenciais `50664077236`/`50664094357` estão em andamento ou aguardando recursos na última verificação. Não declarar a correção aprovada até a conclusão da execução do commit final.
+
