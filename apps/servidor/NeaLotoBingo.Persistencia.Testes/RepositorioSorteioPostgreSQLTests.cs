@@ -3326,6 +3326,18 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         comando.Parameters.AddWithValue("id", id);
         comando.Parameters.AddWithValue("estado", estado);
         await comando.ExecuteNonQueryAsync();
+        await using (var participantes = new NpgsqlCommand(
+            """
+            INSERT INTO participantes_rodada
+                (rodada_id, usuario_sub, associado_por, associado_em_utc)
+            VALUES
+                (@rodada, 'oidc|teste-jogador-1', 'oidc|teste-fixture', NOW()),
+                (@rodada, 'oidc|teste-jogador-2', 'oidc|teste-fixture', NOW())
+            """, conexao))
+        {
+            participantes.Parameters.AddWithValue("rodada", id);
+            await participantes.ExecuteNonQueryAsync();
+        }
         return id;
     }
 
