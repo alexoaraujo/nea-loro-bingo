@@ -163,12 +163,15 @@ A suíte usa o middleware `JwtBearer` e o pipeline padrão de descoberta/metadad
 - Run **50675580963**: repetiu a falha de compilação porque o commit foi produzido antes da correção do import.
 - Run **50675656627**: compilou; PostgreSQL **73/73** e domínio **42/42** passaram; HTTP **45/46**. O caso de `kid` desconhecido estava mal formulado: usava a mesma chave privada que já era publicada, e o resolvedor podia tentar as chaves publicadas mesmo sem correspondência de `kid`. O teste foi corrigido para usar chave privada não publicada.
 - Commit atual da correção: `9cbc328ec8b240a99fb9be7510388d06cb233783`.
-- CI **50675838762** (run 471): execução em andamento no momento da atualização desta documentação. Backup/restauração PostgreSQL 18 descartável já concluiu com sucesso; job de build/testes ainda não terminou.
+- CI **50675838762** (run 471), commit `9cbc328ec8b240a99fb9be7510388d06cb233783`: **SUCCESS**. PostgreSQL **73/73**, domínio **42/42**, API HTTP **46/46**; total **161/161**, sem falhas ou testes ignorados. Quatro compilações concluíram com `Build succeeded`; nenhum warning de compilador/MSBuild/NuGet foi registrado. Backup/restauração PostgreSQL 18 descartável aprovado; artefato `evidencia-backup-restauracao-postgresql`, ID `17385792393`.
 
-**Não declarar a suíte OIDC/JWKS aprovada até o run 471 (ou execução posterior do commit corrigido) concluir com sucesso.**
+A suíte local de discovery/JWKS/RS256 está aprovada no pipeline. A aprovação cobre somente o provedor OIDC local de teste e o middleware real; não equivale a homologação de tenant externo.
 
 ### Limites
 
 Mesmo após a aprovação local, permanecem pendentes: tenant Auth0/IdP real, HTTPS/TLS externo, RS256/JWKS remoto, rotação de chaves com janela de sobreposição, revogação de sessão, MFA, login/callback/logout de navegador e E2E com claims reais. O teste local comprova o caminho de descoberta e validação do middleware, mas não certifica o provedor de identidade de homologação.
 
 Neon persistente não foi alterado. **PRODUCTION: HOLD.**
+
+
+A revisão posterior do run 471 confirmou que os seis cenários OIDC adicionais executaram dentro dos 46 testes HTTP: token RS256 válido via discovery/JWKS, assinatura de chave alternativa, chave não publicada com `kid` desconhecido, emissor incorreto, audiência incorreta e token expirado. O teste corrigido para `kid` desconhecido usa uma chave privada não publicada, evitando classificar como falha um comportamento válido do resolvedor que tenta chaves JWKS disponíveis.
