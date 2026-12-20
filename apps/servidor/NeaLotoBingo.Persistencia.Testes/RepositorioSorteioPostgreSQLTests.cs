@@ -1888,11 +1888,13 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
 
     [Theory]
-    [InlineData(39, "ELEGIVEL")]
-    [InlineData(40, "ELEGIVEL")]
-    [InlineData(41, "PRESERVADO")]
+    [InlineData(39, 40, "ELEGIVEL")]
+    [InlineData(40, 40, "ELEGIVEL")]
+    [InlineData(41, 40, "PRESERVADO")]
+    [InlineData(41, 41, "ELEGIVEL")]
     public async Task AcumuladoTopBolaRespeitaLimiteConfigurado(
         int bolaAlvo,
+        int limiteConfigurado,
         string resultadoEsperado)
     {
         var agora = DateTimeOffset.UtcNow;
@@ -1915,7 +1917,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
         await _rodadas.ConfigurarPremiacaoAsync(
             rodadaId,
-            new ConfiguracaoPremiacaoRodada(limiteAcumuladoEmBolas: 40),
+            new ConfiguracaoPremiacaoRodada(limiteAcumuladoEmBolas: limiteConfigurado),
             "oidc|operador-top-bola", agora.AddMilliseconds(1), CancellationToken.None);
         await _rodadas.TransicionarAsync(
             rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
@@ -1949,7 +1951,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         await using var comando = new NpgsqlCommand(
             """
-            SELECT resultado_codigo, sequencia_bola,
+            SELECT resultado_codigo, sequencia_bola, limite_bolas,
                    cartelas_vencedoras, jogadores_distintos
               FROM resultados_acumulado_rodada
              WHERE rodada_id = @rodada
@@ -1959,8 +1961,9 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.True(await leitor.ReadAsync());
         Assert.Equal(resultadoEsperado, leitor.GetString(0));
         Assert.Equal(bolaAlvo, Convert.ToInt32(leitor.GetInt16(1)));
-        Assert.Equal(1, leitor.GetInt32(2));
+        Assert.Equal(limiteConfigurado, Convert.ToInt32(leitor.GetInt16(2)));
         Assert.Equal(1, leitor.GetInt32(3));
+        Assert.Equal(1, leitor.GetInt32(4));
     }
 
     [Fact]
