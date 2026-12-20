@@ -3124,3 +3124,6 @@ CI `50673732807`, commit `7b662f039c71401f9a803cb2a9a610861debb09b`: SUCCESS —
 A suíte foi ampliada para criar uma rodada e alterar sua configuração de premiação pelo próprio `RepositorioRodadaPostgreSQL`, usando somente `nea_loto_runtime`. O teste lê a configuração depois do upsert e confirma que a opção Quadra ficou habilitada e ainda não congelada. Assim, os dois grants faltantes agora são exercitados pelo fluxo real: configuração de premiação e agendamento.
 
 CI `50674000181`, commit `3416929f7cfaad9cd36efd15b62b82cda83c414a`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40 (**155/155**), sem falhas/ignorados; builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável aprovado. Nenhum acesso ao Neon persistente.
+
+
+| PEND-023 | API com credencial PostgreSQL runtime | Teste de integração adicionado: cria banco e papel LOGIN descartáveis sem SUPERUSER/CREATEDB/CREATEROLE, inicia a API com `NEA_DATABASE_URL` restrita, consulta `/api/v1/prontidao` e verifica que DDL é negado; commit `0529b96a0eb3f543c52f8a2b1a7d854cfc6098d9`; CI `50684559644` em execução | Validar CI e confirmar execução real do endpoint HTTP com o papel runtime no serviço PostgreSQL descartável |
