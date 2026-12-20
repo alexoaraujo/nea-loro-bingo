@@ -2818,3 +2818,26 @@ Teste Kestrel real encerra/descarta o primeiro host, inicia outro na mesma porta
 CI 425, run `50645582264`: 65 persistência + 42 domínio + 33 HTTP = **140/140**, zero falhas/ignorados, builds 0 warnings/0 errors e backup/restauração PostgreSQL 18 SUCCESS.
 
 **Pendência reduzida:** kill abrupto de processo/contêiner e recuperação do estado de negócio por endpoint/cursor após mensagens perdidas. **PRODUCTION: HOLD.**
+
+
+## Atualização — CI 426 e especificação do agendamento (20/12/2026)
+
+- Branch de implementação: `platform/online-foundation`.
+- Commit verificado: `4f1a8ad9c7176c02eb91e7ea23d6062eafbb2d87`.
+- CI 426, run `50645795936`: persistência 65/65, domínio 42/42, API HTTP 33/33 — **140/140**, zero falhas/ignorados.
+- Compilações sem warnings/errors.
+- Backup e restauração PostgreSQL 18 descartável: SUCCESS.
+- Teste de reconexão SignalR após reinício de host: cliente reconecta, reinscreve no grupo e recebe evento do novo host.
+- Teste integrado anterior comprova isolamento do canal público para eventos de rodadas privadas.
+
+### Agendamento
+
+O requisito de agendamento foi confirmado. Foi criada a especificação `ESPECIFICACAO-AGENDAMENTO-DE-RODADAS.md` na branch `development`.
+
+Adotado como padrão seguro inicial: o horário agendado abre a rodada para participação; não inicia automaticamente o sorteio nem publica bola. O operador continua responsável pelo início explícito, e a transição para `SORTEANDO` exige dois jogadores distintos e ativos.
+
+**Implementação ainda pendente:** migration aditiva, repositório transacional com lease/concorrência, trabalhador recuperável, rotas, interface e testes de reinício/duas instâncias. Não declarar agendamento operacional antes desses itens.
+
+**Limites não definidos:** recorrência, calendário, tolerância de atraso, notificações e início automático do sorteio. Não presumir essas funcionalidades.
+
+**Estado do ambiente:** Neon persistente sem alterações; Production HOLD.
