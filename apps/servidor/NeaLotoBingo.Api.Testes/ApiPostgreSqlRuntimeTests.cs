@@ -2,6 +2,7 @@ using System.Net;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -185,45 +186,104 @@ public sealed class ApiPostgreSqlRuntimeTests
                 Pooling = false
             };
 
+            Guid salaId;
             Environment.SetEnvironmentVariable("NEA_DATABASE_URL", runtimeBuilder.ConnectionString);
 
-            using var fabrica = new FabricaApiRuntimeRestritaTeste();
-            using var cliente = fabrica.CreateClient();
-
-            using var criarSala = new HttpRequestMessage(HttpMethod.Post, "/api/v1/salas")
+            using (var fabrica = new FabricaApiRuntimeRestritaTeste())
+            using (var cliente = fabrica.CreateClient())
             {
-                Content = JsonContent.Create(new
+                using var criarSala = new HttpRequestMessage(HttpMethod.Post, "/api/v1/salas")
                 {
-                    nome = "Sala Runtime Integrada",
-                    descricao = "Criada pela API com papel runtime restrito.",
-                    tipoAcesso = "PUBLICA",
-                    capacidadeJogadores = (short)12
-                })
+                    Content = JsonContent.Create(new
+                    {
+                        nome = "Sala Runtime Integrada",
+                        descricao = "Criada pela API com papel runtime restrito.",
+                        tipoAcesso = "PUBLICA",
+                        capacidadeJogadores = (short)12
+                    })
+                };
+                criarSala.Headers.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue(
+                        "Bearer", CriarToken("oidc|operador-runtime", "operador"));
+
+                using var respostaCriacao = await cliente.SendAsync(criarSala);
+                Assert.Equal(HttpStatusCode.Created, respostaCriacao.StatusCode);
+                using var documentoCriacao = JsonDocument.Parse(
+                    await respostaCriacao.Content.ReadAsStringAsync());
+                salaId = documentoCriacao.RootElement.GetProperty("id").GetGuid();
+
+                foreach (var estado in new[] { "INATIVA", "ATIVA" })
+                {
+                    using var alterarEstado = new HttpRequestMessage(
+                        HttpMethod.Put, $"/api/v1/salas/{salaId}/estado")
+                    {
+                        Content = JsonContent.Create(new { estado })
+                    };
+                    alterarEstado.Headers.Authorization =
+                        new System.Net.Http.Headers.AuthenticationHeaderValue(
+                            "Bearer", CriarToken("oidc|operador-runtime", "operador"));
+                    using var respostaEstado = await cliente.SendAsync(alterarEstado);
+                    Assert.Equal(HttpStatusCode.OK, respostaEstado.StatusCode);
+                }
+
+                using var listarSalas = new HttpRequestMessage(HttpMethod.Get, "/api/v1/salas");
+                listarSalas.Headers.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue(
+                        "Bearer", CriarToken("oidc|jogador-runtime", "jogador"));
+
+                using var respostaLista = await cliente.SendAsync(listarSalas);
+                Assert.Equal(HttpStatusCode.OK, respostaLista.StatusCode);
+                var corpo = await respostaLista.Content.ReadAsStringAsync();
+                Assert.Contains("Sala Runtime Integrada", corpo);
+            }
+
+            await using (var runtime = new NpgsqlConnection(runtimeBuilder.ConnectionString))
+            {
+                await runtime.OpenAsync();
+                await using var deleteProibido = new NpgsqlCommand(
+                    "DELETE FROM public.salas;", runtime);
+                var erroDelete = await Assert.ThrowsAsync<PostgresException>(
+                    () => deleteProibido.ExecuteNonQueryAsync());
+                Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, erroDelete.SqlState);
+            }
+
+            var senhaAuditor = $"Auditor-{sufixo}-Schema";
+            await ExecutarAsync(admin,
+                $"ALTER ROLE nea_loto_audit_reader PASSWORD '{EscaparLiteral(senhaAuditor)}';");
+            var auditorBuilder = new NpgsqlConnectionStringBuilder(adminBuilder.ConnectionString)
+            {
+                Username = "nea_loto_audit_reader",
+                Password = senhaAuditor,
+                Pooling = false
             };
-            criarSala.Headers.Authorization =
-                new System.Net.Http.Headers.AuthenticationHeaderValue(
-                    "Bearer", CriarToken("oidc|operador-runtime", "operador"));
 
-            using var respostaCriacao = await cliente.SendAsync(criarSala);
-            Assert.Equal(HttpStatusCode.Created, respostaCriacao.StatusCode);
+            Environment.SetEnvironmentVariable("NEA_DATABASE_URL", auditorBuilder.ConnectionString);
+            using (var fabricaAuditor = new FabricaApiRuntimeRestritaTeste())
+            using (var clienteAuditor = fabricaAuditor.CreateClient())
+            {
+                using var consultarAuditoria = new HttpRequestMessage(
+                    HttpMethod.Get, $"/api/v1/auditoria/salas/{salaId}/eventos");
+                consultarAuditoria.Headers.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue(
+                        "Bearer", CriarToken("oidc|auditor-runtime", "auditor"));
 
-            using var listarSalas = new HttpRequestMessage(HttpMethod.Get, "/api/v1/salas");
-            listarSalas.Headers.Authorization =
-                new System.Net.Http.Headers.AuthenticationHeaderValue(
-                    "Bearer", CriarToken("oidc|jogador-runtime", "jogador"));
+                using var respostaAuditoria = await clienteAuditor.SendAsync(consultarAuditoria);
+                Assert.Equal(HttpStatusCode.OK, respostaAuditoria.StatusCode);
+                var corpoAuditoria = await respostaAuditoria.Content.ReadAsStringAsync();
+                Assert.Contains("INATIVA", corpoAuditoria);
+                Assert.Contains("ATIVA", corpoAuditoria);
+            }
 
-            using var respostaLista = await cliente.SendAsync(listarSalas);
-            Assert.Equal(HttpStatusCode.OK, respostaLista.StatusCode);
-            var corpo = await respostaLista.Content.ReadAsStringAsync();
-            Assert.Contains("Sala Runtime Integrada", corpo);
-
-            await using var runtime = new NpgsqlConnection(runtimeBuilder.ConnectionString);
-            await runtime.OpenAsync();
-            await using var deleteProibido = new NpgsqlCommand(
-                "DELETE FROM public.salas;", runtime);
-            var erroDelete = await Assert.ThrowsAsync<PostgresException>(
-                () => deleteProibido.ExecuteNonQueryAsync());
-            Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, erroDelete.SqlState);
+            await using (var auditor = new NpgsqlConnection(auditorBuilder.ConnectionString))
+            {
+                await auditor.OpenAsync();
+                await using var updateProibido = new NpgsqlCommand(
+                    $"UPDATE public.salas SET nome = 'alteracao-negada' WHERE id = '{salaId}';",
+                    auditor);
+                var erroUpdate = await Assert.ThrowsAsync<PostgresException>(
+                    () => updateProibido.ExecuteNonQueryAsync());
+                Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, erroUpdate.SqlState);
+            }
         }
         finally
         {
