@@ -38,12 +38,14 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
     construtor.Services.AddSingleton<IValidadorRodadaPublica, ValidadorRodadaPublica>();
     construtor.Services.AddSingleton<RepositorioReivindicacoesGanhadorPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioRodadaPostgreSQL>();
+    construtor.Services.AddSingleton<RepositorioAgendamentoRodadaPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioSorteioPostgreSQL>();
     construtor.Services.AddSingleton<IRepositorioSorteio>(provedor => provedor.GetRequiredService<RepositorioSorteioPostgreSQL>());
     construtor.Services.AddSingleton<ServicoSorteio>();
     construtor.Services.AddSingleton<RepositorioEventosRodadaPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioOutboxPostgreSQL>();
     construtor.Services.AddHostedService<PublicadorOutboxSignalR>();
+    construtor.Services.AddHostedService<TrabalhadorAgendamentoRodadas>();
 }
 
 var autoridadeOidc = construtor.Configuration["NEA_OIDC_AUTHORITY"];
@@ -247,6 +249,7 @@ aplicacao.MapRotasApuracao();
 aplicacao.MapRotasReivindicacoesGanhador();
 aplicacao.MapRotasSalas();
 aplicacao.MapRotasSorteio();
+aplicacao.MapRotasAgendamentoRodadas();
 aplicacao.MapRotasPremiacaoRodada();
 
 aplicacao.MapPost("/api/v1/rodadas/{rodadaId:guid}/participantes", async (
