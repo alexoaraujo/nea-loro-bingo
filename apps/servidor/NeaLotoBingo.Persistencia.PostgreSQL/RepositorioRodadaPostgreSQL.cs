@@ -106,6 +106,23 @@ public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
         if (!Enum.TryParse<EstadoRodada>(estadoPersistido, true, out var estadoAtual))
             throw new InvalidOperationException("A rodada contém um estado persistido desconhecido.");
 
+        if (proximoEstado == EstadoRodada.Sorteando)
+        {
+            await using var comandoParticipantes = new NpgsqlCommand(
+                """
+                SELECT COUNT(DISTINCT usuario_sub)
+                  FROM participantes_rodada
+                 WHERE rodada_id = @rodada_id
+                   AND revogado_em_utc IS NULL
+                """, conexao, transacao);
+            comandoParticipantes.Parameters.AddWithValue("rodada_id", rodadaId);
+            var jogadoresAtivos = Convert.ToInt32(
+                await comandoParticipantes.ExecuteScalarAsync(cancellationToken));
+            if (jogadoresAtivos < 2)
+                throw new InvalidOperationException(
+                    "A rodada exige no mínimo dois jogadores distintos e ativos para iniciar o sorteio.");
+        }
+
         var transicao = MaquinaEstadosRodada.Transitar(
             rodadaId, estadoAtual, proximoEstado, motivo,
             cancelamentoAutorizado, agoraUtc);
