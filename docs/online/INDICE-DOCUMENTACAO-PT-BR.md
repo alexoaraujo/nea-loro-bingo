@@ -74,3 +74,10 @@ A branch `platform/online-foundation` está no commit `4f1a8ad9c7176c02eb91e7ea2
 O agendamento de rodadas foi confirmado como requisito e possui especificação própria. Sua implementação ainda não existe no servidor; não confundir a decisão aprovada com funcionalidade entregue. A documentação de agendamento e rastreabilidade está atualizada nesta branch.
 
 As branches `development` e `platform/online-foundation` continuam separadas. Não houve integração automática. Neon persistente não foi alterado. **PRODUCTION: HOLD.**
+
+
+## Atualização — implementação inicial do agendador
+
+A branch `platform/online-foundation` contém migration 022, repositório PostgreSQL, trabalhador de segundo plano, API autenticada e testes de integração para o agendamento pontual. A implementação abre a rodada, mas não inicia o sorteio. A especificação e a lista de pendências registram as limitações e os resultados dos pipelines.
+
+Commit de código em avaliação: `c5889169a66add0fffb36bbb037c51f39ca2fc31`. CI de correção `50656525919` ainda aguardava conclusão no momento desta atualização. Não considerar homologado antes do resultado final e dos testes adicionais.
