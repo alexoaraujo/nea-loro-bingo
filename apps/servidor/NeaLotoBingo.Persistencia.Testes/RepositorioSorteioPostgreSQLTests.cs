@@ -1963,10 +1963,11 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
              LIMIT 50
             """, conexao);
         plano.Parameters.AddWithValue("rodada", rodadaId);
-        var textoPlano = string.Join(
-            Environment.NewLine,
-            (await plano.ExecuteReaderAsync()).Cast<System.Data.Common.DbDataRecord>()
-                .Select(registro => registro.GetString(0)));
+        await using var leitorPlano = await plano.ExecuteReaderAsync();
+        var linhasPlano = new List<string>();
+        while (await leitorPlano.ReadAsync())
+            linhasPlano.Add(leitorPlano.GetString(0));
+        var textoPlano = string.Join(Environment.NewLine, linhasPlano);
 
         Assert.Contains("Index Scan", textoPlano, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("uq_eventos_rodada_sequencia", textoPlano, StringComparison.Ordinal);
