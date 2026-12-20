@@ -1,9 +1,9 @@
 # Especificação funcional e técnica — Premiação do NEA Loto Bingo Online
 
-**Versão:** 1.0  
+**Versão:** 1.1  
 **Data:** 20/12/2026  
 **Idioma:** Português do Brasil  
-**Estado:** Especificação funcional consolidada; implementação e homologação em andamento  
+**Estado:** Regras de premiação v1.1 consolidadas; definição geométrica da Quadra e homologação pendentes  
 **Repositório:** `alexoaraujo/nea-loro-bingo`  
 **Branch documental:** `development`
 
@@ -347,3 +347,136 @@ Nenhum teste pode ser declarado aprovado sem execução real e evidência do pip
 |---|---|---|
 | 1.0 | 20/12/2026 | Consolidação das regras de Uma Linha, Duas Linhas, Cartela Cheia, Acumulado Extra, simultaneidade, elegibilidade, arquitetura e critérios de homologação. |
 
+
+
+---
+
+# ADENDO NORMATIVO 1.1 — QUADRA, BINGO CONSOLAÇÃO E TOP BOLA
+
+**Data:** 20/12/2026  
+**Autoridade:** Este adendo complementa e, nos pontos explicitamente indicados, prevalece sobre a versão 1.0.  
+**Idioma:** Português do Brasil.
+
+## A.1. Catálogo oficial de premiações da rodada
+
+A rodada passa a contemplar as seguintes modalidades, nesta ordem funcional:
+
+1. **Quadra:** completar os quatro números definidos como cantos da cartela.
+2. **Linha:** completar os cinco números de uma linha horizontal.
+3. **Dupla Linha / Duplo Loto:** completar duas linhas horizontais inteiras da mesma cartela, totalizando dez números.
+4. **Bingo principal:** completar os quinze números da cartela.
+5. **Bingo Consolação:** primeiro preenchimento de cartela cheia elegível ocorrido depois da conclusão do Bingo principal.
+6. **Acumulado / Top Bola:** bônus adicional vinculado exclusivamente ao(s) ganhador(es) do Bingo principal, se o Bingo principal ocorrer até o limite de bolas configurado para a rodada (exemplo: 40ª bola, inclusive).
+
+Os nomes alternativos Dupla Linha e Duplo Loto identificam a mesma modalidade e não podem gerar dois prêmios distintos na mesma rodada. Top Bola é o limite de bolas do Acumulado, não uma modalidade independente de conclusão de cartela.
+
+## A.2. Quadra — quatro cantos
+
+A Quadra é conquistada quando uma cartela marcar os quatro números que representam os quatro cantos. A validação é feita pelo servidor e a vitória é determinada pela primeira bola em que os quatro números definidos para aquela cartela estiverem sorteados.
+
+**Ponto de especificação bloqueante:** a cartela lógica 3×5 possui quatro posições geométricas de canto; já a cartela 3×9 possui 27 células visuais e pode ter células externas vazias, pois cada linha contém somente cinco números. Portanto, a definição de quais quatro números são os cantos na apresentação 3×9 precisa ser formalizada antes de homologar Quadra. Não se deve inferir que uma célula vazia seja número, nem selecionar números dinamicamente de modo que o padrão varie conforme a apresentação. A mesma cartela deve produzir exatamente o mesmo resultado nos formatos 3×5 e 3×9. A política final de mapeamento dos quatro números deve ser versionada e congelada por rodada.
+
+Até a decisão desse mapeamento, Quadra deve permanecer configurável como não habilitada para rodadas de homologação funcional; não declarar seu algoritmo aprovado nem simular posições de canto.
+
+## A.3. Bingo principal e Bingo Consolação
+
+O Bingo principal é conquistado na primeira sequência de bolas em que uma ou mais cartelas elegíveis completarem os quinze números. Todas as cartelas que completarem na mesma bola são vencedoras simultâneas do Bingo principal.
+
+A cartela vencedora do Bingo principal é retirada exclusivamente da disputa do Bingo Consolação. Isso não retira automaticamente outras cartelas do mesmo jogador. Cartelas do mesmo jogador que não foram vencedoras do Bingo principal continuam elegíveis, desde que cumpram os demais critérios.
+
+Depois do corte de bola que definiu o Bingo principal, o sorteio continua para apurar o Bingo Consolação. A primeira bola posterior àquele corte em que uma ou mais cartelas ainda elegíveis completarem os quinze números define o Bingo Consolação. Todas as cartelas que completarem na mesma bola posterior são vencedoras simultâneas da Consolação. Cartelas que completarem em bolas posteriores não recebem essa faixa, pois ela já foi encerrada.
+
+Se houver empate no Bingo principal, todas as cartelas empatadas são retiradas da disputa da Consolação, mas o empate não suprime nem encerra a Consolação. O sorteio continua normalmente até que a Consolação seja conquistada ou até o limite de 90 bolas. Se não houver outra cartela elegível que complete a cartela, a Consolação termina sem ganhador e o valor reservado deve seguir a política de saldo/encerramento configurada, ainda pendente de definição financeira.
+
+A exclusão é por **cartela vencedora**, não por jogador. Um jogador que ganhou o Bingo principal com uma cartela pode ganhar a Consolação com outra cartela ativa e elegível, salvo se uma política comercial futura, aprovada e versionada, determinar o contrário.
+
+## A.4. Acumulado / Top Bola
+
+O Acumulado / Top Bola é pago exclusivamente ao(s) ganhador(es) do Bingo principal quando a bola determinante do Bingo principal for menor ou igual ao limite de Top Bola configurado na rodada. O limite padrão de referência é 40, inclusive, mas deve ser parâmetro versionado da rodada.
+
+O Bingo Consolação nunca habilita o Acumulado / Top Bola. O momento de elegibilidade é o Bingo principal, não a Consolação.
+
+Quando dois ou mais cartões empatam no Bingo principal dentro do limite, todos os ganhadores do Bingo principal são elegíveis ao prêmio de Acumulado / Top Bola e dividem integralmente o valor dessa faixa em partes iguais, conforme a regra de empate desta versão. Se o Bingo principal ocorrer após o limite, nenhum ganhador recebe o acumulado naquela rodada e o saldo permanece para a próxima rodada elegível.
+
+A regra de elegibilidade e o reconhecimento dos vencedores estão definidos; contribuição, saldo inicial, valor do prêmio, arredondamento e escrituração permanecem sujeitos à configuração comercial e financeira aprovada.
+
+## A.5. Empates e rateio obrigatório
+
+Para todas as modalidades — Quadra, Linha, Dupla Linha/Duplo Loto, Bingo principal, Bingo Consolação e Acumulado/Top Bola quando elegível — todos os jogadores/cartelas que completarem o padrão vencedor na mesma bola são reconhecidos simultaneamente. O valor integral reservado à respectiva faixa é dividido em partes iguais entre os vencedores daquela faixa.
+
+A implementação deve registrar, separadamente:
+- quantidade de cartelas vencedoras;
+- quantidade de jogadores distintos vencedores;
+- regra de unidade usada no rateio;
+- valor total reservado à faixa;
+- quantidade de cotas;
+- valor de cada cota;
+- eventual resíduo de unidade monetária e regra determinística de destinação.
+
+**Interpretação operacional provisória para desenvolvimento:** cada cartela vencedora é uma unidade elegível de rateio; se o mesmo jogador tiver duas cartelas vencedoras na mesma faixa e na mesma bola, ambas são registradas e recebem cotas distintas. Essa interpretação deriva da associação do prêmio à cartela e evita colapsar registros de cartelas diferentes. Deve ser confirmada como política comercial antes da ativação financeira real. A interface deve exibir também o total de jogadores distintos.
+
+O rateio deve usar unidades monetárias inteiras (centavos) ou decimal exato, nunca ponto flutuante binário. A soma das cotas deve ser igual ao total reservado, sem perda nem criação de valor. O resíduo deve ser tratado por regra determinística documentada, não por ordem de chegada das mensagens nem pela ordem de processamento concorrente.
+
+## A.6. Continuidade e exclusões
+
+- Ganhar Quadra não elimina a cartela de Linha, Dupla Linha, Bingo principal ou Acumulado/Top Bola.
+- Ganhar Linha não elimina a cartela das etapas seguintes.
+- Ganhar Dupla Linha não elimina a cartela do Bingo principal.
+- Ganhar Bingo principal elimina somente aquela cartela da disputa do Bingo Consolação.
+- O jogador mantém outras cartelas elegíveis, mesmo que uma de suas cartelas tenha vencido o Bingo principal.
+- A Consolação não altera nem reabre a faixa do Bingo principal.
+- O Acumulado/Top Bola é derivado somente do Bingo principal e não da Consolação.
+
+## A.7. Máquina de estados e encerramento revisados
+
+O motor deve controlar estado individual por faixa, em vez de depender de uma única condição booleana de "premiação concluída":
+
+- Quadra: aberta, conquistada ou encerrada sem ganhador.
+- Linha: aberta, conquistada ou encerrada sem ganhador.
+- Dupla Linha: aberta, conquistada ou encerrada sem ganhador.
+- Bingo principal: aberto, conquistado ou encerrado sem ganhador.
+- Bingo Consolação: bloqueada até o Bingo principal; depois aberta, conquistada ou encerrada sem ganhador.
+- Acumulado/Top Bola: não elegível, elegível aguardando liquidação ou preservado para próxima rodada, conforme resultado do Bingo principal e política financeira.
+
+Após o Bingo principal, a rodada não pode ser encerrada antes da apuração da Consolação, quando habilitada. A rodada encerra quando todas as faixas habilitadas tiverem sido concluídas ou encerradas por limite, e os eventos/lançamentos correspondentes estiverem persistidos. Se o Bingo principal sair na bola 90, não há bola posterior para Consolação; registrar Consolação sem ganhador por limite. Falha de conexão de jogador não encerra a rodada.
+
+## A.8. Ajustes obrigatórios no algoritmo
+
+Após cada bola confirmada, o servidor avalia todas as cartelas elegíveis no mesmo corte para cada faixa ainda aberta. Deve capturar candidatos simultâneos por faixa antes de encerrar qualquer faixa. Para Bingo Consolação, considerar somente bolas com sequência estritamente maior que a sequência do Bingo principal e excluir as cartelas vencedoras do Bingo principal. O Acumulado/Top Bola é calculado uma única vez a partir da sequência do Bingo principal.
+
+A transação deve persistir bola, transições de estado, todos os vencedores simultâneos, elegibilidade do acumulado, eventos de auditoria e outbox. O envio WebSocket ocorre somente depois do commit. Chaves de idempotência impedem duplicidade após retry/reinício.
+
+## A.9. Casos adicionais de homologação
+
+| ID | Cenário | Resultado esperado |
+|---|---|---|
+| PR-021 | Quadra em 3×5 | Quatro cantos definidos são exigidos |
+| PR-022 | Quadra em 3×9 | Mesma cartela lógica e mesmo resultado do 3×5; depende da aprovação do mapeamento dos cantos |
+| PR-023 | Empate de Quadra | Todas as cartelas que completarem na mesma bola são vencedoras |
+| PR-024 | Quadra seguida de Linha/Dupla Linha/Bingo | Cartela continua elegível |
+| PR-025 | Bingo principal único e Consolação posterior | Sorteio continua e próxima cartela completa recebe Consolação |
+| PR-026 | Empate no Bingo principal | Todos os empatados ganham; todas as cartelas vencedoras saem da Consolação |
+| PR-027 | Consolação empatada | Todas as cartelas que completarem na mesma bola posterior recebem Consolação |
+| PR-028 | Mesmo jogador com outra cartela | Outra cartela elegível pode disputar Consolação |
+| PR-029 | Bingo principal na bola 40 | Todos os vencedores simultâneos são elegíveis ao Top Bola |
+| PR-030 | Bingo principal na bola 41 | Top Bola não é pago e acumulado é preservado |
+| PR-031 | Consolação dentro do limite Top Bola, mas Bingo principal após limite | Consolação não habilita acumulado |
+| PR-032 | Empate em qualquer faixa | Valor integral da faixa dividido igualmente conforme unidade aprovada |
+| PR-033 | Bingo principal na bola 90 | Consolação encerrada sem ganhador por falta de bolas posteriores |
+| PR-034 | Reprocessamento após reinício | Não duplica vencedores, rateios, saldo ou publicações |
+
+## A.10. Decisões ainda pendentes
+
+1. Mapeamento formal dos quatro números da Quadra, compatível com 3×5 e 3×9.
+2. Confirmação comercial da unidade de rateio: cartela vencedora (hipótese operacional) ou jogador distinto.
+3. Regra determinística para distribuir centavos residuais.
+4. Valor/percentual de cada faixa, contribuição e saldo inicial do acumulado.
+5. Destino do valor da Consolação quando a rodada termina sem ganhador.
+6. Tratamento de cancelamento/estorno após a inclusão da cartela e antes/depois do início da rodada.
+7. Confirmação de que o mesmo jogador pode receber Bingo principal com uma cartela e Consolação com outra — regra funcional implementada neste adendo como permitida, sujeita a política comercial apenas se houver decisão contrária.
+
+## A.11. Prevalência e compatibilidade
+
+Este adendo amplia o catálogo anterior: Quadra e Bingo Consolação são agora modalidades obrigatórias da especificação. O antigo Acumulado Extra passa a ser denominado **Acumulado / Top Bola**. "Dupla Linha" e "Duplo Loto" são aliases da mesma faixa. A referência anterior que descrevia apenas Uma Linha, Duas Linhas, Bingo e Acumulado deve ser lida com estas ampliações.
+
+Nenhuma alteração desta especificação autoriza produção, movimentação financeira real ou conexão ao banco legado. Permanecem válidas as restrições de uso exclusivo do Neon novo autorizado, documentação em português do Brasil na branch `development`, preservação dos dados existentes e **PRODUCTION: HOLD**.
