@@ -254,6 +254,9 @@ public sealed class RepositorioAgendamentoRodadaPostgreSQL(NpgsqlDataSource font
         AgendamentoRodadaReservado item, string estado, string tipoEvento,
         DateTimeOffset agora, string? detalhe, CancellationToken cancellationToken)
     {
+        if (detalhe is { Length: > 2000 })
+            detalhe = detalhe[..2000];
+
         await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
         await using var transacao = await conexao.BeginTransactionAsync(cancellationToken);
         DateTimeOffset horario;
@@ -265,7 +268,14 @@ public sealed class RepositorioAgendamentoRodadaPostgreSQL(NpgsqlDataSource font
             consulta.Parameters.AddWithValue("trabalhador", item.ProprietarioLease);
             var valor = await consulta.ExecuteScalarAsync(cancellationToken);
             if (valor is null) { await transacao.CommitAsync(cancellationToken); return; }
-            horario = (DateTimeOffset)valor;
+            horario = valor switch
+            {
+                DateTimeOffset dataComFuso => dataComFuso,
+                DateTime dataBanco => new DateTimeOffset(
+                    DateTime.SpecifyKind(dataBanco, DateTimeKind.Utc)),
+                _ => throw new InvalidOperationException(
+                    "O banco retornou um tipo inesperado para o horário agendado.")
+            };
         }
 
         await using (var comando = new NpgsqlCommand("""
