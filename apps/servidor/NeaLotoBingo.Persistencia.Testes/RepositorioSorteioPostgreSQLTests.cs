@@ -1,4 +1,5 @@
 using NeaLotoBingo.Dominio.Cartelas;
+using NeaLotoBingo.Dominio.Apuracao;
 using NeaLotoBingo.Dominio.Sorteio;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
@@ -48,11 +49,54 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _reivindicacoes = new RepositorioReivindicacoesGanhadorPostgreSQL(_fonteDados);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
-        foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql").Order())
+        await using (var bloqueio = new NpgsqlCommand(
+            "SELECT pg_advisory_lock(20261220, 20)", conexao))
         {
-            var migration = await File.ReadAllTextAsync(migrationPath);
-            await using var comando = new NpgsqlCommand(migration, conexao);
-            await comando.ExecuteNonQueryAsync();
+            await bloqueio.ExecuteNonQueryAsync();
+        }
+
+        try
+        {
+            await using (var historico = new NpgsqlCommand(
+                """
+                CREATE TABLE IF NOT EXISTS public.nea_test_migrations (
+                    migration_name VARCHAR(200) PRIMARY KEY,
+                    applied_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+                """, conexao))
+            {
+                await historico.ExecuteNonQueryAsync();
+            }
+
+            foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql")
+                         .OrderBy(Path.GetFileName, StringComparer.Ordinal))
+            {
+                var nome = Path.GetFileName(migrationPath);
+                await using (var consulta = new NpgsqlCommand(
+                    "SELECT EXISTS (SELECT 1 FROM public.nea_test_migrations WHERE migration_name = @nome)",
+                    conexao))
+                {
+                    consulta.Parameters.AddWithValue("nome", nome);
+                    if ((bool)(await consulta.ExecuteScalarAsync() ?? false))
+                        continue;
+                }
+
+                var migration = await File.ReadAllTextAsync(migrationPath);
+                await using (var comando = new NpgsqlCommand(migration, conexao))
+                    await comando.ExecuteNonQueryAsync();
+
+                await using var registro = new NpgsqlCommand(
+                    "INSERT INTO public.nea_test_migrations (migration_name) VALUES (@nome)",
+                    conexao);
+                registro.Parameters.AddWithValue("nome", nome);
+                await registro.ExecuteNonQueryAsync();
+            }
+        }
+        finally
+        {
+            await using var desbloqueio = new NpgsqlCommand(
+                "SELECT pg_advisory_unlock(20261220, 20)", conexao);
+            await desbloqueio.ExecuteNonQueryAsync();
         }
     }
 
@@ -1043,6 +1087,9 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var cartela = CartelaDistribuida.Criar(
             Guid.NewGuid(), rodadaId, jogadorSub, 1, matriz, agora);
         await _cartelas.DistribuirAsync(cartela, CancellationToken.None);
+        await _rodadas.ConfigurarPremiacaoAsync(
+            rodadaId, new ConfiguracaoPremiacaoRodada(duplaLinhaHabilitada: true),
+            "oidc|operador", agora.AddMilliseconds(1), CancellationToken.None);
 
         await _rodadas.TransicionarAsync(
             rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
@@ -1565,7 +1612,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal(salaPublica.Nome, painel.NomeSala);
         Assert.Equal("SORTEANDO", painel.EstadoRodada);
         Assert.Single(painel.Bolas);
-        Assert.Equal(3, painel.Etapas.Count);
+        Assert.Equal(2, painel.Etapas.Count);
         Assert.DoesNotContain(jogadorSub, System.Text.Json.JsonSerializer.Serialize(painel));
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
@@ -1656,7 +1703,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             rodadaId, cartela.Id, jogadorSub, "DUAS_LINHAS",
             "reivindicacao-chave-2", agora.AddSeconds(12), CancellationToken.None);
         Assert.Equal("REJEITADA", rejeitada.Resultado);
-        Assert.Equal("ETAPA_AINDA_ABERTA", rejeitada.Motivo);
+        Assert.Equal("ETAPA_AINDA_NAO_INICIADA", rejeitada.Motivo);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             _reivindicacoes.SolicitarAsync(
@@ -1822,7 +1869,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             """, conexao))
         {
             etapas.Parameters.AddWithValue("rodada", rodadaId);
-            Assert.Equal(3L, Convert.ToInt64(await etapas.ExecuteScalarAsync()));
+            Assert.Equal(2L, Convert.ToInt64(await etapas.ExecuteScalarAsync()));
         }
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -2408,6 +2455,260 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             Assert.Contains(indice, encontrados);
         foreach (var indice in removidos)
             Assert.DoesNotContain(indice, encontrados);
+    }
+
+    [Fact]
+    public async Task ConfiguracaoPadraoPersisteLinhaEBingoSemAtivarPremiacoesEspeciais()
+    {
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 11, "config-padrao-primeira-bola", DateTimeOffset.UtcNow,
+            CancellationToken.None);
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT etapa_codigo
+              FROM etapas_premiacao_rodada
+             WHERE rodada_id = @rodada
+             ORDER BY ordem
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada", rodadaId);
+        var etapas = new List<string>();
+        await using (var leitor = await comando.ExecuteReaderAsync())
+        {
+            while (await leitor.ReadAsync())
+                etapas.Add(leitor.GetString(0));
+        }
+
+        Assert.Contains("UMA_LINHA", etapas);
+        Assert.Contains("CARTELA_CHEIA", etapas);
+        Assert.DoesNotContain("QUADRA", etapas);
+        Assert.DoesNotContain("DUAS_LINHAS", etapas);
+        Assert.DoesNotContain("BINGO_CONSOLACAO", etapas);
+
+        await using var congelamento = new NpgsqlCommand(
+            """
+            SELECT congelada_em_utc IS NOT NULL
+              FROM configuracoes_premiacao_rodada
+             WHERE rodada_id = @rodada
+            """, conexao);
+        congelamento.Parameters.AddWithValue("rodada", rodadaId);
+        Assert.True((bool)(await congelamento.ExecuteScalarAsync())!);
+    }
+
+    [Fact]
+    public async Task ConfiguracaoEspecialHabilitaQuadraEDuplaLinhaAntesDaPrimeiraBola()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        await _rodadas.ConfigurarPremiacaoAsync(
+            rodadaId,
+            new ConfiguracaoPremiacaoRodada(quadraHabilitada: true, duplaLinhaHabilitada: true),
+            "oidc|operador-config", agora, CancellationToken.None);
+
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 12, "config-especial-primeira-bola", agora.AddSeconds(1),
+            CancellationToken.None);
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT etapa_codigo
+              FROM etapas_premiacao_rodada
+             WHERE rodada_id = @rodada
+             ORDER BY ordem
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada", rodadaId);
+        var etapas = new List<string>();
+        await using (var leitor = await comando.ExecuteReaderAsync())
+        {
+            while (await leitor.ReadAsync())
+                etapas.Add(leitor.GetString(0));
+        }
+
+        Assert.Contains("UMA_LINHA", etapas);
+        Assert.Contains("QUADRA", etapas);
+        Assert.Contains("DUAS_LINHAS", etapas);
+        Assert.Contains("CARTELA_CHEIA", etapas);
+        Assert.DoesNotContain("BINGO_CONSOLACAO", etapas);
+    }
+
+    [Fact]
+    public async Task ConfiguracaoDePremiacaoNaoPodeSerAlteradaDepoisDaPrimeiraBola()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        await _rodadas.ConfigurarPremiacaoAsync(
+            rodadaId, ConfiguracaoPremiacaoRodada.Padrao,
+            "oidc|operador-config", agora, CancellationToken.None);
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 13, "config-congelada-primeira-bola", agora.AddSeconds(1),
+            CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _rodadas.ConfigurarPremiacaoAsync(
+                rodadaId,
+                new ConfiguracaoPremiacaoRodada(quadraHabilitada: true),
+                "oidc|operador-config", agora.AddSeconds(2), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task QuadraPersisteTodosOsGanhadoresSimultaneosDosQuatroCantos()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador-quadra", agora, CancellationToken.None);
+        const string jogadorUm = "oidc|quadra-jogador-um";
+        const string jogadorDois = "oidc|quadra-jogador-dois";
+        await _participacoes.AssociarAsync(rodadaId, jogadorUm, "oidc|operador-quadra", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(rodadaId, jogadorDois, "oidc|operador-quadra", agora, CancellationToken.None);
+        await _jogadores.SalvarPerfilAsync(jogadorUm, "Quadra Um", agora, CancellationToken.None);
+        await _jogadores.SalvarPerfilAsync(jogadorDois, "Quadra Dois", agora, CancellationToken.None);
+
+        var cartela = GeradorCartela15.GerarCartela90();
+        var primeira = CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, jogadorUm, 1, cartela, agora);
+        var segunda = CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, jogadorDois, 1, cartela, agora);
+        await _cartelas.DistribuirAsync(primeira, CancellationToken.None);
+        await _cartelas.DistribuirAsync(segunda, CancellationToken.None);
+        await _rodadas.ConfigurarPremiacaoAsync(
+            rodadaId, new ConfiguracaoPremiacaoRodada(quadraHabilitada: true),
+            "oidc|operador-quadra", agora.AddMilliseconds(1), CancellationToken.None);
+
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador-quadra", false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador-quadra", false, agora.AddSeconds(2), CancellationToken.None);
+
+        var cantos = new[]
+        {
+            cartela.Compacta3x5.Numeros[0],
+            cartela.Compacta3x5.Numeros[4],
+            cartela.Compacta3x5.Numeros[10],
+            cartela.Compacta3x5.Numeros[14]
+        };
+        for (var indice = 0; indice < cantos.Length; indice++)
+        {
+            await _repositorio.PersistirProximaBolaAsync(
+                rodadaId, cantos[indice], $"quadra-canto-{indice}",
+                agora.AddSeconds(3 + indice), CancellationToken.None);
+        }
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT COUNT(*), COUNT(DISTINCT usuario_sub)
+              FROM ganhadores
+             WHERE rodada_id = @rodada
+               AND etapa_codigo = 'QUADRA'
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada", rodadaId);
+        await using var leitor = await comando.ExecuteReaderAsync();
+        Assert.True(await leitor.ReadAsync());
+        Assert.Equal(2, leitor.GetInt64(0));
+        Assert.Equal(2, leitor.GetInt64(1));
+    }
+
+    [Fact]
+    public async Task BingoConsolacaoAguardaUmaBolaEExcluiSomenteCartelasDoBingoPrincipal()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador-consolacao", agora, CancellationToken.None);
+        const string jogadorPrincipal = "oidc|jogador-bingo-principal";
+        const string jogadorConsolacao = "oidc|jogador-bingo-consolacao";
+        await _participacoes.AssociarAsync(rodadaId, jogadorPrincipal, "oidc|operador-consolacao", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(rodadaId, jogadorConsolacao, "oidc|operador-consolacao", agora, CancellationToken.None);
+        await _jogadores.SalvarPerfilAsync(jogadorPrincipal, "Bingo Principal", agora, CancellationToken.None);
+        await _jogadores.SalvarPerfilAsync(jogadorConsolacao, "Bingo Consolação", agora, CancellationToken.None);
+
+        var cartelaPrincipal = GeradorCartela15.GerarCartela90();
+        var (cartelaConsolacao, numeroFinalConsolacao) = CriarCartelaComUmNumeroDiferente(cartelaPrincipal);
+        await _cartelas.DistribuirAsync(
+            CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, jogadorPrincipal, 1, cartelaPrincipal, agora),
+            CancellationToken.None);
+        await _cartelas.DistribuirAsync(
+            CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, jogadorConsolacao, 1, cartelaConsolacao, agora),
+            CancellationToken.None);
+
+        await _rodadas.ConfigurarPremiacaoAsync(
+            rodadaId, new ConfiguracaoPremiacaoRodada(bingoConsolacaoHabilitado: true),
+            "oidc|operador-consolacao", agora.AddMilliseconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador-consolacao", false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador-consolacao", false, agora.AddSeconds(2), CancellationToken.None);
+
+        var numerosPrincipais = cartelaPrincipal.Compacta3x5.Numeros;
+        for (var indice = 0; indice < numerosPrincipais.Count; indice++)
+        {
+            await _repositorio.PersistirProximaBolaAsync(
+                rodadaId, numerosPrincipais[indice], $"bingo-principal-{indice}",
+                agora.AddSeconds(3 + indice), CancellationToken.None);
+        }
+
+        Assert.Equal("SORTEANDO", await ObterEstadoAsync(rodadaId));
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT estado
+              FROM etapas_premiacao_rodada
+             WHERE rodada_id = @rodada
+               AND etapa_codigo = 'BINGO_CONSOLACAO'
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("rodada", rodadaId);
+            Assert.Equal("AGUARDANDO", (string)(await comando.ExecuteScalarAsync())!);
+        }
+
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, numeroFinalConsolacao, "bingo-consolacao-proxima-bola",
+            agora.AddSeconds(20), CancellationToken.None);
+
+        Assert.Equal("CONCLUIDA", await ObterEstadoAsync(rodadaId));
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT usuario_sub
+              FROM ganhadores
+             WHERE rodada_id = @rodada
+               AND etapa_codigo = 'BINGO_CONSOLACAO'
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("rodada", rodadaId);
+            Assert.Equal(jogadorConsolacao, (string)(await comando.ExecuteScalarAsync())!);
+        }
+    }
+
+    private static (Cartela90 Cartela, int NumeroDiferente) CriarCartelaComUmNumeroDiferente(
+        Cartela90 original)
+    {
+        foreach (var posicao in original.Posicoes)
+        {
+            var faixa = Cartela90.ObterFaixaColuna(posicao.Coluna);
+            for (var numero = faixa.Inicio; numero <= faixa.Fim; numero++)
+            {
+                if (numero == posicao.Numero
+                    || original.Posicoes.Any(x => x.Numero == numero))
+                    continue;
+
+                var posicoes = original.Posicoes
+                    .Select(x => x == posicao ? x with { Numero = numero } : x)
+                    .ToArray();
+                try
+                {
+                    return (new Cartela90(posicoes), numero);
+                }
+                catch (ArgumentException)
+                {
+                    // Tenta outra posição/faixa sem relaxar as invariantes da cartela.
+                }
+            }
+        }
+
+        throw new InvalidOperationException("Não foi possível gerar cartela de Consolação com 14 números em comum.");
     }
 
     private async Task<Guid> CriarRodadaAsync(string estado)

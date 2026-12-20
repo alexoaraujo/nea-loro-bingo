@@ -8,10 +8,34 @@ namespace NeaLotoBingo.Dominio.Apuracao;
 /// </summary>
 public static class ApuradorTradicional
 {
+    /// <summary>Compatibilidade com o fluxo anterior à configuração por rodada.</summary>
     public static IReadOnlyList<GanhadorEtapa> Apurar(
         IEnumerable<CartelaDistribuida> cartelas,
         IEnumerable<int> numerosSorteados,
+        ISet<EtapaPremiacaoTradicional>? etapasEncerradas = null) =>
+        ApurarInterno(cartelas, numerosSorteados,
+            (cartela, sorteados) => AvaliadorPremiacaoTradicional.Avaliar(cartela, sorteados),
+            etapasEncerradas);
+
+    /// <summary>Apura exclusivamente as etapas normais habilitadas na rodada.</summary>
+    public static IReadOnlyList<GanhadorEtapa> Apurar(
+        IEnumerable<CartelaDistribuida> cartelas,
+        IEnumerable<int> numerosSorteados,
+        ConfiguracaoPremiacaoRodada configuracao,
         ISet<EtapaPremiacaoTradicional>? etapasEncerradas = null)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        return ApurarInterno(cartelas, numerosSorteados,
+            (cartela, sorteados) => AvaliadorPremiacaoTradicional.Avaliar(
+                cartela, sorteados, configuracao),
+            etapasEncerradas);
+    }
+
+    private static IReadOnlyList<GanhadorEtapa> ApurarInterno(
+        IEnumerable<CartelaDistribuida> cartelas,
+        IEnumerable<int> numerosSorteados,
+        Func<Cartela15, IEnumerable<int>, IReadOnlyList<EtapaPremiacaoTradicional>> avaliar,
+        ISet<EtapaPremiacaoTradicional>? etapasEncerradas)
     {
         ArgumentNullException.ThrowIfNull(cartelas);
         ArgumentNullException.ThrowIfNull(numerosSorteados);
@@ -27,7 +51,7 @@ public static class ApuradorTradicional
         var ganhadores = new List<GanhadorEtapa>();
         foreach (var cartela in listaCartelas)
         {
-            var etapas = AvaliadorPremiacaoTradicional.Avaliar(cartela.Cartela, sorteados);
+            var etapas = avaliar(cartela.Cartela, sorteados);
             foreach (var etapa in etapas)
             {
                 if (etapasEncerradas?.Contains(etapa) == true)

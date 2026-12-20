@@ -13,6 +13,7 @@ using NeaLotoBingo.Api.Auditoria;
 using NeaLotoBingo.Api.Salas;
 using NeaLotoBingo.Api.PainelPublico;
 using NeaLotoBingo.Api.Sorteio;
+using NeaLotoBingo.Api.Premiacao;
 using NeaLotoBingo.Api.Operacao;
 using NeaLotoBingo.Dominio.Sorteio;
 using NeaLotoBingo.Persistencia.PostgreSQL;
@@ -242,6 +243,7 @@ aplicacao.MapRotasApuracao();
 aplicacao.MapRotasReivindicacoesGanhador();
 aplicacao.MapRotasSalas();
 aplicacao.MapRotasSorteio();
+aplicacao.MapRotasPremiacaoRodada();
 
 aplicacao.MapPost("/api/v1/rodadas/{rodadaId:guid}/participantes", async (
     Guid rodadaId,

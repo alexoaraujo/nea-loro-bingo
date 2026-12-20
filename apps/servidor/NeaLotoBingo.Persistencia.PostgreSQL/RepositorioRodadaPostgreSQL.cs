@@ -1,5 +1,6 @@
 using System.Text.Json;
 using NeaLotoBingo.Dominio.Rodadas;
+using NeaLotoBingo.Dominio.Apuracao;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -69,12 +70,111 @@ public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
             await comando.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        await using (var comandoConfiguracao = new NpgsqlCommand("""
+            INSERT INTO configuracoes_premiacao_rodada
+                (rodada_id, versao, quadra_habilitada, dupla_linha_habilitada,
+                 bingo_consolacao_habilitado, limite_acumulado_bolas,
+                 configurada_por, configurada_em_utc)
+            VALUES
+                (@rodada_id, 1, FALSE, FALSE, FALSE, 40,
+                 'sistema:configuracao-padrao', @agora)
+            """, conexao, transacao))
+        {
+            comandoConfiguracao.Parameters.AddWithValue("rodada_id", rodadaId);
+            comandoConfiguracao.Parameters.AddWithValue("agora", agoraUtc);
+            await comandoConfiguracao.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         await InserirEventoEAOutboxAsync(
             conexao, transacao, eventoId, rodadaId, 1, "RODADA_CRIADA",
             null, estado, motivo, atorReferencia, agoraUtc, cancellationToken);
 
         await transacao.CommitAsync(cancellationToken);
         return rodadaId;
+    }
+
+    public async Task ConfigurarPremiacaoAsync(
+        Guid rodadaId,
+        ConfiguracaoPremiacaoRodada configuracao,
+        string atorReferencia,
+        DateTimeOffset agoraUtc,
+        CancellationToken cancellationToken)
+    {
+        if (rodadaId == Guid.Empty)
+            throw new ArgumentException("O identificador da rodada é obrigatório.", nameof(rodadaId));
+        ArgumentNullException.ThrowIfNull(configuracao);
+        ValidarAtor(atorReferencia);
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var transacao = await conexao.BeginTransactionAsync(cancellationToken);
+
+        string estado;
+        await using (var comando = new NpgsqlCommand(
+            "SELECT estado FROM rodadas WHERE id = @id FOR UPDATE", conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("id", rodadaId);
+            estado = await comando.ExecuteScalarAsync(cancellationToken) as string
+                ?? throw new KeyNotFoundException("Rodada não encontrada.");
+        }
+
+        if (estado is not ("RASCUNHO" or "PRONTA" or "ABERTA"))
+            throw new InvalidOperationException(
+                "As modalidades de premiação só podem ser configuradas antes do início do sorteio.");
+
+        await using (var comandoBolas = new NpgsqlCommand(
+            "SELECT EXISTS (SELECT 1 FROM bolas_sorteadas WHERE rodada_id = @id)",
+            conexao, transacao))
+        {
+            comandoBolas.Parameters.AddWithValue("id", rodadaId);
+            if ((bool)(await comandoBolas.ExecuteScalarAsync(cancellationToken) ?? false))
+                throw new InvalidOperationException(
+                    "A configuração de premiação não pode ser alterada após a primeira bola.");
+        }
+
+        await using (var comando = new NpgsqlCommand("""
+            INSERT INTO configuracoes_premiacao_rodada
+                (rodada_id, versao, quadra_habilitada, dupla_linha_habilitada,
+                 bingo_consolacao_habilitado, limite_acumulado_bolas,
+                 configurada_por, configurada_em_utc)
+            VALUES
+                (@rodada_id, 1, @quadra, @dupla_linha, @consolacao, 40,
+                 @ator, @agora)
+            ON CONFLICT (rodada_id) DO UPDATE
+               SET versao = configuracoes_premiacao_rodada.versao + 1,
+                   quadra_habilitada = EXCLUDED.quadra_habilitada,
+                   dupla_linha_habilitada = EXCLUDED.dupla_linha_habilitada,
+                   bingo_consolacao_habilitado = EXCLUDED.bingo_consolacao_habilitado,
+                   configurada_por = EXCLUDED.configurada_por,
+                   configurada_em_utc = EXCLUDED.configurada_em_utc
+             WHERE configuracoes_premiacao_rodada.congelada_em_utc IS NULL
+            """, conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            comando.Parameters.AddWithValue("quadra", configuracao.QuadraHabilitada);
+            comando.Parameters.AddWithValue("dupla_linha", configuracao.DuplaLinhaHabilitada);
+            comando.Parameters.AddWithValue("consolacao", configuracao.BingoConsolacaoHabilitado);
+            comando.Parameters.AddWithValue("ator", atorReferencia);
+            comando.Parameters.AddWithValue("agora", agoraUtc);
+            if (await comando.ExecuteNonQueryAsync(cancellationToken) != 1)
+                throw new InvalidOperationException("A configuração da rodada está congelada.");
+        }
+
+        int sequencia;
+        await using (var comando = new NpgsqlCommand(
+            "SELECT COALESCE(MAX(sequencia), 0) + 1 FROM eventos_rodada WHERE rodada_id = @id",
+            conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("id", rodadaId);
+            sequencia = Convert.ToInt32(await comando.ExecuteScalarAsync(cancellationToken));
+        }
+
+        await InserirEventoEAOutboxAsync(
+            conexao, transacao, Guid.NewGuid(), rodadaId, sequencia,
+            "CONFIGURACAO_PREMIACAO_ALTERADA", estado, estado,
+            "Configuração de premiações da rodada atualizada antes do sorteio.",
+            atorReferencia, agoraUtc, cancellationToken);
+
+        await transacao.CommitAsync(cancellationToken);
     }
 
     public async Task<TransicaoRodada> TransicionarAsync(
