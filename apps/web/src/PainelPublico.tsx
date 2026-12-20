@@ -110,7 +110,7 @@ export function PainelPublico({ rodadaId }: { rodadaId: string }) {
               <h2>Ganhadores</h2>
             </div>
           </div>
-          {painel?.acumulado && {
+          {painel?.acumulado && (
 
           <article className="etapa-publica acumulado-publico">
             <div className="etapa-cabecalho">
@@ -140,8 +140,7 @@ export function PainelPublico({ rodadaId }: { rodadaId: string }) {
               Jogadores distintos: {painel.acumulado.jogadoresDistintos}
             </small>
           </article>
-
-          }}
+          )}
           {(painel?.etapas ?? []).map((etapa) => {
             const situacao = obterSituacaoEtapaExibicao(
               etapa.estado, etapa.ganhadores.length, painel?.estadoRodada
