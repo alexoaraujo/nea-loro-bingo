@@ -1,3 +1,5 @@
+declare const process: { env: { TZ?: string } };
+
 import { afterEach, describe, expect, it } from "vitest";
 import { converterDataHoraLocalParaUtc } from "./dataHoraLocal";
 
