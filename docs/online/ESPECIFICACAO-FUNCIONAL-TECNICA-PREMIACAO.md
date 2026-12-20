@@ -739,3 +739,24 @@ O pacote de testes `Microsoft.AspNetCore.SignalR.Client` foi atualizado de 10.0.
 ### Limites restantes
 
 O teste WebSocket confirma o Hub e o envio por grupo com Kestrel real. Ainda falta testar o ciclo completo Outbox → publicador → grupo, filtro de eventos em sala privada, queda abrupta, reconexão automática/reinscrição e recuperação por cursor. **PRODUCTION: HOLD.**
+
+
+## 24. Configuração de modalidades especiais no painel do operador (20/12/2026)
+
+PR #11 integrado à branch `platform/online-foundation`, merge commit `b0b163f27e70460f0a0fe233778d38dea444bf65`.
+
+O operador agora pode consultar e configurar, por rodada, as modalidades especiais:
+- Quadra;
+- Dupla-Linha;
+- Bingo Consolação.
+
+Linha, Bingo principal e Acumulado permanecem premiações padrão; o Acumulado mantém limite fixo de 40 bolas. As modalidades especiais começam desabilitadas e são salvas antes do início do sorteio.
+
+O endpoint GET autenticado devolve a configuração e o indicador de congelamento. O PUT salva as três opções. O servidor bloqueia alterações após início/congelamento; a interface desabilita os controles nesse estado. Jogadores não podem consultar nem alterar a configuração administrativa (HTTP 403).
+
+### Evidência
+
+- CI servidor run 415, ID `50643660992`: persistência 64/64, domínio 42/42, HTTP 24/24; **130/130**, zero falhas/ignorados, builds 0 warnings/0 errors, backup/restauração PostgreSQL 18 SUCCESS.
+- Workflow Web React run 70, ID `50643761863`: testes e build SUCCESS.
+
+A entrega implementa a configuração e a interface. Ainda é necessária homologação funcional com operador real, ciclo completo de criação/agendamento/início da rodada e verificação de congelamento no ambiente de homologação. **PRODUCTION: HOLD.**
