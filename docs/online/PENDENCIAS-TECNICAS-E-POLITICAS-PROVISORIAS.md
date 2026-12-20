@@ -1321,3 +1321,34 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 6. Confirmar privilégios de funções, extensões e limites específicos do Neon.
 
 **Nenhum papel ou grant foi criado no Neon. Bancos legados preservados. Produção BLOQUEADA.**
+
+
+## 20. Continuação — índices e consultas PostgreSQL (AUD-11)
+
+### 20.1 Revisão estática
+- Revisadas migrations 001–017 e consultas dos repositórios de sorteio, Outbox, cartelas, apuração, marcação manual, reivindicações, eventos e salas.
+- Confirmada cobertura de bolas por rodada/sequência e rodada/número; Outbox pendente/reservas; participantes ativos; cartelas por rodada/jogador; apuração; eventos de sala.
+- Identificado índice redundante `ix_eventos_rodada_historico`, duplicando a B-tree criada pela constraint UNIQUE `(rodada_id, sequencia)`.
+- Identificadas listagens de auditoria por rodada com ordenação cronológica que não eram atendidas diretamente pelos índices compostos existentes.
+- Identificado índice de eventos de sala sem a coluna de desempate `id`.
+
+### 20.2 Migration 017
+- Criada `017_indices_consultas_auditoria.sql`.
+- Removido índice redundante de eventos de rodada, preservando a constraint UNIQUE.
+- Criados `ix_marcacao_manual_rodada_data` e `ix_reivindicacoes_rodada_data`.
+- Substituído `ix_eventos_sala_sala_data` por `ix_eventos_sala_sala_data_id`.
+- Criado teste `IndicesDeAuditoriaCobremListagensPorRodadaEOrdemCronologica`, validando o catálogo `pg_indexes`.
+
+### 20.3 Resultado
+- Run 270 — ID `50558602417`, commit `5287b1812d66c6cdbde4463247a0be10aaf7cdcc`: **SUCCESS**.
+- Persistência 43/43, domínio 36/36, API 7/7 — **86/86 testes**.
+- Zero avisos e zero erros de compilação.
+- Documento `AUDITORIA-INDICES-E-CONSULTAS-POSTGRESQL.md` e índice oficial atualizados.
+
+### 20.4 Pendências
+1. Criar massa sintética representativa e executar `EXPLAIN (ANALYZE, BUFFERS)`.
+2. Medir custo de escrita, armazenamento, estimativas e latência.
+3. Validar runtime e leitor de auditoria com connection strings reais no ambiente de homologação.
+4. Aplicar migrations somente após backup independente, revisão e autorização.
+
+**Migration 017 não aplicada ao Neon. Bancos legados preservados. Produção BLOQUEADA.**
