@@ -3074,3 +3074,13 @@ Evidências finais:
 Pendências remanescentes: homologação OIDC real; testes de fuso horário de verão/DST e limites de calendário; queda do processo exatamente entre a abertura da rodada e a confirmação do agendamento; execução integrada em ambiente isolado com PostgreSQL/Neon; observabilidade/alertas e homologação multiplataforma. O harness Playwright usa mocks HTTP. O aviso Node DEP0040/punycode permanece não bloqueante e requer identificar/atualizar a dependência transitiva.
 
 Nenhuma alteração foi feita no banco Neon persistente. Nenhum valor financeiro, carteira, compra, crédito ou pagamento foi presumido. **PRODUCTION: HOLD.**
+
+
+### Evidência adicional — recuperação de agendamento após queda
+
+- Commit `e48217bf7ecb629384a33642019152f1b077e926`, CI servidor `50669213863`: SUCCESS.
+- PostgreSQL 73/73, domínio 42/42, API HTTP 33/33 — total 148/148, sem falhas/ignorados.
+- Novo teste `AgendadorFinalizaRodadaAbertaQuandoProcessoCaiAntesDeConfirmarAgendamento` simula rodada já aberta e lease expirado; o novo trabalhador finaliza o agendamento sem duplicar a abertura e sem sortear bola.
+- Backup/restauração PostgreSQL 18 descartável aprovado; builds sem warnings/errors.
+
+A evidência comprova a recuperação no teste de integração, não um ensaio de kill abrupto em infraestrutura hospedada. Os testes de fuso horário de verão do painel estão em implementação/validação separada. **Production HOLD; Neon persistente sem alterações.**
