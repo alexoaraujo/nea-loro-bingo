@@ -214,13 +214,13 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                     id,
                     'EVENTO_SINTETICO',
                     jsonb_build_object('origem', 'teste-concorrencia'),
-                    @agora + row_number() OVER (ORDER BY id) * INTERVAL '1 millisecond',
+                    @criada + row_number() OVER (ORDER BY id) * INTERVAL '1 millisecond',
                     NULL,
                     0
                   FROM rodadas_sinteticas
                 """, conexao);
             popular.Parameters.AddWithValue("quantidade", quantidadeMensagens);
-            popular.Parameters.AddWithValue("agora", agora);
+            popular.Parameters.AddWithValue("criada", new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero));
             Assert.Equal(quantidadeMensagens, await popular.ExecuteNonQueryAsync());
         }
 
