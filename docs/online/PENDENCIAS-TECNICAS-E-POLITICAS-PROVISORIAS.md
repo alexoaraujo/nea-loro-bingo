@@ -1414,7 +1414,7 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 
 Foi acrescentado ao workflow .github/workflows/servidor-dotnet.yml o job independente backup-restauracao-postgresql. Ele cria dois registros sintéticos no PostgreSQL 18 efêmero, gera backup customizado com pg_dump -Fc, calcula SHA-256, restaura em outro banco descartável e confere a quantidade e o conteúdo dos registros.
 
-**Estado antes da execução:** implementação adicionada; resultado ainda não certificado. O aceite depende da execução real do CI e da inspeção dos logs/artefatos.
+**Resultado real:** run 50561723158 — SUCCESS. O job de backup/restauração foi concluído; criação da massa sintética, pg_dump, SHA-256, pg_restore, consulta de conferência e publicação de artefatos passaram. O mesmo job voltou a passar no run 50561814139. O aceite é limitado ao ensaio descartável descrito na AUD-14.
 
 Limites: o ensaio não acessa Neon, SQL Server legado, projeto Sorteio ou clone dbBingo. Também não certifica RPO/RTO, retenção externa, criptografia, recuperação point-in-time nem backup operacional do provedor.
 
@@ -1429,5 +1429,5 @@ Foi acrescentado o teste de integração ReservaExpiradaPermiteRecuperacaoEImped
 
 O teste também confirma que o publicador atual consegue concluir a mensagem e que ela deixa de ser reservável após a confirmação.
 
-**Estado:** teste implementado; aguardando execução real no CI. Nenhum teste é declarado aprovado antes da execução.
+**Resultado real:** run 50561814139 — SUCCESS. Persistência PostgreSQL 46/46, domínio 36/36 e API HTTP 7/7; total 89/89. O teste de expiração e recuperação da reserva passou. Compilações com zero avisos e zero erros. O job AUD-14 de backup/restauração também passou no mesmo run.
 
