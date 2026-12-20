@@ -1888,13 +1888,11 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
 
     [Theory]
-    [InlineData(39, 40, "ELEGIVEL")]
-    [InlineData(40, 40, "ELEGIVEL")]
-    [InlineData(41, 40, "PRESERVADO")]
-    [InlineData(41, 41, "ELEGIVEL")]
-    public async Task AcumuladoTopBolaRespeitaLimiteConfigurado(
+    [InlineData(39, "ELEGIVEL")]
+    [InlineData(40, "ELEGIVEL")]
+    [InlineData(41, "PRESERVADO")]
+    public async Task AcumuladoTopBolaRespeitaLimiteDeQuarentaBolas(
         int bolaAlvo,
-        int limiteConfigurado,
         string resultadoEsperado)
     {
         var agora = DateTimeOffset.UtcNow;
@@ -1917,7 +1915,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
         await _rodadas.ConfigurarPremiacaoAsync(
             rodadaId,
-            new ConfiguracaoPremiacaoRodada(limiteAcumuladoEmBolas: limiteConfigurado),
+            new ConfiguracaoPremiacaoRodada(),
             "oidc|operador-top-bola", agora.AddMilliseconds(1), CancellationToken.None);
         await _rodadas.TransicionarAsync(
             rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
@@ -1961,7 +1959,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.True(await leitor.ReadAsync());
         Assert.Equal(resultadoEsperado, leitor.GetString(0));
         Assert.Equal(bolaAlvo, Convert.ToInt32(leitor.GetInt16(1)));
-        Assert.Equal(limiteConfigurado, Convert.ToInt32(leitor.GetInt16(2)));
+        Assert.Equal(40, Convert.ToInt32(leitor.GetInt16(2)));
         Assert.Equal(1, leitor.GetInt32(3));
         Assert.Equal(1, leitor.GetInt32(4));
     }
