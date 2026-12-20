@@ -3024,3 +3024,16 @@ Pendências funcionais e de homologação permanecem: E2E de navegador para agen
 - Próxima implementação segura: especificar e testar a cadeia de titularidade/continuidade do acumulado sem inventar valores; ativação de cálculo e pagamento fica bloqueada até aprovação da política comercial e financeira.
 
 **Production: HOLD. Neon persistente sem alterações.**
+
+
+### Resultado do E2E Playwright/Chromium — 20/12/2026
+
+- Correção de seletor exato: commit `b9e89a5fa5fb81478452a66e8389e3cddb3267ca`.
+- CI Web `50665713656`: **SUCCESS**.
+- Testes unitários web: 11/11; Playwright/Chromium: 2/2 E2E; build TypeScript/Vite: SUCCESS.
+- Cenários aprovados: carregamento automático, paginação, filtro por estado, intervalo local de data/hora e envio dos parâmetros UTC à API.
+- Conversão validada no fuso `America/Sao_Paulo`: 20/12/2026 10:00 → 13:00Z; 11:00 → 14:00Z.
+- O CI ainda emite aviso Node `DEP0040` de `punycode`; não foi suprimido. Permanece pendente identificar a dependência transitiva responsável.
+- A suíte usa harness isolado, mocks HTTP e Chromium. Não representa E2E com OIDC real, banco persistente, homologação de DST ou certificação multiplataforma.
+
+**Production: HOLD. Neon persistente sem alterações.**
