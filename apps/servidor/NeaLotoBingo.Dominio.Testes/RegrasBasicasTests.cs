@@ -116,7 +116,7 @@ public sealed class RegrasBasicasTests
 
         Assert.Contains(EtapaPremiacaoTradicional.Quadra, configuracao.EtapasNormaisHabilitadas);
         Assert.Contains(EtapaPremiacaoTradicional.DuasLinhas, configuracao.EtapasNormaisHabilitadas);
-        Assert.DoesNotContain(EtapaPremiacaoTradicional.CartelaCheia, configuracao.EtapasNormaisHabilitadas);
+        Assert.Contains(EtapaPremiacaoTradicional.CartelaCheia, configuracao.EtapasNormaisHabilitadas);
         Assert.False(configuracao.BingoConsolacaoHabilitado);
     }
 
