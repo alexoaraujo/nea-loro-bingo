@@ -3023,11 +3023,9 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             await limpar.ExecuteNonQueryAsync();
         }
 
-        var filtroConexao = new CapturaConexaoHubFilter();
         var construtor = WebApplication.CreateBuilder();
         construtor.WebHost.UseUrls("http://127.0.0.1:0");
-        construtor.Services.AddSingleton(filtroConexao);
-        construtor.Services.AddSignalR(opcoes => opcoes.AddFilter<CapturaConexaoHubFilter>());
+        construtor.Services.AddSignalR();
         construtor.Services.AddSingleton(_fonteDados);
         construtor.Services.AddSingleton<RepositorioParticipacaoRodadaPostgreSQL>();
         construtor.Services.AddSingleton<RepositorioApuracaoPostgreSQL>();
@@ -3052,7 +3050,9 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             await using var conexaoSignalR = new HubConnectionBuilder()
                 .WithUrl($"{endereco}/hubs/painel-publico", opcoes =>
                 {
-                    opcoes.Transports = HttpTransportType.WebSockets;
+                    // Long Polling mantém ConnectionId negociado para que o teste
+                    // possa simular uma associação indevida ao grupo privado.
+                    opcoes.Transports = HttpTransportType.LongPolling;
                 })
                 .Build();
 
@@ -3113,10 +3113,10 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 _fonteDados, new RepositorioApuracaoPostgreSQL(_fonteDados))
                 .EhRodadaPublicaAsync(rodadaPrivadaId, CancellationToken.None));
 
-            Assert.False(string.IsNullOrWhiteSpace(filtroConexao.ConnectionId));
+            Assert.False(string.IsNullOrWhiteSpace(conexaoSignalR.ConnectionId));
             var hubPublico = aplicacao.Services.GetRequiredService<IHubContext<HubPainelPublico>>();
             await hubPublico.Groups.AddToGroupAsync(
-                filtroConexao.ConnectionId!,
+                conexaoSignalR.ConnectionId!,
                 HubPainelPublico.Grupo(rodadaPrivadaId));
 
             await _repositorio.PersistirProximaBolaAsync(
@@ -3232,15 +3232,3 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 }
 
-public sealed class CapturaConexaoHubFilter : IHubFilter
-{
-    public string? ConnectionId { get; private set; }
-
-    public ValueTask OnConnectedAsync(
-        HubLifetimeContext context,
-        Func<HubLifetimeContext, ValueTask> next)
-    {
-        ConnectionId = context.Context.ConnectionId;
-        return next(context);
-    }
-}
