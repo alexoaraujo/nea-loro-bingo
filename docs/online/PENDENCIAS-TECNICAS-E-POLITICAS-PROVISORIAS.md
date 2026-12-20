@@ -54,7 +54,9 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | TEC-010 | Testes integrados | CI PostgreSQL 52/52, domínio 36/36 e HTTP 18/18: 106/106 aprovados; backup/restauração em PostgreSQL 18 descartável passou | E2E de navegador, transporte WebSocket, recuperação de rede, segurança OIDC real e homologação integrada |
 | TEC-011 | Observabilidade e operação | Health/readiness, logs básicos e ensaio de backup/restauração PostgreSQL descartável implementados | Métricas, tracing, alertas, backup operacional Neon, retenção, RPO/RTO e runbooks |
 | TEC-012 | Homologação multiplataforma | Layouts responsivos e PWA implementados | Testes em Windows, Linux, macOS, Android, iOS, tablets e TVs |
-| TEC-013 | Agendador de rodadas | Não implementado; requisito funcional aprovado | Migration de agendamento, serviço hospedado com bloqueio/lease, execução idempotente, auditoria, testes de atraso/duplicidade/reinício e observabilidade |\n| TEC-014 | Livro financeiro da premiação | Não implementado como módulo completo; parâmetros comerciais continuam pendentes | Ledger append-only, carteiras separadas por modalidade, lançamentos idempotentes, rateio exato, compensações, reconciliação e testes PR-014/015/019 |\n| TEC-015 | Acumulado Extra | Limite funcional de 40 bolas confirmado; persistência e movimentação financeira pendentes | Saldo progressivo persistente, contribuição versionada, preservação quando não conquistado e pagamento idempotente quando elegível |
+| TEC-013 | Agendador de rodadas | Não implementado; requisito funcional aprovado | Migration de agendamento, serviço hospedado com bloqueio/lease, execução idempotente, auditoria, testes de atraso/duplicidade/reinício e observabilidade |
+| TEC-014 | Livro financeiro da premiação | Não implementado como módulo completo; parâmetros comerciais continuam pendentes | Ledger append-only, carteiras separadas por modalidade, lançamentos idempotentes, rateio exato, compensações, reconciliação e testes PR-014/015/019 |
+| TEC-015 | Acumulado Extra | Limite funcional de 40 bolas confirmado; persistência e movimentação financeira pendentes | Saldo progressivo persistente, contribuição versionada, preservação quando não conquistado e pagamento idempotente quando elegível |
 
 ## 4. Restrições de dados e segurança
 
@@ -496,7 +498,8 @@ Runs **50537466433** (run 69) e **50537475073** (run 70): **SUCCESS**, incluindo
 ### Registro de falhas e correções após a primeira implementação
 
 - Runs **50537822796** (78) e **50537832123** (79): falharam na compilação da API porque o tratamento de `UnauthorizedAccessException` declarava uma variável não utilizada; o projeto trata avisos como erros. Correção no commit `51beb09a...`; run **50537839148** (80) concluiu **SUCCESS**, incluindo build da API e as suítes anteriores.
-- Run **50537893269** (81): compilação dos testes de integração falhou por uma sequência literal `\n` inserida antes do método auxiliar no arquivo de testes. O erro foi confirmado nos logs como `CS1056: Unexpected character '\\'` na linha 365. Correção aplicada no commit `a218d83a...`, substituindo o texto literal por quebra de linha real.
+- Run **50537893269** (81): compilação dos testes de integração falhou por uma sequência literal `
+` inserida antes do método auxiliar no arquivo de testes. O erro foi confirmado nos logs como `CS1056: Unexpected character '\\'` na linha 365. Correção aplicada no commit `a218d83a...`, substituindo o texto literal por quebra de linha real.
 - Run **50537934102** (82): também testou o conteúdo anterior à correção e terminou com **FAILURE**; não representa o commit corrigido.
 - Run **50538018550** (83), commit `a218d83a...`: nova execução acionada para validar a correção e executar os três novos testes PostgreSQL. Resultado ainda pendente nesta atualização.
 - Nenhuma falha foi omitida. O módulo permanece em validação até a run 83 (ou posterior) confirmar build e testes de integração.
@@ -2529,4 +2532,8 @@ Artefatos:
 - Backup/restauração: ID `17367619933`, SHA-256 `e68091a4eb8e711c78b3c6a0ffdbcd7944efd84228c9ebf00d03fa46193af43a`.
 
 **Conclusão:** o mínimo de dois participantes distintos e ativos está implementado e passou nos testes do CI 375. Ainda falta um teste de concorrência distribuída específico para corrida simultânea entre associação/revogação/início; manter essa ampliação como pendência. Não aplicar migrations nem executar DDL/DML no Neon persistente. **PRODUCTION: HOLD.**
-\n\n## 10. Atualização documental — especificação de premiação (20/12/2026)\n\nFoi criada a referência `docs/online/ESPECIFICACAO-FUNCIONAL-TECNICA-PREMIACAO.md`, que consolida a sequência Uma Linha, Duas Linhas e Cartela Cheia, o Acumulado Extra até a 40ª bola, simultaneidade, elegibilidade, arquitetura financeira e critérios PR-001 a PR-020. Os parâmetros comerciais e o rateio definitivo continuam pendentes; esta atualização não autoriza movimentação financeira real nem altera o estado **PRODUCTION: HOLD**.\n
+
+
+## 10. Atualização documental — especificação de premiação (20/12/2026)
+
+Foi criada a referência `docs/online/ESPECIFICACAO-FUNCIONAL-TECNICA-PREMIACAO.md`, que consolida a sequência Uma Linha, Duas Linhas e Cartela Cheia, o Acumulado Extra até a 40ª bola, simultaneidade, elegibilidade, arquitetura financeira e critérios PR-001 a PR-020. Os parâmetros comerciais e o rateio definitivo continuam pendentes; esta atualização não autoriza movimentação financeira real nem altera o estado **PRODUCTION: HOLD**.
