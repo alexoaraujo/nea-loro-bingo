@@ -1,4 +1,5 @@
 using NeaLotoBingo.Persistencia.PostgreSQL;
+using Microsoft.AspNetCore.Mvc;
 
 namespace NeaLotoBingo.Api.PainelPublico;
 
@@ -8,7 +9,7 @@ public static class RotasPainelPublico
     {
         rotas.MapGet("/api/v1/painel-publico/rodadas/{rodadaId:guid}", async (
             Guid rodadaId,
-            RepositorioPainelPublicoPostgreSQL repositorio,
+            [FromServices] RepositorioPainelPublicoPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             try
