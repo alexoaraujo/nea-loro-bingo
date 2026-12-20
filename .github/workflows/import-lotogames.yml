@@ -14,13 +14,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout destino
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: main
           fetch-depth: 0
-      - name: Obter diretório de origem
+      - name: Validar credencial de leitura da origem
+        env:
+          SOURCE_REPO_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
         run: |
-          git clone --depth 1 https://github.com/alexoaraujo/loto.git /tmp/loto
+          if [ -z "$SOURCE_REPO_TOKEN" ]; then
+            echo "::error::Configure SOURCE_REPO_TOKEN nos secrets do repositório destino, com permissão Contents: Read em alexoaraujo/loto."
+            exit 1
+          fi
+      - name: Checkout da origem
+        uses: actions/checkout@v5
+        with:
+          repository: alexoaraujo/loto
+          ref: audit/lotogames-static-re-20261210
+          path: /tmp/loto
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          persist-credentials: false
+      - name: Copiar diretório sem sobrescrever
+        run: |
           test -d /tmp/loto/lotogames
           mkdir -p projects
           if [ -e projects/lotogames ]; then
@@ -30,9 +45,9 @@ jobs:
           cp -a /tmp/loto/lotogames projects/lotogames
       - name: Validar cópia e publicar
         run: |
-          test -d projects/lotogames
           files=$(find projects/lotogames -type f | wc -l)
           dirs=$(find projects/lotogames -type d | wc -l)
+          test "$files" -gt 0
           echo "Arquivos copiados: $files"
           echo "Diretórios copiados: $dirs"
           git config user.name 'github-actions[bot]'
