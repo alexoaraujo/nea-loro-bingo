@@ -47,7 +47,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 
 ## Situação atual
 
-A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação posterior na branch `platform/online-foundation` já inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, aplicação React/PWA, salas, rodadas, cartelas, apuração, auditoria inicial e testes automatizados. A execução 254 do CI do servidor aprovou 81/81 testes (persistência 38/38, domínio 36/36 e API 7/7), sem avisos ou erros de compilação. A execução 255 adiciona teste complementar para a FK de proprietário em ganhadores e aguarda resultado.
+A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação posterior na branch `platform/online-foundation` já inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, aplicação React/PWA, salas, rodadas, cartelas, apuração, auditoria inicial e testes automatizados. As execuções 254 e 255 do CI do servidor aprovaram 81/81 testes cada (persistência 38/38, domínio 36/36 e API 7/7), sem avisos ou erros de compilação. A migration 015 e seus testes estão em validação no CI 258.
 
 O Neon novo permanece isolado e sem migrations aplicadas. O OIDC real, testes de transporte SignalR, E2E de navegador, backup/restauração e homologação multiplataforma continuam pendentes. Não conectar ao banco SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. Produção permanece **BLOQUEADA**.
 
