@@ -2099,3 +2099,33 @@ A validação expandida testa:
 Run **50627234571** (355), no commit `50f4a6f1ac1b57501a3c35890086bf1be8268be5`, está em execução. Ainda não há resultado final. A aprovação depende do término de todos os testes, não apenas das compilações.
 
 **Estado:** CI 354 reprovado e documentado; CI 355 é a validação de referência. **PRODUCTION: HOLD.**
+
+
+## 48. Falha do CI 355 e ajuste da consulta de privilégios — 2026-12-20
+
+### 48.1 Evidência do CI 355
+
+- Run **50627234571** (355), commit `50f4a6f1ac1b57501a3c35890086bf1be8268be5`.
+- Compilações de persistência, API e testes: sucesso.
+- Testes PostgreSQL: **51 aprovados, 2 reprovados**.
+- O teste dedicado falhou ao consultar privilégios por nome qualificado (`public.rodadas`) usando uma sessão administrativa que, corretamente, não tinha `USAGE` no schema `public`. O erro foi `42501: permission denied for schema public`.
+- O segundo erro veio do teste antigo ainda presente no SHA 355; a remoção desse teste ocorreu no commit posterior `50f4a6f1...`, portanto não estava incorporada à execução 355. A consulta do repositório atual confirma que o método e seu helper foram removidos.
+
+### 48.2 Correção submetida
+
+Commit `16063d29446373a9e77aaf7454d97acc463f0bad`:
+
+- Consultas de `has_table_privilege` agora localizam a relação nos catálogos `pg_class`/`pg_namespace` e passam seu OID, evitando exigir `USAGE` no schema apenas para verificar os direitos de outros papéis.
+- Consulta de `has_function_privilege` usa o OID obtido em `pg_proc`/`pg_namespace`.
+- A suíte dedicada permanece no cluster PostgreSQL de segurança separado.
+- O teste antigo que executava o script sobre tabelas de propriedade de `postgres` foi removido do projeto de persistência.
+
+### 48.3 Próxima validação
+
+A execução acionada pelo commit `16063d29446373a9e77aaf7454d97acc463f0bad` deve ser consultada como CI de referência. Só aprovar o script se:
+- todas as compilações passarem;
+- a suíte PostgreSQL concluir sem falhas;
+- runtime, audit_reader e migrator conectarem e respeitarem os direitos esperados;
+- o backup/restauração continuar aprovado.
+
+**Estado:** CI 355 reprovado; correção de consulta submetida; nova execução pendente. **PRODUCTION: HOLD.**
