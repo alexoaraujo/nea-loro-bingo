@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 
 namespace NeaLotoBingo.Api.Jogadores;
@@ -12,7 +13,7 @@ public static class RotasJogadores
         rotas.MapPut("/api/v1/jogadores/meu-perfil", async (
             AtualizarPerfilJogadorRequest requisicao,
             ClaimsPrincipal usuario,
-            RepositorioJogadoresPostgreSQL repositorio,
+            [FromServices] RepositorioJogadoresPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             var sub = usuario.FindFirst("sub")?.Value;
@@ -37,7 +38,7 @@ public static class RotasJogadores
 
         rotas.MapGet("/api/v1/jogadores/meu-perfil", async (
             ClaimsPrincipal usuario,
-            RepositorioJogadoresPostgreSQL repositorio,
+            [FromServices] RepositorioJogadoresPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             var sub = usuario.FindFirst("sub")?.Value;
