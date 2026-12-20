@@ -210,6 +210,12 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
             Assert.Equal(HttpStatusCode.OK, respostaRotacionada.StatusCode);
             var corpo = await respostaRotacionada.Content.ReadAsStringAsync();
             Assert.Contains("oidc|rsa-token-apos-rotacao", corpo);
+
+            // Após o refresh, a chave anterior não deve continuar autorizando tokens.
+            using var tokenChaveRetirada = CriarRequisicao(
+                FabricaApiOidcRsaTeste.CriarToken("oidc|rsa-chave-retirada"));
+            using var respostaChaveRetirada = await _cliente.SendAsync(tokenChaveRetirada);
+            Assert.Equal(HttpStatusCode.Unauthorized, respostaChaveRetirada.StatusCode);
         }
         finally
         {
