@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace NeaLotoBingo.Api.Testes;
@@ -193,6 +194,14 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
         // Uma fábrica isolada garante que o cache de metadados/JWKS comece vazio.
         using var fabricaIsolada = new FabricaApiOidcRsaTeste();
         using var clienteIsolado = fabricaIsolada.CreateClient();
+
+        // O teste de retirada mede a política estrita, sem fallback LKG.
+        var opcoesJwt = fabricaIsolada.Services
+            .GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
+            .Get(JwtBearerDefaults.AuthenticationScheme);
+        var gerenciadorConfiguracao = Assert.IsAssignableFrom<BaseConfigurationManager>(
+            opcoesJwt.ConfigurationManager);
+        gerenciadorConfiguracao.UseLastKnownGoodConfiguration = false;
 
         FabricaApiOidcRsaTeste.ReiniciarContagemJwks();
         FabricaApiOidcRsaTeste.PublicarSomenteChaveAtual = true;
