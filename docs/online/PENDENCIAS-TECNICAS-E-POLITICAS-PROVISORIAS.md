@@ -22,9 +22,9 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 |---|---|---|---|
 | PEND-001 | Distribuição numérica da cartela | Gerador tradicional 3x9 implementado; 15 números, cinco por linha, colunas por faixa e CSPRNG | Homologação visual e estatística ampliada |
 | PEND-002 | Geometria da cartela | 3x9 e projeção compacta 3x5 implementadas sobre a mesma cartela | Testes visuais em dispositivos reais e equivalência com legado não certificada |
-| PEND-003 | Padrões e premiação | Uma linha, duas linhas e cartela cheia com apuração transacional; sem vencedor após 90 bolas encerra a rodada | Homologação funcional e testes de estresse |
+| PEND-003 | Padrões e premiação | Regra aprovada: Linha horizontal e Bingo; o código ainda possui estágios Uma Linha, Duas Linhas e Cartela Cheia | Ajustar categorias para Linha e Bingo; implementar Acumulado até a 40ª bola e manter a integridade histórica das etapas já persistidas |
 | PEND-004 | Validação de vitória | Máscaras completas verificadas pelo servidor; quatro marcas não geram vitória | Nenhuma alteração de autoridade do servidor; homologação funcional |
-| PEND-005 | Empates e múltiplos ganhadores | Todos os cartões válidos no mesmo corte são persistidos | Teste de estresse distribuído e homologação |
+| PEND-005 | Empates e múltiplos ganhadores | Todos os cartões válidos no mesmo corte são persistidos; rateio igualitário foi aprovado como regra, mas não está implementado | Implementar cálculo e persistência atômica das cotas, precisão decimal, idempotência e resíduo técnico; testar estresse distribuído |
 | PEND-006 | Encerramento da rodada | Cartela cheia conclui automaticamente; 90 bolas sem cartela cheia também concluem a rodada; transições e cancelamento autorizados persistidos | Homologação operacional e recuperação após falha |
 | PEND-007 | Reivindicação manual | Endpoint idempotente confirma somente ganhador já validado pelo motor; tentativas são auditadas | Fluxo formal de contestação e relatório/exportação |
 | PEND-008 | Distribuição de cartelas | Associação jogador/rodada, distribuição pelo operador, entrada pública e capacidade de sala implementadas | Teste E2E de ponta a ponta e regras de moderação |
@@ -32,8 +32,8 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | PEND-010 | Hospedagem | API e SignalR implementados | Hospedagem persistente, domínio, TLS, CORS e operação |
 | PEND-011 | Compra, venda, créditos e dinheiro | Fora do MVP de entretenimento | Não implementar sem nova decisão explícita |
 | PEND-012 | E-mail e notificações externas | Outbox disponível; integrações externas fora do caminho crítico | Adaptadores permanecem desativados |
-| PEND-013 | Mínimo de participantes | Não aplicado como regra global | A referência histórica informa mínimo de dois jogadores; confirmar se é regra global, configurável por modalidade ou específica da versão antes de bloquear a abertura |
-| PEND-014 | Modalidades especiais | MVP limitado à premiação tradicional de uma linha, duas linhas e cartela cheia | A referência histórica descreve Duplo-Loto, TOP BOLA e acumulado com limite de 40 bolas; regras, elegibilidade, período, desempate e rateio exigem evidência e decisão separada |
+| PEND-013 | Mínimo de participantes | **Implementado e testado no CI 375:** dois usuários distintos e ativos exigidos antes de SORTEANDO | Ampliar teste de concorrência distribuída; manter política de entrada tardia separada |
+| PEND-014 | Premiação e acumulado | Linha, Bingo, limite do Acumulado (até a 40ª bola) e empate com divisão igualitária foram confirmados; implementação do acumulado e rateio pendente | Valores nominais, valor inicial e incremento do acumulado, precisão/unidade mínima e destino de resíduo; Duplo-Loto e TOP BOLA não foram aprovados |
 | PEND-015 | Reservas e prazos | Compra, venda e reservas fora do MVP de entretenimento | A referência histórica descreve direcionamento de reservas após prazo para rodada seguinte e tratamento de rodadas especiais em falhas técnicas/comunicação; não implementar sem decisão explícita |
 | PEND-016 | Catálogo histórico de cartelas | Gerador atual cria cartelas sob demanda; não reproduz catálogo legado fixo | A referência cita uma série de 24.000 cartelas distintas; confirmar se era catálogo fechado, conjunto de combinações ou limite de distribuição, sem inferir algoritmo |
 
