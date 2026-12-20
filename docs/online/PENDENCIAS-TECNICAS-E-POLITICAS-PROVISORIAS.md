@@ -2350,3 +2350,16 @@ A validação confirma que o nome administrativo já existente pode ser preserva
 O modelo de nomes e o fluxo completo passaram em PostgreSQL 18 descartável. O Neon foi apenas inspecionado em leitura; não houve criação de papéis, alteração de schema, migration ou DML. Antes de qualquer aplicação real, repetir pré-checagem somente leitura, confirmar permissões específicas do provedor, preparar backup/restore e obter autorização explícita.
 
 **Conclusão:** CI 368 aprovado: **106/106 testes**, zero falhas/ignorados, compilações sem avisos/erros, bootstrap com nomes compatíveis com o Neon validado em cluster descartável e backup/restauração sintéticos aprovados. **PRODUCTION: HOLD.**
+
+
+## 53. Governança da branch Neon — observação da pré-checagem — 2026-12-20
+
+A consulta read-only do CI/Neon também mostrou:
+- branch padrão `main`, ID `br-fragrant-bird-b6uvmxao`;
+- `protected=false`;
+- estado `ready`;
+- nenhuma tabela de negócio em `public`.
+
+Não alterei a proteção da branch. Antes de qualquer DDL no banco persistente, definir proteção/controle de mudanças no Neon, confirmar backup/restore e registrar a janela autorizada. A ausência de tabelas reduz o risco de dados de negócio existentes, mas não elimina o risco de indisponibilidade, alteração de papéis, privilégios, metadados ou credenciais.
+
+**Estado:** governança Neon pendente; nenhuma alteração realizada. **PRODUCTION: HOLD.**
