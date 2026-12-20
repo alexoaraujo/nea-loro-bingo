@@ -145,10 +145,11 @@ internal static class ApuradorTradicionalPostgreSQL
         bool quadra;
         bool duplaLinha;
         bool consolacao;
+        int limiteAcumulado;
         await using (var comando = new NpgsqlCommand(
             """
             SELECT quadra_habilitada, dupla_linha_habilitada,
-                   bingo_consolacao_habilitado
+                   bingo_consolacao_habilitado, limite_acumulado_bolas
               FROM configuracoes_premiacao_rodada
              WHERE rodada_id = @rodada_id
              FOR UPDATE
@@ -161,12 +162,14 @@ internal static class ApuradorTradicionalPostgreSQL
             quadra = leitor.GetBoolean(0);
             duplaLinha = leitor.GetBoolean(1);
             consolacao = leitor.GetBoolean(2);
+            limiteAcumulado = leitor.GetInt16(3);
         }
 
         var configuracao = new ConfiguracaoPremiacaoRodada(
             quadraHabilitada: quadra,
             duplaLinhaHabilitada: duplaLinha,
-            bingoConsolacaoHabilitado: consolacao);
+            bingoConsolacaoHabilitado: consolacao,
+            limiteAcumuladoEmBolas: limiteAcumulado);
 
         await using (var comando = new NpgsqlCommand(
             """
