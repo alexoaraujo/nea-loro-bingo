@@ -638,3 +638,23 @@ A implementação inicial chegou a expor o limite como configurável. Essa possi
 ### 19.6 Limites restantes
 
 Ainda não há saldo monetário, contribuição por rodada, carteira, crédito, pagamento, rateio de valor ou distribuição de resíduos. O registro atual prova elegibilidade e preservação, não liquidação. O painel ainda precisa expor esse resultado. A migration 021 foi validada em PostgreSQL 18 descartável; não foi aplicada ao Neon persistente. **PRODUCTION: HOLD.**
+
+
+## 20. Exposição do Acumulado nos painéis — implementação integrada (20/12/2026)
+
+O resultado do Acumulado/Top Bola passou a ser consultável pelo jogador e pelo painel público, sem divulgar nomes, identificadores ou dados pessoais dos ganhadores desse resultado.
+
+- `RepositorioApuracaoPostgreSQL.ObterResultadoAcumuladoAsync` consulta o registro imutável por rodada.
+- `GET /api/v1/rodadas/{rodadaId}/premiacoes` retorna as etapas e o resultado do Acumulado para participante autorizado.
+- O painel público inclui `acumulado` na resposta da rodada pública.
+- A interface apresenta o Acumulado como premiação padrão mesmo antes do resultado existir.
+- Quando apurado, apresenta ELEGIVEL, PRESERVADO ou SEM_BINGO, limite fixo 40, sequência, cartelas vencedoras e jogadores distintos.
+- Quadra e Bingo Consolação possuem nomes de apresentação no painel.
+
+### Evidência
+
+- PR #6 integrado; merge commit `bf9f8d25dd2d6383b160f0482a156f7682a8b15d`.
+- CI servidor run 402, ID `50641057580`: persistência 63/63, domínio 42/42, API HTTP 18/18; total 123/123; zero falhas/ignorados; builds 0 warnings/0 errors; backup/restauração PostgreSQL 18 SUCCESS.
+- Workflow Web React run 65, ID `50641057602`: testes e compilação SUCCESS.
+
+**Limite:** o painel público ainda atualiza por consulta periódica; a sincronização WebSocket e a homologação de recuperação/reconexão permanecem pendentes. A implementação não habilita pagamentos. **PRODUCTION: HOLD.**
