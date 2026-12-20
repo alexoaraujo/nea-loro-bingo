@@ -49,13 +49,54 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _reivindicacoes = new RepositorioReivindicacoesGanhadorPostgreSQL(_fonteDados);
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
-        foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql")
-                     .OrderBy(Path.GetFileName, StringComparer.Ordinal))
+        await using (var bloqueio = new NpgsqlCommand(
+            "SELECT pg_advisory_lock(20261220, 20)", conexao))
         {
-            Console.WriteLine($"Aplicando migration {Path.GetFileName(migrationPath)}.");
-            var migration = await File.ReadAllTextAsync(migrationPath);
-            await using var comando = new NpgsqlCommand(migration, conexao);
-            await comando.ExecuteNonQueryAsync();
+            await bloqueio.ExecuteNonQueryAsync();
+        }
+
+        try
+        {
+            await using (var historico = new NpgsqlCommand(
+                """
+                CREATE TABLE IF NOT EXISTS public.nea_test_migrations (
+                    migration_name VARCHAR(200) PRIMARY KEY,
+                    applied_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+                """, conexao))
+            {
+                await historico.ExecuteNonQueryAsync();
+            }
+
+            foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql")
+                         .OrderBy(Path.GetFileName, StringComparer.Ordinal))
+            {
+                var nome = Path.GetFileName(migrationPath);
+                await using (var consulta = new NpgsqlCommand(
+                    "SELECT EXISTS (SELECT 1 FROM public.nea_test_migrations WHERE migration_name = @nome)",
+                    conexao))
+                {
+                    consulta.Parameters.AddWithValue("nome", nome);
+                    if ((bool)(await consulta.ExecuteScalarAsync() ?? false))
+                        continue;
+                }
+
+                var migration = await File.ReadAllTextAsync(migrationPath);
+                await using (var comando = new NpgsqlCommand(migration, conexao))
+                    await comando.ExecuteNonQueryAsync();
+
+                await using var registro = new NpgsqlCommand(
+                    "INSERT INTO public.nea_test_migrations (migration_name) VALUES (@nome)",
+                    conexao);
+                registro.Parameters.AddWithValue("nome", nome);
+                await registro.ExecuteNonQueryAsync();
+            }
+        }
+        finally
+        {
+            await using var desbloqueio = new NpgsqlCommand(
+                "SELECT pg_advisory_unlock(20261220, 20)", conexao);
+            await desbloqueio.ExecuteNonQueryAsync();
         }
     }
 
