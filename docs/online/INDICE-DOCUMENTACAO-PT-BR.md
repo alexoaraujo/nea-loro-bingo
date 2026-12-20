@@ -38,11 +38,12 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 28. [AUD-15 — Auditoria de recuperação da Outbox após interrupção](AUDITORIA-RECUPERACAO-OUTBOX-APOS-INTERRUPCAO.md)
 29. [AUD-16 — Carga concorrente de apuração, marcações e reivindicações](AUDITORIA-CARGA-CONCORRENTE-APURACAO-MARCACOES-REIVINDICACOES.md)
 30. [AUD-17 — Retentativa exponencial e falha permanente da Outbox](AUDITORIA-RETENTATIVA-OUTBOX-E-FALHA-PERMANENTE.md)
-31. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
-32. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
-33. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
-34. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
-35. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
+31. [AUD-18 — Visibilidade operacional e consulta de falhas permanentes da Outbox](AUDITORIA-VISIBILIDADE-OPERACIONAL-OUTBOX.md)
+32. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
+33. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
+34. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
+35. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
+36. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
 
 ## Regras de idioma e nomenclatura
 
