@@ -2958,3 +2958,11 @@ Pendências funcionais e de homologação permanecem: E2E de navegador para agen
 - O log ainda apresentou aviso de depreciação das actions `actions/checkout@v4` e `actions/setup-node@v4`, além de aviso transitivo de `punycode` no Node.
 - Actions atualizadas para `actions/checkout@v5` e `actions/setup-node@v5` no commit `db60d3285433c8dbb9881b402db8d61a6a58fab3`. A nova execução de CI ainda precisa ser confirmada.
 - O aviso de `punycode` continua sob investigação de dependência transitiva; não foi suprimido nem mascarado.
+
+
+### CI Web após atualização das actions — 20/12/2026
+
+- Commit `db60d3285433c8dbb9881b402db8d61a6a58fab3`; execução `50662292369`: SUCCESS.
+- `actions/checkout@v5` e `actions/setup-node@v5` executaram com sucesso sob Node.js 24.
+- Testes web: 8/8 aprovados; TypeScript/Vite build aprovado.
+- O aviso de depreciação Node.js 20 das actions v4 deixou de aparecer. Permanece aviso `[DEP0040]` do módulo `punycode`, disparado durante comandos Node/npm; é não bloqueante, não foi suprimido e permanece pendente de identificação da dependência transitiva.
