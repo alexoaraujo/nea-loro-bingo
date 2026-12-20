@@ -22,17 +22,7 @@ namespace NeaLotoBingo.Api.Testes;
 /// </summary>
 public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
 {
-    private readonly bool? _usarLkg;
-
-    public FabricaApiOidcRsaTeste()
-        : this(null)
-    {
-    }
-
-    public FabricaApiOidcRsaTeste(bool? usarLkg)
-    {
-        _usarLkg = usarLkg;
-    }
+    public bool? UsarLkg { get; set; }
 
     public const string Emissor = "https://oidc-local.nea.invalid/";
     public const string Audiencia = "https://api-local.nea.invalid";
@@ -49,12 +39,12 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        if (_usarLkg.HasValue)
+        if (UsarLkg.HasValue)
         {
             builder.ConfigureAppConfiguration((_, configuracao) =>
                 configuracao.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION"] = _usarLkg.Value.ToString()
+                    ["NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION"] = UsarLkg.Value.ToString()
                 }));
         }
         builder.ConfigureTestServices(servicos =>
@@ -227,7 +217,7 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
     public async Task ChaveNovaForcaAtualizacaoDoJwksEValidaToken()
     {
         // Uma fábrica isolada garante que o cache de metadados/JWKS comece vazio.
-        using var fabricaIsolada = new FabricaApiOidcRsaTeste(usarLkg: false);
+        using var fabricaIsolada = new FabricaApiOidcRsaTeste { UsarLkg = false };
         using var clienteIsolado = fabricaIsolada.CreateClient();
 
         // A configuração real do Program deve aplicar a política estrita solicitada.
