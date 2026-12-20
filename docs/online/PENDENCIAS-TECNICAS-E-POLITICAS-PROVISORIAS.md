@@ -28,7 +28,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | PEND-006 | Encerramento da rodada | Cartela cheia conclui automaticamente; 90 bolas sem cartela cheia também concluem a rodada; transições e cancelamento autorizados persistidos | Homologação operacional e recuperação após falha |
 | PEND-007 | Reivindicação manual | Endpoint idempotente confirma somente ganhador já validado pelo motor; tentativas são auditadas | Fluxo formal de contestação e relatório/exportação |
 | PEND-008 | Distribuição de cartelas | Associação jogador/rodada, distribuição pelo operador, entrada pública e capacidade de sala implementadas | Teste E2E de ponta a ponta e regras de moderação |
-| PEND-009 | Identidade e OIDC | JWT Bearer/RBAC e suíte local de discovery/JWKS RSA/RS256 aprovados no CI `50675838762`: API HTTP 46/46; seis cenários OIDC adicionais; pipeline total 161/161 | Homologar tenant remoto real, HTTPS/TLS externo, rotação de chaves, login/callback/logout, MFA, revogação e claims reais |
+| PEND-009 | Identidade e OIDC | JWT Bearer/RBAC, discovery/JWKS RSA/RS256 e sobreposição local de duas chaves aprovados no CI `50676208536`: API HTTP 47/47; pipeline total 162/162 | Refresh automático após rotação, remoção/expiração de chave antiga e homologação de tenant remoto real, HTTPS/TLS externo, login/callback/logout, MFA, revogação e claims reais |
 | PEND-010 | Hospedagem | API e SignalR implementados | Hospedagem persistente, domínio, TLS, CORS e operação |
 | PEND-011 | Compra, venda, créditos e dinheiro | Fora do MVP de entretenimento | Não implementar sem nova decisão explícita |
 | PEND-012 | E-mail e notificações externas | Outbox disponível; integrações externas fora do caminho crítico | Adaptadores permanecem desativados |
