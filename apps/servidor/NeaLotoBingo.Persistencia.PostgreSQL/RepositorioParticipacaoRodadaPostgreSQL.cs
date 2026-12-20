@@ -145,18 +145,30 @@ public sealed class RepositorioParticipacaoRodadaPostgreSQL(NpgsqlDataSource fon
         ValidarSub(revogadoPor, nameof(revogadoPor));
 
         await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var transacao = await conexao.BeginTransactionAsync(cancellationToken);
+
+        await using (var bloquearRodada = new NpgsqlCommand(
+            "SELECT id FROM rodadas WHERE id = @rodada FOR UPDATE", conexao, transacao))
+        {
+            bloquearRodada.Parameters.AddWithValue("rodada", rodadaId);
+            if (await bloquearRodada.ExecuteScalarAsync(cancellationToken) is null)
+                throw new KeyNotFoundException("Rodada não encontrada.");
+        }
+
         await using var comando = new NpgsqlCommand("""
             UPDATE participantes_rodada
             SET revogado_por = @ator, revogado_em_utc = @agora
             WHERE rodada_id = @rodada
               AND usuario_sub = @usuario
               AND revogado_em_utc IS NULL
-            """, conexao);
+            """, conexao, transacao);
         comando.Parameters.AddWithValue("ator", revogadoPor);
         comando.Parameters.AddWithValue("agora", agoraUtc);
         comando.Parameters.AddWithValue("rodada", rodadaId);
         comando.Parameters.AddWithValue("usuario", usuarioSub);
-        return await comando.ExecuteNonQueryAsync(cancellationToken) == 1;
+        var alterados = await comando.ExecuteNonQueryAsync(cancellationToken);
+        await transacao.CommitAsync(cancellationToken);
+        return alterados == 1;
     }
 
     private static void ValidarSub(string valor, string parametro)
