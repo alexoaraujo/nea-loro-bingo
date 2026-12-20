@@ -170,15 +170,16 @@ test("cria, reagenda e cancela agendamento pelo painel do operador", async ({ pa
 
   await page.getByLabel("Data e hora local", { exact: true }).fill("2026-12-22T10:00");
   await page.getByRole("button", { name: "Agendar abertura" }).click();
-  await expect(page.getByText(/AGENDADO/)).toBeVisible();
+  const secaoAgendamento = page.getByRole("region", { name: "Agendamento da rodada" });
+  await expect(secaoAgendamento.getByText("AGENDADO", { exact: true })).toBeVisible();
 
   await page.getByLabel("Data e hora local", { exact: true }).fill("2026-12-22T11:00");
   await page.getByRole("button", { name: "Reagendar" }).click();
-  await expect(page.getByText(/AGENDADO/)).toBeVisible();
+  await expect(secaoAgendamento.getByText("AGENDADO", { exact: true })).toBeVisible();
 
   page.on("dialog", async (dialog) => { await dialog.accept(); });
   await page.getByRole("button", { name: "Cancelar agendamento" }).click();
-  await expect(page.getByText(/CANCELADO/)).toBeVisible();
+  await expect(secaoAgendamento.getByText("CANCELADO", { exact: true })).toBeVisible();
 
   expect(chamadas.map((x) => x.metodo)).toEqual(["GET", "POST", "PUT", "DELETE"]);
   expect(chamadas[1].corpo?.programadaPara).toBe("2026-12-22T13:00:00.000Z");
