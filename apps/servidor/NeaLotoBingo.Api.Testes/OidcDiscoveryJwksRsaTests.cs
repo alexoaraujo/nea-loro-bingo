@@ -22,7 +22,9 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
     public const string Emissor = "https://oidc-local.nea.invalid/";
     public const string Audiencia = "https://api-local.nea.invalid";
     public const string Kid = "nea-oidc-rsa-test-2026";
+    public const string KidRotacao = "nea-oidc-rsa-next-2026";
     public static readonly RSA ChavePrivada = RSA.Create(2048);
+    public static readonly RSA ChavePrivadaRotacao = RSA.Create(2048);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -84,6 +86,23 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
 
     private sealed class ProvedorOidcHttpHandler : HttpMessageHandler
     {
+        private static string CriarJwk(RSA chave, string kid)
+        {
+            var parametros = chave.ExportParameters(false);
+            var n = Base64UrlEncoder.Encode(parametros.Modulus!);
+            var e = Base64UrlEncoder.Encode(parametros.Exponent!);
+            return $"""
+                {
+                  "kty": "RSA",
+                  "use": "sig",
+                  "alg": "RS256",
+                  "kid": "{{kid}}",
+                  "n": "{{n}}",
+                  "e": "{{e}}"
+                }
+                """;
+        }
+
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage requisicao,
             CancellationToken cancelamento)
@@ -107,19 +126,14 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
             }
             else if (caminho == "/jwks.json")
             {
-                var parametros = ChavePrivada.ExportParameters(false);
-                var n = Base64UrlEncoder.Encode(parametros.Modulus!);
-                var e = Base64UrlEncoder.Encode(parametros.Exponent!);
-                json = $$"""
+                var chaveAtual = CriarJwk(ChavePrivada, Kid);
+                var chaveSeguinte = CriarJwk(ChavePrivadaRotacao, KidRotacao);
+                json = $"""
                 {
-                  "keys": [{
-                    "kty": "RSA",
-                    "use": "sig",
-                    "alg": "RS256",
-                    "kid": "{{Kid}}",
-                    "n": "{{n}}",
-                    "e": "{{e}}"
-                  }]
+                  "keys": [
+                    {{chaveAtual}},
+                    {{chaveSeguinte}}
+                  ]
                 }
                 """;
             }
@@ -156,6 +170,21 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
         var corpo = await resposta.Content.ReadAsStringAsync();
         Assert.Contains("oidc|rsa-jogador", corpo);
         Assert.Contains("jogador", corpo);
+    }
+
+    [Fact]
+    public async Task ChaveSeguinteEhAceitaDuranteJanelaDeSobreposicaoJWKS()
+    {
+        using var requisicao = CriarRequisicao(
+            FabricaApiOidcRsaTeste.CriarToken(
+                "oidc|rsa-chave-seguinte",
+                chaveAssinatura: FabricaApiOidcRsaTeste.ChavePrivadaRotacao,
+                kid: FabricaApiOidcRsaTeste.KidRotacao));
+        using var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        var corpo = await resposta.Content.ReadAsStringAsync();
+        Assert.Contains("oidc|rsa-chave-seguinte", corpo);
     }
 
     [Fact]
