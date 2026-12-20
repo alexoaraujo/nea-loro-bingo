@@ -151,4 +151,4 @@ A suíte foi ampliada para validar o papel somente leitura pela API, não apenas
 - exige HTTP 200 e os eventos esperados;
 - tenta UPDATE direto em `salas` com auditor_reader e exige `insufficient_privilege`.
 
-Commit `fd819532fba75a85bf3605a3dfe1418ecbc75b4d`; CI `50685520791` em execução. Neon persistente não é usado.
+Commit `fd819532fba75a85bf3605a3dfe1418ecbc75b4d`; CI **50685520791** (run 491) concluiu com **SUCCESS**: PostgreSQL 73/73, domínio 42/42, API HTTP 51/51; total **166/166**, sem falhas/ignorados. Quatro compilações aprovadas, zero erros e zero warnings. O papel `nea_loto_audit_reader` consultou eventos de sala pela rota HTTP autenticada de auditoria após o runtime criar os eventos; UPDATE direto em `salas` foi negado. Backup/restauração PostgreSQL 18 descartável aprovado. Artefatos: testes `17389004978`; backup/restore `17390480348`. Neon persistente não é usado.
