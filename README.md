@@ -45,8 +45,8 @@ Os arquivos `.ui` em `src/*/ui/` podem ser abertos e editados no Qt Designer.
 
 - Servidor de domínio .NET 10: [apps/servidor](apps/servidor/README.md).
 - Pendências técnicas e políticas provisórias: [documento de pendências](docs/online/PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md).
-- O servidor .NET 10, a persistência PostgreSQL, a API REST e o transporte SignalR estão implementados na linha de desenvolvimento; consulte `apps/servidor/README.md` para escopo e limitações verificadas.
-- O workflow `.github/workflows/servidor-dotnet.yml` executou com sucesso na branch `development` após a correção do gatilho. Execução 50573018781 (run 338): 33 testes PostgreSQL + 25 de domínio + 7 HTTP = 65/65 aprovados; compilações sem erros. O relatório TRX foi publicado no artefato `testes-servidor-dotnet` (ID 17344256833).
+- A implementação mais avançada do servidor .NET 10, persistência PostgreSQL, API REST, SignalR e auditorias está na branch `platform/online-foundation`. A branch `development` possui histórico divergente e não deve ser considerada equivalente; consulte `apps/servidor/README.md` e o relatório de divergência antes de integrar.
+- O workflow `.github/workflows/servidor-dotnet.yml` executou com sucesso na branch `development`: execução 50573018781 (run 338), com 33 testes PostgreSQL + 25 de domínio + 7 HTTP = 65/65 aprovados. Esse resultado valida somente o código efetivamente presente no commit `cd26c959ce67eed794a36326d1e961192466b182` da branch `development`.
 
 ## Fidelidade e segurança
 
