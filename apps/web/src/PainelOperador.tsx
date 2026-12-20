@@ -18,6 +18,7 @@ import {
   listarAgendamentos
 } from "./api/cliente";
 import type { AgendamentoRodadaApi, ConfiguracaoPremiacaoRodadaApi, PaginaAgendamentosRodadaApi, RodadaSalaApi, SalaApi } from "./modelos";
+import { converterDataHoraLocalParaUtc } from "./utilitarios/dataHoraLocal";
 
 interface PropriedadesPainelOperador {
   token: string;
@@ -61,10 +62,10 @@ export function PainelOperador({ token, aoAbrirRodada }: PropriedadesPainelOpera
     setCarregandoAgendamentos(true);
     try {
       const de = deAgendamentoFiltro
-        ? new Date(deAgendamentoFiltro).toISOString()
+        ? converterDataHoraLocalParaUtc(deAgendamentoFiltro)
         : undefined;
       const ate = ateAgendamentoFiltro
-        ? new Date(ateAgendamentoFiltro).toISOString()
+        ? converterDataHoraLocalParaUtc(ateAgendamentoFiltro)
         : undefined;
       if (de && ate && new Date(de).getTime() > new Date(ate).getTime()) {
         throw new Error("A data inicial não pode ser posterior à data final.");
@@ -415,14 +416,13 @@ function CartaoRodadaOperador({
 
   async function salvarAgendamento() {
     if (!dataHoraAgendada || salvandoAgendamento) return;
-    const dataLocal = new Date(dataHoraAgendada);
     if (Number.isNaN(dataLocal.getTime()) || dataLocal.getTime() <= Date.now()) {
       aoErro("Escolha uma data e hora futuras.");
       return;
     }
     setSalvandoAgendamento(true);
     try {
-      const horarioIsoUtc = dataLocal.toISOString();
+      const horarioIsoUtc = converterDataHoraLocalParaUtc(dataHoraAgendada);
       const salvo = agendamento
         ? await reagendarRodada(token, rodada.id, horarioIsoUtc)
         : await criarAgendamentoRodada(token, rodada.id, horarioIsoUtc);
