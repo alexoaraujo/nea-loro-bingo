@@ -170,12 +170,13 @@ A cartela implementada possui 15 números em matriz 3x9, cinco por linha, com um
 
 ### CI mais recente consultado
 
-- Run **50571578373** (run number 324): SUCCESS.
-- PostgreSQL: 52/52; domínio: 36/36; API HTTP: 14/14.
-- Total: **102/102 testes aprovados**.
+- Run **50572009578** (run number 336): SUCCESS.
+- PostgreSQL: 52/52; domínio: 36/36; API HTTP: 18/18.
+- Total: **106/106 testes aprovados**.
 - Compilações sem avisos ou erros.
 - Job de backup/restauração PostgreSQL 18 descartável: SUCCESS.
-- A execução incluiu o teste `BancoIndisponivelRetorna503EmRotaDeNegocio`, que comprovou HTTP 503 em falha de conexão PostgreSQL.
+- Testes de falha de conexão e ausência de configuração PostgreSQL: rota de negócio 503; identidade 200; saúde 200; prontidão 503.
+- A primeira execução do cenário sem configuração (50571809337) falhou em 4/18 HTTP por inferência de parâmetros de serviço. A causa foi corrigida com `[FromServices]` explícito nas rotas e a suíte integral foi reexecutada com sucesso.
 
 ### Neon exclusivo
 
