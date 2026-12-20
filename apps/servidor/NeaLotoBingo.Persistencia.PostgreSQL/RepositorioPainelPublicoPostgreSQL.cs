@@ -23,6 +23,28 @@ public sealed class RepositorioPainelPublicoPostgreSQL(
     NpgsqlDataSource fonteDados,
     RepositorioApuracaoPostgreSQL apuracao)
 {
+    public async Task<bool> EhRodadaPublicaAsync(
+        Guid rodadaId,
+        CancellationToken cancelamento = default)
+    {
+        if (rodadaId == Guid.Empty)
+            return false;
+
+        await using var conexao = await fonteDados.OpenConnectionAsync(cancelamento);
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT EXISTS (
+                SELECT 1
+                  FROM rodadas r
+                  JOIN salas s ON s.id = r.sala_id
+                 WHERE r.id = @rodada
+                   AND s.tipo_acesso = 'PUBLICA'
+            )
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada", rodadaId);
+        return (bool)(await comando.ExecuteScalarAsync(cancelamento) ?? false);
+    }
+
     public async Task<PainelPublicoResumo> ObterAsync(
         Guid rodadaId,
         CancellationToken cancelamento = default)

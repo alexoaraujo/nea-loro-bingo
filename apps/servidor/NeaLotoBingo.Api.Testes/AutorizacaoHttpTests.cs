@@ -244,6 +244,16 @@ public sealed class AutorizacaoHttpTests : IClassFixture<FabricaApiTeste>
         Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
     }
     [Fact]
+    public async Task HubDoPainelPublicoPermiteNegociacaoAnonima()
+    {
+        using var resposta = await _cliente.PostAsync(
+            "/hubs/painel-publico/negotiate?negotiateVersion=1",
+            content: null);
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, resposta.StatusCode);
+    }
+
+    [Fact]
     public async Task JogadorNaoPodeConfigurarPremiacoesEspeciaisDaRodada()
     {
         using var requisicao = new HttpRequestMessage(

@@ -14,7 +14,9 @@ namespace NeaLotoBingo.Api.Servicos;
 public sealed class PublicadorOutboxSignalR(
     NpgsqlDataSource fonteDados,
     IHubContext<HubBingo> hub,
+    IHubContext<HubPainelPublico> hubPainelPublico,
     RepositorioParticipacaoRodadaPostgreSQL participacoes,
+    RepositorioPainelPublicoPostgreSQL painelPublico,
     ILogger<PublicadorOutboxSignalR> logger) : BackgroundService
 {
     private readonly RepositorioOutboxPostgreSQL _repositorio = new(fonteDados);
@@ -58,6 +60,13 @@ public sealed class PublicadorOutboxSignalR(
         }
     }
 
+    private static bool EventoVisivelNoPainel(string tipoEvento) =>
+        tipoEvento is "BOLA_SORTEADA"
+            or "ETAPA_PREMIACAO_CONCLUIDA"
+            or "ACUMULADO_RESULTADO_APURADO"
+            or "ESTADO_RODADA_ALTERADO"
+            or "RODADA_CONCLUIDA";
+
     private async Task PublicarAsync(OutboxMensagem mensagem, CancellationToken cancellationToken)
     {
         try
@@ -71,7 +80,10 @@ public sealed class PublicadorOutboxSignalR(
 
             var destinatarios = await participacoes.ObterUsuariosAtivosAsync(
                 mensagem.AgregadoId, cancellationToken);
-            if (destinatarios.Count == 0)
+            var rodadaPublica = await painelPublico.EhRodadaPublicaAsync(
+                mensagem.AgregadoId, cancellationToken);
+
+            if (destinatarios.Count == 0 && !rodadaPublica)
             {
                 await _repositorio.AdiarSemDestinatariosAsync(
                     mensagem.Id, _identificadorPublicador,
@@ -79,16 +91,33 @@ public sealed class PublicadorOutboxSignalR(
                 return;
             }
 
-            await hub.Clients.Users(destinatarios)
-                .SendAsync("EventoRodada", new
-                {
-                    eventoId,
-                    mensagemOutboxId = mensagem.Id,
-                    rodadaId = mensagem.AgregadoId,
-                    tipoEvento = mensagem.TipoEvento,
-                    criadoEmUtc = mensagem.CriadaEmUtc,
-                    conteudo
-                }, cancellationToken);
+            if (destinatarios.Count > 0)
+            {
+                await hub.Clients.Users(destinatarios)
+                    .SendAsync("EventoRodada", new
+                    {
+                        eventoId,
+                        mensagemOutboxId = mensagem.Id,
+                        rodadaId = mensagem.AgregadoId,
+                        tipoEvento = mensagem.TipoEvento,
+                        criadoEmUtc = mensagem.CriadaEmUtc,
+                        conteudo
+                    }, cancellationToken);
+            }
+
+            if (rodadaPublica && EventoVisivelNoPainel(mensagem.TipoEvento))
+            {
+                // Notificação sem payload de jogador; o painel busca o estado público
+                // pelo endpoint HTTP já filtrado para salas públicas.
+                await hubPainelPublico.Clients.Group(HubPainelPublico.Grupo(mensagem.AgregadoId))
+                    .SendAsync("PainelAtualizado", new
+                    {
+                        mensagemOutboxId = mensagem.Id,
+                        rodadaId = mensagem.AgregadoId,
+                        tipoEvento = mensagem.TipoEvento,
+                        criadoEmUtc = mensagem.CriadaEmUtc
+                    }, cancellationToken);
+            }
 
             var confirmado = await _repositorio.MarcarPublicadaAsync(
                 mensagem.Id, _identificadorPublicador,

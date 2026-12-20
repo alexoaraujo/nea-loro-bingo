@@ -233,6 +233,9 @@ aplicacao.MapGet("/api/v1/identidade", (ClaimsPrincipal usuario) =>
 aplicacao.MapHub<HubBingo>("/hubs/bingo")
     .RequireAuthorization();
 
+aplicacao.MapHub<HubPainelPublico>("/hubs/painel-publico")
+    .AllowAnonymous();
+
 aplicacao.MapRotasCartelas();
 aplicacao.MapRotasMarcacoesManuais();
 aplicacao.MapRotasPainelPublico();
