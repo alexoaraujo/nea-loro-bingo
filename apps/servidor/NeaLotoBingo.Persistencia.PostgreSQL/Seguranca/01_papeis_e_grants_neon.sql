@@ -58,6 +58,7 @@ GRANT UPDATE ON
     participantes_rodada,
     jogadores,
     etapas_premiacao_rodada,
+    configuracoes_premiacao_rodada,
     salas,
     agendamentos_rodada
 TO nea_loto_runtime;
