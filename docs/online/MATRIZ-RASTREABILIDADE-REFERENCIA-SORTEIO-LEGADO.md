@@ -192,3 +192,12 @@ A aprovação cobre a implementação do mínimo de dois participantes ativos e 
 - A revisão de dezembro identificou que a primeira bola podia ser persistida diretamente a partir de `ABERTA`, contornando a transição explícita.
 - A persistência da primeira bola foi reforçada para repetir a contagem dos participantes ativos dentro da transação que bloqueia a rodada; zero e um são rejeitados, dois são aceitos. Teste de integração dedicado adicionado.
 - CI do commit de teste `62c0b762c1e18faac998ce611819cc8ec45311ec` está pendente. A regra só será considerada validada depois do CI integral.
+
+
+### Aceite do mínimo de jogadores — CI final
+
+- Commit `40acaf1dea47d54c0946fa711d1644cecc362237`; CI `50664358349`: SUCCESS.
+- Integração PostgreSQL 71/71, domínio 42/42, HTTP API 33/33; total 146/146, sem falhas ou ignorados.
+- Build sem warnings/errors; backup/restauração PostgreSQL 18 aprovado.
+- A regra de dois participantes ativos está aplicada tanto na transição explícita para SORTEANDO quanto no caminho direto da primeira bola a partir de ABERTA. Teste dedicado de zero, um e dois participantes aprovado.
+- A proteção está validada em ambiente descartável; homologação integrada continua pendente.
