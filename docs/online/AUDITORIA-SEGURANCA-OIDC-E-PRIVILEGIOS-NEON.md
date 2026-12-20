@@ -1,0 +1,118 @@
+# AUD-06 — Auditoria de segurança, OIDC e privilégios do banco
+
+Data: 19/12/2026  
+Projeto: NEA Loto Bingo Online  
+Branch: `platform/online-foundation`  
+Estado: **CONTROLES DE APLICAÇÃO IMPLEMENTADOS; IDENTIDADE REAL E PAPÉIS DO NEON PENDENTES**
+
+## 1. Identidade OIDC
+
+O servidor valida tokens JWT por middleware OIDC/JWT Bearer com:
+- validação de emissor;
+- validação de audiência;
+- validação de assinatura;
+- validação de expiração;
+- metadados HTTPS obrigatórios;
+- claim `sub` como identidade estável;
+- claim de papéis configurável por `NEA_OIDC_ROLE_CLAIM_TYPE`, padrão `role`.
+
+O frontend usa Authorization Code + PKCE como cliente público; não deve conter segredo de cliente.
+
+**Pendente:** nenhum tenant real foi homologado nesta etapa. Emissor, audiência, nomes de claims e papéis devem ser validados contra tokens reais de homologação.
+
+## 2. Políticas atuais
+
+| Política | Papéis aceitos |
+|---|---|
+| Administrador | administrador |
+| Operador | administrador, operador |
+| Jogador | administrador, operador, jogador |
+| Auditor | administrador, auditor |
+
+A política global de fallback exige autenticação. Saúde e prontidão são explicitamente públicas.
+
+Rotas examinadas:
+- sorteio e transições: Operador;
+- reivindicação de ganhador: Jogador;
+- auditoria de reivindicações e marcações: Auditor;
+- painel público: somente leitura, com payload minimizado;
+- Hub SignalR: autenticado.
+
+O endpoint de reivindicação deriva o jogador do claim `sub`, não do corpo enviado pelo navegador. O repositório confirma a propriedade da cartela e a participação ativa.
+
+## 3. Comunicação em tempo real
+
+- O Hub usa o claim `sub` como identificador do cliente.
+- A Outbox é a fonte de eventos a publicar.
+- Os destinatários são consultados no PostgreSQL e limitados a participantes ativos.
+- A recuperação por cursor permite replay após desconexão.
+- O token em query string é aceito somente no caminho do Hub, por limitação do handshake; exige HTTPS/WSS e redação da query nos logs.
+
+**Pendente:** homologação com tenant real, duas instâncias, desconexão/reconexão, revogação com conexão ativa e testes de transporte em navegadores/dispositivos.
+
+## 4. Estado real do Neon
+
+O projeto dedicado `nea-loto-bingo-online` está provisionado com PostgreSQL 18 e banco `nea_loto_bingo`. A inspeção documentada encontrou esquema de negócio vazio e zero bytes de escrita da aplicação.
+
+Papel existente: `nea_loto_owner`. Papéis planejados, ainda não criados:
+- `nea_loto_migrator`;
+- `nea_loto_runtime`;
+- `nea_loto_audit_reader`.
+
+O pipeline usa PostgreSQL 18 efêmero. Os testes de integração não apontam para o Neon nem para bancos legados.
+
+## 5. Privilégios mínimos exigidos
+
+| Papel | Responsabilidade | Limite obrigatório |
+|---|---|---|
+| Owner | Propriedade administrativa controlada | Nunca usado pela API |
+| Migrator | Aplicar migrations revisadas | Credencial temporária; sem uso em runtime |
+| Runtime | API e worker | Sem DDL, sem superusuário, sem alterar/apagar trilha imutável |
+| Audit reader | Consultas de auditoria | Somente SELECT nos objetos autorizados |
+
+As grants precisam ser definidas por tabela e operação. A Outbox exige atualização de reserva/tentativa; eventos, ganhadores e reivindicações devem permanecer sem UPDATE/DELETE pelo runtime. Cartelas e estados operacionais precisam de permissões restritas ao fluxo de domínio.
+
+**Bloqueio:** ainda não há evidência de que a aplicação funcione com papel runtime de privilégio mínimo nem de que o leitor de auditoria seja somente leitura.
+
+## 6. Migrations e banco
+
+As migrations versionadas na branch vão de 001 a 011. A lista operacional deve incluir a migration 011 de auditoria de salas.
+
+Antes de aplicar no Neon:
+1. testar todas as migrations em PostgreSQL 18 descartável;
+2. calcular e registrar SHA-256 de cada script;
+3. criar os papéis separados;
+4. revisar grants e ownership;
+5. executar migrations em branch temporária;
+6. validar tabelas, índices, constraints, triggers, funções e permissões;
+7. testar API com runtime e consulta de auditoria com audit reader;
+8. validar backup/restore e rollback;
+9. somente então preparar homologação integrada.
+
+## 7. Pendências críticas de segurança
+
+- [ ] Homologar OIDC real e claims de papel.
+- [ ] Criar papéis migrator/runtime/audit reader no Neon dedicado.
+- [ ] Definir grants mínimos por objeto e operação.
+- [ ] Testar API sem privilégios DDL.
+- [ ] Testar auditoria com SELECT-only.
+- [ ] Testar acesso negado entre jogadores e cartelas.
+- [ ] Testar 401/403 em todas as rotas e Hub.
+- [ ] Redigir tokens e query strings dos logs.
+- [ ] Definir MFA para administradores e política de revogação.
+- [ ] Validar cópias independentes e restauração.
+
+## 8. Produção
+
+Não conectar a aplicação ao papel owner. Não aplicar migrations ao Neon nesta etapa. Não alterar o SQL Server legado, o projeto Neon `sorteio` ou o clone `dbBingo`.
+
+**PRODUCTION: HOLD.** O bloqueio só pode ser retirado após papéis, grants, OIDC real, E2E e recuperação serem homologados.
+
+
+## 9. Evidência automatizada da camada JWT — 20/12/2026
+
+A branch `platform/online-foundation` inclui `JwtBearerValidacaoTests`, que executa o middleware JwtBearer real com tokens assinados e chave HMAC local de teste. Cenários: token válido; emissor incorreto; audiência incorreta; expiração; assinatura de outra chave; bloqueio de jogador em operação administrativa; ausência de Bearer.
+
+CI `50672958070`, commit `04b12aa3ea267a6620d94ae971c885fd789c2184`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40; total 155/155; sem falhas/ignorados; compilações sem warnings/errors; backup/restauração PostgreSQL 18 descartável aprovado.
+
+Essa suíte comprova a validação criptográfica e de claims no middleware sob configuração de teste. Não comprova descoberta de metadados OIDC, JWKS remoto, assinatura assimétrica/rotação, MFA ou tenant real. Essas validações continuam obrigatórias antes da homologação.
