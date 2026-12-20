@@ -76,3 +76,111 @@ test("converte filtros de data/hora de São Paulo para UTC e envia o estado", as
   expect(consulta.get("pagina")).toBe("1");
   expect(consulta.get("tamanho")).toBe("10");
 });
+
+
+test("cria, reagenda e cancela agendamento pelo painel do operador", async ({ page }) => {
+  const rodadaId = "00000000-0000-4000-8000-000000000099";
+  const salaId = "00000000-0000-4000-8000-000000000098";
+  let agendamento: ReturnType<typeof criarAgendamento> | null = null;
+  const chamadas: { metodo: string; corpo?: { programadaPara?: string } }[] = [];
+
+  await page.route("**/api/v1/salas", async (rota) => {
+    await rota.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        salas: [{
+          id: salaId,
+          codigo: "E2E001",
+          nome: "Sala E2E",
+          descricao: null,
+          tipoAcesso: "PUBLICA",
+          estado: "ATIVA",
+          capacidadeJogadores: 10,
+          criadaEmUtc: "2026-12-20T12:00:00.000Z"
+        }]
+      })
+    });
+  });
+
+  await page.route(`**/api/v1/salas/${salaId}/rodadas`, async (rota) => {
+    await rota.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        rodadas: [{
+          id: rodadaId,
+          estado: "PRONTA",
+          criadaEmUtc: "2026-12-20T12:00:00.000Z"
+        }]
+      })
+    });
+  });
+
+  await page.route(`**/api/v1/rodadas/${rodadaId}/premiacao`, async (rota) => {
+    await rota.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        quadraHabilitada: false,
+        duplaLinhaHabilitada: false,
+        bingoConsolacaoHabilitado: false,
+        limiteAcumuladoEmBolas: 40,
+        congelada: false,
+        configuradaEmUtc: "2026-12-20T12:00:00.000Z"
+      })
+    });
+  });
+
+  await page.route(`**/api/v1/rodadas/${rodadaId}/agendamento`, async (rota) => {
+    const metodo = rota.request().method();
+    let corpo: { programadaPara?: string } | undefined;
+    if (metodo === "POST" || metodo === "PUT") {
+      corpo = rota.request().postDataJSON() as { programadaPara?: string };
+    }
+    chamadas.push({ metodo, corpo });
+
+    if (metodo === "GET" && !agendamento) {
+      await rota.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ erro: "Não encontrado" }) });
+      return;
+    }
+    if (metodo === "POST" || metodo === "PUT") {
+      const instante = corpo?.programadaPara ?? "2026-12-22T13:00:00.000Z";
+      agendamento = {
+        ...criarAgendamento(99),
+        id: "agenda-crud-e2e",
+        rodadaId,
+        programadaParaUtc: instante,
+        estado: "AGENDADO"
+      };
+      await rota.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(agendamento) });
+      return;
+    }
+    if (metodo === "DELETE") {
+      agendamento = agendamento ? { ...agendamento, estado: "CANCELADO" } : null;
+      await rota.fulfill({ status: 204, body: "" });
+      return;
+    }
+    await rota.fulfill({ status: 405, body: "" });
+  });
+
+  await page.goto("http://127.0.0.1:4173/e2e/operador.html");
+  await page.getByRole("button", { name: "Listar rodadas" }).click();
+  await expect(page.getByText("Agendamento de abertura")).toBeVisible();
+
+  await page.getByLabel("Data e hora local", { exact: true }).fill("2026-12-22T10:00");
+  await page.getByRole("button", { name: "Agendar abertura" }).click();
+  await expect(page.getByText(/AGENDADO/)).toBeVisible();
+
+  await page.getByLabel("Data e hora local", { exact: true }).fill("2026-12-22T11:00");
+  await page.getByRole("button", { name: "Reagendar" }).click();
+  await expect(page.getByText(/AGENDADO/)).toBeVisible();
+
+  page.on("dialog", async (dialog) => { await dialog.accept(); });
+  await page.getByRole("button", { name: "Cancelar agendamento" }).click();
+  await expect(page.getByText(/CANCELADO/)).toBeVisible();
+
+  expect(chamadas.map((x) => x.metodo)).toEqual(["GET", "POST", "PUT", "DELETE"]);
+  expect(chamadas[1].corpo?.programadaPara).toBe("2026-12-22T13:00:00.000Z");
+  expect(chamadas[2].corpo?.programadaPara).toBe("2026-12-22T14:00:00.000Z");
+});
