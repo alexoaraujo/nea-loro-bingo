@@ -1247,6 +1247,17 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 - Adicionadas FKs compostas para marcações aceitas (rodada, bola, número e sequência), ganhadores (rodada, bola e sequência) e etapas encerradas (rodada, bola e sequência).
 - A pré-validação bloqueia dados divergentes; não corrige nem exclui registros.
 - Teste `RegistrosDeApuracaoExigemNumeroESequenciaExatosDaBola` verifica rejeição de número e sequência divergentes em marcação, etapa e ganhador.
-- CI 256 e 257 foram iniciados para commits intermediários; CI 258, ID `50557563111`, commit `3f619e955ac42df1f5d0d95bcc22c433facd94c1`, é a execução de referência do teste corrigido. Aguardar SUCCESS antes de fechar a migration 015.
+- CI 256, ID `50557534142`, e CI 257, ID `50557551111`, concluídos com SUCCESS. CI 258, ID `50557563111`, commit `3f619e955ac42df1f5d0d95bcc22c433facd94c1`, também SUCCESS; migration 015 aprovada no PostgreSQL efêmero.
 
 **Importante:** migrations 013, 014 e 015 permanecem sem aplicação no Neon. Banco legado preservado. Produção BLOQUEADA.
+
+
+### 17.6 Resultado final da migration 015
+- Run 256 — ID `50557534142`: SUCCESS.
+- Run 257 — ID `50557551111`: SUCCESS.
+- Run 258 — ID `50557563111`, commit `3f619e955ac42df1f5d0d95bcc22c433facd94c1`: SUCCESS.
+- Persistência 39/39, domínio 36/36, API 7/7 — **82/82 testes**.
+- Compilações sem avisos e sem erros.
+- Teste confirmou rejeição de número divergente na marcação aceita e de sequência divergente em etapa encerrada e ganhador.
+- AUD-08 (migrations 013–015) concluída quanto às correções implementadas e testes automatizados. Revisões adicionais de índices/consultas e privilégios continuam pendentes.
+- Nenhuma migration 013–015 aplicada ao Neon. Produção permanece BLOQUEADA.
