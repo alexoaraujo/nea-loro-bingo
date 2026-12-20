@@ -22,7 +22,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 |---|---|---|---|
 | PEND-001 | Distribuição numérica da cartela | Gerador tradicional 3x9 implementado; 15 números, cinco por linha, colunas por faixa e CSPRNG | Homologação visual e estatística ampliada |
 | PEND-002 | Geometria da cartela | 3x9 e projeção compacta 3x5 implementadas sobre a mesma cartela | Testes visuais em dispositivos reais e equivalência com legado não certificada |
-| PEND-003 | Padrões e premiação | **Consolidado v1.1:** Quadra, Linha, Dupla Linha/Duplo Loto, Bingo principal, Bingo Consolação e Acumulado/Top Bola | Definir mapeamento dos quatro cantos idêntico em 3×5 e 3×9; implementar e homologar Quadra e Consolação; preservar compatibilidade dos códigos já persistidos |
+| PEND-003 | Padrões e premiação | **Regulamento v1.1 consolidado. Código atual diverge:** avaliador e persistência encontrados ainda possuem somente UMA_LINHA, DUAS_LINHAS e CARTELA_CHEIA | Implementar Quadra, Bingo Consolação e Top Bola; formalizar mapeamento de cantos 3×5/3×9; atualizar enum/catálogo, máquina de estados, persistência e testes sem quebrar códigos existentes |
 | PEND-004 | Validação de vitória | Máscaras completas verificadas pelo servidor; quatro marcas não geram vitória | Nenhuma alteração de autoridade do servidor; homologação funcional |
 | PEND-005 | Empates e múltiplos ganhadores | Todos os cartões válidos no mesmo corte são persistidos; reconhecimento simultâneo confirmado | Formalizar unidade de rateio (cartela/jogador), fórmula por etapa, acumulado, precisão decimal e destinação de resíduos; implementar somente após política comercial aprovada |
 | PEND-006 | Encerramento da rodada | Cartela cheia conclui automaticamente; 90 bolas sem cartela cheia também concluem a rodada; transições e cancelamento autorizados persistidos | Homologação operacional e recuperação após falha |
@@ -2550,3 +2550,18 @@ Novas faixas incluídas:
 - Empates em todas as faixas: todos os vencedores na mesma bola são reconhecidos e dividem integralmente o valor da faixa.
 
 Hipótese de implementação, ainda sem autorização financeira: unidade de rateio por cartela vencedora. Permanecem pendentes confirmação comercial, distribuição de resíduos monetários e destino da Consolação sem vencedor. A especificação não autoriza pagamentos reais. Production permanece HOLD.
+
+
+### Lacunas de implementação verificadas no código (20/12/2026)
+
+A inspeção READ-ONLY da branch `development` encontrou:
+- `AvaliadorPremiacaoTradicional.cs` percorre o enum/catálogo de etapas existentes; não foi observada avaliação de Quadra ou estado especial de Consolação.
+- `ApuradorTradicional.cs` identifica ganhadores por etapa no corte, mas depende do catálogo atual.
+- `ApuradorTradicionalPostgreSQL.cs` cria somente `UMA_LINHA`, `DUAS_LINHAS` e `CARTELA_CHEIA`; não há fluxo observado para excluir cartões do Bingo principal e continuar apurando Consolação.
+- `007_apuracao_tradicional.sql` restringe `etapa_codigo` às três etapas atuais e `ordem` entre 1 e 3. A evolução requer migration aditiva/compatível; não editar migration já aplicada nem apagar dados.
+- A regra Top Bola não está implementada como elegibilidade financeira derivada do Bingo principal.
+- Não foi comprovado livro financeiro, rateio ou pagamento implementado por esta inspeção.
+
+A implementação deve ser feita em migration nova, preservando registros e identificadores já existentes. Não alterar nem executar migrations contra o banco legado. Antes de aplicar no Neon novo, inspecionar schema real, histórico de migrations e constraints; executar em transação e validar rollback/recuperação em ambiente controlado.
+
+Critérios novos de aceite: PR-021 a PR-034 do Adendo Normativo 1.1. PR-022 permanece bloqueado até decisão explícita sobre os quatro números de canto em 3×9. Rateio financeiro não deve ser ativado até confirmar unidade por cartela ou jogador e política de centavos.
