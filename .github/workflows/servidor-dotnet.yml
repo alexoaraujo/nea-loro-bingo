@@ -2,7 +2,7 @@ name: Testes do servidor .NET
 
 on:
   push:
-    branches: [platform/online-foundation]
+    branches: [development, platform/online-foundation]
     paths:
       - "apps/servidor/**"
       - ".github/workflows/servidor-dotnet.yml"
