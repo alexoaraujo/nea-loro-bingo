@@ -172,11 +172,13 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
     }
 
     [Fact]
-    public async Task KidAusenteNoJwksEhRejeitado()
+    public async Task KidAusenteNoJwksComAssinaturaDesconhecidaEhRejeitado()
     {
+        using var chaveNaoPublicada = RSA.Create(2048);
         using var requisicao = CriarRequisicao(
             FabricaApiOidcRsaTeste.CriarToken(
                 "oidc|rsa-kid-desconhecido",
+                chaveAssinatura: chaveNaoPublicada,
                 kid: "kid-nao-publicado"));
         using var resposta = await _cliente.SendAsync(requisicao);
 
