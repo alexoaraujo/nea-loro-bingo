@@ -84,10 +84,11 @@ As migrations 001–019 revisadas não criam sequences `SERIAL`, `IDENTITY` ou `
 
 O workflow `.github/workflows/servidor-dotnet.yml` mantém um segundo serviço PostgreSQL 18 descartável, separado do banco de integração principal, para evitar colisões entre papéis globais do cluster.
 
-No CI 357, commit `16063d29446373a9e77aaf7454d97acc463f0bad`, o teste:
+No CI 357, commit `16063d29446373a9e77aaf7454d97acc463f0bad`, o teste validou o script de grants e os logins efetivos em cluster descartável. A sequência completa foi validada depois no CI 361, commit `186f5b7b33a88c0863043ef665d2ed70c6015b29`, quando o teste:
 - criou administrador CREATEROLE não-superusuário;
-- aplicou migrations no banco temporário;
-- executou o script de grants;
+- executou `00_bootstrap_proprietario_neon.sql`;
+- aplicou migrations 001–019 com a mesma identidade administrativa sob `SET ROLE nea_loto_owner`;
+- executou `01_papeis_e_grants_neon.sql`;
 - abriu conexões reais como runtime, audit_reader e migrator;
 - verificou permissões positivas e negativas, inclusive privilégios padrão de uma tabela criada depois;
 - removeu o banco e os papéis temporários.
