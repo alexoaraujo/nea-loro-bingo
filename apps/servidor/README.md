@@ -77,7 +77,7 @@ NEA_TEST_DATABASE_URL="Host=localhost;Database=nea_loto_bingo_teste;Username=pos
 dotnet test apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj
 ```
 
-O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: CI 50560901809 — 45 PostgreSQL + 36 domínio + 7 HTTP = 88/88, sem avisos ou erros de compilação.
+O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: CI 50561814139 — 46 PostgreSQL + 36 domínio + 7 HTTP = 89/89, sem avisos ou erros de compilação. O teste de recuperação de reserva expirada da Outbox foi aprovado. O job independente de backup/restauração PostgreSQL 18 também passou.
 
 ## Backup e restauração
 
