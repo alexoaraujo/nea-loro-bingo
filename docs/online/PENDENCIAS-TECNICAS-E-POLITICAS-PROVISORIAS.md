@@ -1357,3 +1357,31 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 4. Aplicar migrations somente após backup independente, revisão e autorização.
 
 **Migration 017 não aplicada ao Neon. Bancos legados preservados. Produção BLOQUEADA.**
+
+
+## 21. Continuação — desempenho PostgreSQL (AUD-12)
+
+### 21.1 Ensaio de alta cardinalidade
+- Implementado teste `HistoricoDeRodadaComAltaCardinalidadeUsaIndiceOrdenado`.
+- Massa sintética de 50.000 eventos em uma rodada isolada no PostgreSQL efêmero.
+- Execução de `ANALYZE eventos_rodada`.
+- Consulta de histórico com `ORDER BY sequencia DESC LIMIT 50`.
+- Execução de `EXPLAIN (ANALYZE, BUFFERS, COSTS, FORMAT TEXT)`.
+- Asserções verificam `Index Scan`, índice `uq_eventos_rodada_sequencia` e estatísticas de buffers.
+- Não foi imposto limite rígido de milissegundos para evitar falso negativo por variação do executor.
+
+### 21.2 Evidência CI
+- Run `50560539917`, commit `cd7c9327e45df665f7520941375d912a5c9ee31e`: **SUCCESS**.
+- Persistência PostgreSQL 44/44; domínio 36/36; API HTTP 7/7.
+- Total: **87/87 testes aprovados**.
+- Compilações sem avisos ou erros.
+- O teste comprova o caminho indexado; o resumo do workflow não expõe a saída integral do EXPLAIN, portanto latência e buffers numéricos não são declarados.
+
+### 21.3 Pendências
+1. Montar massa sintética relacional válida para marcações manuais, reivindicações, cartelas e participantes.
+2. Medir consultas da Outbox e apuração com concorrência.
+3. Repetir volumes de 10 mil, 50 mil e 250 mil eventos.
+4. Coletar planos e métricas completas, sem inferir capacidade produtiva a partir deste único ensaio.
+5. Executar teste de recuperação de backup antes da homologação.
+
+**Nenhum dado persistente real foi criado ou alterado. O ensaio ocorreu exclusivamente no PostgreSQL descartável do CI. Neon e bases legadas permanecem intocados. Produção BLOQUEADA.**
