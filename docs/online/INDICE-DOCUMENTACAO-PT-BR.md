@@ -191,3 +191,10 @@ A validação cobre LKG habilitado por padrão, override por variável de ambien
 CI `50684722062`, commit `3a77e1faf0c63244041b4248797bc7531ee2def6`: SUCCESS — PostgreSQL 73/73, domínio 42/42, API HTTP 50/50; **165/165** sem falhas/ignorados. Teste novo cria banco e papel runtime descartáveis, inicia a API com `NEA_DATABASE_URL` sob esse papel, valida HTTP 200 em `/api/v1/prontidao`, e confirma negação de DDL e ausência de SUPERUSER/CREATEDB/CREATEROLE. Backup/restauração PostgreSQL 18 descartável aprovado. Artefatos: testes `17389697171`; backup/restore `17389583526`.
 
 Escopo ainda limitado à rota de prontidão e aos privilégios básicos do papel. Rotas de negócio com schema migrado, credenciais de auditoria e homologação integrada permanecem pendentes. Neon persistente sem alterações. **PRODUCTION: HOLD**.
+
+
+### CI 490 — rotas de negócio sob papel runtime restrito
+
+CI `50685285219`, commit `95db63bd4837630399a0da9d56eb28af2ed91082`: SUCCESS — PostgreSQL 73/73, domínio 42/42, API HTTP 51/51 (**166/166**), zero falhas/ignorados e zero warnings. O teste aplica migrations sob `nea_loto_schema_owner`, configura grants, inicia API com `nea_loto_runtime`, cria sala via POST autenticado de operador, lista via GET autenticado de jogador e confirma que DELETE é negado. Backup/restauração PostgreSQL 18 descartável aprovado. Artefatos: testes `17390087417`; backup/restore `17390395055`.
+
+O escopo comprovado cobre prontidão e duas rotas de salas. Outras rotas e o papel `nea_loto_audit_reader` permanecem pendentes; Neon persistente sem alterações. **PRODUCTION: HOLD**.
