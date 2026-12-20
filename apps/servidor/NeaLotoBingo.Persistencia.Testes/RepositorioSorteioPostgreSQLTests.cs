@@ -1800,6 +1800,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await using (var aplicar = new NpgsqlCommand(script, conexaoAdmin))
             await aplicar.ExecuteNonQueryAsync();
 
+        await using var conexaoAdminValidacao = await _fonteDados.OpenConnectionAsync();
         await using (var validarPublico = new NpgsqlCommand(
             """
             SELECT
@@ -1825,7 +1826,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                        AND a.grantee = 0
                        AND a.privilege_type = 'EXECUTE'
                 )
-            """, conexaoAdmin))
+            """, conexaoAdminValidacao))
         {
             Assert.True((bool)(await validarPublico.ExecuteScalarAsync())!);
         }
