@@ -1,6 +1,7 @@
 using NeaLotoBingo.Dominio.Cartelas;
 using NeaLotoBingo.Dominio.Apuracao;
 using NeaLotoBingo.Dominio.Sorteio;
+using NeaLotoBingo.Dominio.Rodadas;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 using Npgsql;
