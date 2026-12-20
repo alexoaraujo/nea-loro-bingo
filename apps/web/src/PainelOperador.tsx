@@ -8,9 +8,11 @@ import {
   obterRodadasSala,
   obterSalas,
   sortearProximaBola,
-  transicionarRodada
+  transicionarRodada,
+  obterConfiguracaoPremiacaoRodada,
+  configurarPremiacaoRodada
 } from "./api/cliente";
-import type { RodadaSalaApi, SalaApi } from "./modelos";
+import type { ConfiguracaoPremiacaoRodadaApi, RodadaSalaApi, SalaApi } from "./modelos";
 
 interface PropriedadesPainelOperador {
   token: string;
@@ -191,11 +193,71 @@ function CartaoRodadaOperador({
   const [usuarioSub, setUsuarioSub] = useState("");
   const [ordemCartela, setOrdemCartela] = useState("1");
   const [chaveSorteio, setChaveSorteio] = useState<string | null>(null);
+  const [configuracaoPremiacao, setConfiguracaoPremiacao] = useState<ConfiguracaoPremiacaoRodadaApi | null>(null);
+  const [carregandoPremiacao, setCarregandoPremiacao] = useState(false);
+  const [salvandoPremiacao, setSalvandoPremiacao] = useState(false);
   const opcoes = proximosEstados[rodada.estado] ?? [];
 
   useEffect(() => {
     setProximoEstado(opcoes[0] ?? "");
   }, [rodada.estado]);
+
+
+  useEffect(() => {
+    let ativo = true;
+    setCarregandoPremiacao(true);
+    void obterConfiguracaoPremiacaoRodada(token, rodada.id)
+      .then((configuracao) => {
+        if (ativo) setConfiguracaoPremiacao(configuracao);
+      })
+      .catch((falha: unknown) => {
+        if (ativo) {
+          setConfiguracaoPremiacao(null);
+          aoErro(falha instanceof Error
+            ? falha.message
+            : "Não foi possível consultar a configuração de premiação.");
+        }
+      })
+      .finally(() => {
+        if (ativo) setCarregandoPremiacao(false);
+      });
+    return () => { ativo = false; };
+  }, [token, rodada.id, rodada.estado]);
+
+  const podeConfigurarPremiacao = Boolean(
+    configuracaoPremiacao &&
+    !configuracaoPremiacao.congelada &&
+    ["RASCUNHO", "PRONTA", "ABERTA"].includes(rodada.estado)
+  );
+
+  function alterarConfiguracaoPremiacao(
+    campo: "quadraHabilitada" | "duplaLinhaHabilitada" | "bingoConsolacaoHabilitado",
+    valor: boolean
+  ) {
+    setConfiguracaoPremiacao((atual) => atual ? { ...atual, [campo]: valor } : atual);
+  }
+
+  async function salvarConfiguracaoPremiacao() {
+    if (!configuracaoPremiacao || !podeConfigurarPremiacao) return;
+    setSalvandoPremiacao(true);
+    try {
+      await configurarPremiacaoRodada(token, rodada.id, {
+        quadraHabilitada: configuracaoPremiacao.quadraHabilitada,
+        duplaLinhaHabilitada: configuracaoPremiacao.duplaLinhaHabilitada,
+        bingoConsolacaoHabilitado: configuracaoPremiacao.bingoConsolacaoHabilitado
+      });
+      const atualizada = await obterConfiguracaoPremiacaoRodada(token, rodada.id);
+      setConfiguracaoPremiacao(atualizada);
+      aoInformar("Premiações especiais da rodada salvas.");
+      aoErro(null);
+    } catch (falha) {
+      aoErro(falha instanceof Error
+        ? falha.message
+        : "Não foi possível salvar as premiações especiais.");
+    } finally {
+      setSalvandoPremiacao(false);
+    }
+  }
 
   async function transicionar() {
     if (!proximoEstado) return;
@@ -256,6 +318,58 @@ function CartaoRodadaOperador({
         </div>
         <button className="botao pequeno texto" onClick={aoAbrir}>Abrir painel</button>
       </div>
+
+      <section className="config-premiacao-operador" aria-label="Configuração de premiações da rodada">
+        <div>
+          <strong>Premiações da rodada</strong>
+          <small>Linha, Bingo e Acumulado são padrão. Acumulado/Top Bola: limite fixo de 40 bolas.</small>
+        </div>
+        {carregandoPremiacao && <small>Carregando configuração…</small>}
+        {configuracaoPremiacao && (
+          <>
+            <div className="opcoes-premiacao" role="group" aria-label="Modalidades especiais">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={configuracaoPremiacao.quadraHabilitada}
+                  disabled={!podeConfigurarPremiacao || salvandoPremiacao}
+                  onChange={(evento) => alterarConfiguracaoPremiacao("quadraHabilitada", evento.target.checked)}
+                />
+                Quadra
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={configuracaoPremiacao.duplaLinhaHabilitada}
+                  disabled={!podeConfigurarPremiacao || salvandoPremiacao}
+                  onChange={(evento) => alterarConfiguracaoPremiacao("duplaLinhaHabilitada", evento.target.checked)}
+                />
+                Dupla-Linha
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={configuracaoPremiacao.bingoConsolacaoHabilitado}
+                  disabled={!podeConfigurarPremiacao || salvandoPremiacao}
+                  onChange={(evento) => alterarConfiguracaoPremiacao("bingoConsolacaoHabilitado", evento.target.checked)}
+                />
+                Bingo Consolação
+              </label>
+            </div>
+            {podeConfigurarPremiacao ? (
+              <button
+                className="botao pequeno secundario"
+                disabled={salvandoPremiacao}
+                onClick={() => void salvarConfiguracaoPremiacao()}
+              >
+                {salvandoPremiacao ? "Salvando…" : "Salvar premiações especiais"}
+              </button>
+            ) : (
+              <p className="texto-suave">Configuração bloqueada após o início do sorteio ou congelamento da rodada.</p>
+            )}
+          </>
+        )}
+      </section>
       <div className="acoes-rodada">
         {opcoes.length > 0 && (
           <>
