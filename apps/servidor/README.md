@@ -63,6 +63,7 @@ A trilha `eventos_rodada` registra em sequência única transições e bolas sor
 - `014_integridade_proprietario_cartela.sql`: propriedade da cartela exigida em marcações, reivindicações e ganhadores.
 - `015_integridade_bola_sequencia_resultado.sql`: número e sequência vinculados à bola persistida.
 - `016_imutabilidade_registros_auditaveis.sql`: trilhas append-only e proteção das etapas encerradas.
+- `017_indices_consultas_auditoria.sql`: remove índice redundante e otimiza listagens cronológicas de auditoria.
 
 O script de papéis e privilégios está em `NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/01_papeis_e_grants_neon.sql`; foi testado no CI, mas ainda não aplicado ao Neon. As migrations 001–016 também não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
 
@@ -76,7 +77,7 @@ NEA_TEST_DATABASE_URL="Host=localhost;Database=nea_loto_bingo_teste;Username=pos
 dotnet test apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj
 ```
 
-O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: CI 267 — 42 PostgreSQL + 36 domínio + 7 HTTP = 85/85, sem avisos ou erros de compilação.
+O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: CI 270 — 43 PostgreSQL + 36 domínio + 7 HTTP = 86/86, sem avisos ou erros de compilação.
 
 ## Limites atuais
 
