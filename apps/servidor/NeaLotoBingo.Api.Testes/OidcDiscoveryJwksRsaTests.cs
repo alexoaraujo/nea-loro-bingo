@@ -4,6 +4,7 @@ using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -88,23 +89,19 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
 
     private sealed class ProvedorOidcHttpHandler : HttpMessageHandler
     {
-        private static string CriarJwk(RSA chave, string kid)
+        private static object CriarJwk(RSA chave, string kid)
         {
             var parametros = chave.ExportParameters(false);
-            var n = Base64UrlEncoder.Encode(parametros.Modulus!);
-            var e = Base64UrlEncoder.Encode(parametros.Exponent!);
-            return $$"""
-                {
-                  "kty": "RSA",
-                  "use": "sig",
-                  "alg": "RS256",
-                  "kid": "{{kid}}",
-                  "n": "{{n}}",
-                  "e": "{{e}}"
-                }
-                """;
+            return new
+            {
+                kty = "RSA",
+                use = "sig",
+                alg = "RS256",
+                kid,
+                n = Base64UrlEncoder.Encode(parametros.Modulus!),
+                e = Base64UrlEncoder.Encode(parametros.Exponent!)
+            };
         }
-
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage requisicao,
             CancellationToken cancelamento)
@@ -128,16 +125,12 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
             }
             else if (caminho == "/jwks.json")
             {
-                var chaves = PublicarSomenteChaveAtual
-                    ? CriarJwk(ChavePrivada, Kid)
+                object[] chaves = PublicarSomenteChaveAtual
+                    ? [CriarJwk(ChavePrivada, Kid)]
                     : PublicarSomenteChaveRotacao
-                        ? CriarJwk(ChavePrivadaRotacao, KidRotacao)
-                        : $"{CriarJwk(ChavePrivada, Kid)},{CriarJwk(ChavePrivadaRotacao, KidRotacao)}";
-                json = $"""
-                {
-                  "keys": [{{chaves}}]
-                }
-                """;
+                        ? [CriarJwk(ChavePrivadaRotacao, KidRotacao)]
+                        : [CriarJwk(ChavePrivada, Kid), CriarJwk(ChavePrivadaRotacao, KidRotacao)];
+                json = JsonSerializer.Serialize(new { keys = chaves });
             }
             else
             {
