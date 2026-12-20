@@ -150,6 +150,86 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task InicioDoSorteioExigeDoisJogadoresDistintosEAtivos()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync(
+            "oidc|operador-minimo", agora, CancellationToken.None);
+
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador-minimo", false,
+            agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador-minimo", false,
+            agora.AddSeconds(2), CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _rodadas.TransicionarAsync(
+                rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Sorteando,
+                "Iniciar sem participantes.", "oidc|operador-minimo", false,
+                agora.AddSeconds(3), CancellationToken.None));
+
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|minimo-jogador-1", "oidc|operador-minimo",
+            agora.AddSeconds(4), CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _rodadas.TransicionarAsync(
+                rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Sorteando,
+                "Iniciar com um participante.", "oidc|operador-minimo", false,
+                agora.AddSeconds(5), CancellationToken.None));
+
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|minimo-jogador-2", "oidc|operador-minimo",
+            agora.AddSeconds(6), CancellationToken.None);
+
+        var transicao = await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Sorteando,
+            "Iniciar com dois participantes.", "oidc|operador-minimo", false,
+            agora.AddSeconds(7), CancellationToken.None);
+
+        Assert.Equal(NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Sorteando, transicao.EstadoAtual);
+        Assert.Equal("SORTEANDO", await ObterEstadoAsync(rodadaId));
+    }
+
+    [Fact]
+    public async Task ParticipanteRevogadoNaoContaParaMinimoDeDoisJogadores()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync(
+            "oidc|operador-minimo-revogacao", agora, CancellationToken.None);
+        const string primeiro = "oidc|minimo-revogacao-1";
+        const string segundo = "oidc|minimo-revogacao-2";
+
+        await _participacoes.AssociarAsync(
+            rodadaId, primeiro, "oidc|operador-minimo-revogacao",
+            agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(
+            rodadaId, segundo, "oidc|operador-minimo-revogacao",
+            agora.AddMilliseconds(1), CancellationToken.None);
+        await _participacoes.RevogarAsync(
+            rodadaId, segundo, "oidc|operador-minimo-revogacao",
+            agora.AddMilliseconds(2), CancellationToken.None);
+
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador-minimo-revogacao", false,
+            agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador-minimo-revogacao", false,
+            agora.AddSeconds(2), CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _rodadas.TransicionarAsync(
+                rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Sorteando,
+                "Iniciar com jogador revogado.", "oidc|operador-minimo-revogacao", false,
+                agora.AddSeconds(3), CancellationToken.None));
+    }
+
+    [Fact]
     public async Task RodadaRejeitaSaltoDeEstadoSemRegistrarEvento()
     {
         var rodadaId = await _rodadas.CriarAsync(
