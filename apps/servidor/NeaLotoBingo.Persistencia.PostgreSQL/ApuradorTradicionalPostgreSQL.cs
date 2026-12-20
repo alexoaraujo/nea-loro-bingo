@@ -101,7 +101,7 @@ internal static class ApuradorTradicionalPostgreSQL
             {
                 await CriarEtapaConsolacaoAsync(
                     conexao, transacao, rodadaId, bolaId, sequenciaBola,
-                    ocorridoEmUtc, cancelamento);
+                    numeroBola, ocorridoEmUtc, cancelamento);
             }
         }
 
@@ -255,6 +255,7 @@ internal static class ApuradorTradicionalPostgreSQL
         Guid rodadaId,
         Guid bolaId,
         int sequenciaBola,
+        int numeroBola,
         DateTimeOffset ocorridoEmUtc,
         CancellationToken cancelamento)
     {
@@ -282,7 +283,7 @@ internal static class ApuradorTradicionalPostgreSQL
             await RegistrarEventoEtapaAsync(
                 conexao, transacao, rodadaId, "BINGO_CONSOLACAO",
                 Array.Empty<GanhadorEtapa>(), bolaId, sequenciaBola,
-                0, ocorridoEmUtc, cancelamento);
+                numeroBola, ocorridoEmUtc, cancelamento);
         }
     }
 
