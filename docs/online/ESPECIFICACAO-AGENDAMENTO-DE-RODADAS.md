@@ -143,3 +143,17 @@ Foi adicionada à branch de implementação uma consulta geral para operadores:
 - Estados aceitos: AGENDADO, PROCESSANDO, EXECUTADO, CANCELADO, OBSOLETO e FALHA_REPROCESSAVEL.
 
 Teste de integração criado para filtro por estado/período, ordenação, paginação e total consistente. Commit de implementação/teste: `9c447c42f96a5f3f78a1f9210de6ac9156755759`. CI `50662022423` pendente de conclusão na última verificação. Não considerar homologado antes do resultado do CI e E2E de navegador.
+
+
+## 12. Interface da listagem geral
+
+A interface do PainelOperador foi ampliada para consumir a listagem geral de agendamentos:
+
+- Filtros por estado e intervalo de data/hora local.
+- Conversão dos filtros locais para ISO 8601 UTC antes da chamada à API.
+- Exibição de rodada, horário programado no fuso local, estado e tentativas.
+- Exibição de detalhe de falha quando fornecido pela API.
+- Navegação anterior/próxima página e total de registros.
+- Ação para abrir a rodada correspondente no painel operacional.
+
+Commit da interface: `85ed3f98617da6c27907e05186312f2144ff4a35`. CI Web `50662211974` pendente na última verificação. Homologação visual e E2E de navegador continuam pendentes.
