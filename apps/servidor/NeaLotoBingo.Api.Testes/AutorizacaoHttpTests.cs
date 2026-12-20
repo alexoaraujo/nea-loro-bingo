@@ -115,6 +115,24 @@ public sealed class AutorizacaoHttpTests : IClassFixture<FabricaApiTeste>
     }
 
     [Fact]
+    public async Task HubSignalRExigeAutenticacaoNaNegociacao()
+    {
+        var resposta = await _cliente.GetAsync("/hubs/bingo/negotiate?negotiateVersion=1");
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task HubSignalRAceitaNegociacaoDeUsuarioAutenticado()
+    {
+        using var requisicao = new HttpRequestMessage(
+            HttpMethod.Get, "/hubs/bingo/negotiate?negotiateVersion=1");
+        requisicao.Headers.Add("X-Test-Role", "jogador");
+        requisicao.Headers.Add("X-Test-Sub", "oidc|jogador-signalr");
+        var resposta = await _cliente.SendAsync(requisicao);
+        Assert.Equal(System.Net.HttpStatusCode.OK, resposta.StatusCode);
+    }
+
+    [Fact]
     public async Task JogadorNaoPodeCriarSala()
     {
         using var requisicao = new HttpRequestMessage(HttpMethod.Post, "/api/v1/salas");
