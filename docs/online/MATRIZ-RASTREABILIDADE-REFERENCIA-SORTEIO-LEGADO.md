@@ -213,3 +213,17 @@ A aprovação cobre a implementação do mínimo de dois participantes ativos e 
 - Aviso Node `DEP0040` de `punycode` permanece visível e pendente de identificação da dependência transitiva.
 
 **Production: HOLD. Neon persistente sem alterações.**
+
+
+## 11. Atualização de rastreabilidade — agendamento validado em CI e E2E (20/12/2026)
+
+### RF-01 — Agendamento de rodadas
+
+**Implementação inicial validada em CI; homologação de produto ainda pendente.**
+
+- Servidor: commit `44dab1877090cf7fd9b64eef3f1cccbc45422fed`, CI `50667375658` SUCCESS — PostgreSQL 72/72, domínio 42/42, API HTTP 33/33; total 147/147, sem falhas/ignorados; build sem warnings/errors; backup/restauração PostgreSQL 18 descartável SUCCESS.
+- Web: commit `678d681437ccc668f5f4540b42e849ecd8bfd274`, CI `50667413693` SUCCESS — 11/11 testes unitários, 3/3 Playwright E2E e build TypeScript/Vite.
+- E2E cobre listagem automática, paginação, filtros, conversão de horário local de São Paulo para UTC e ciclo de criar/reagendar/cancelar (POST/PUT/DELETE).
+- Integração PostgreSQL cobre duas instâncias reservando agendamentos, lease expirado, abertura sem iniciar sorteio e serialização de reagendamento/cancelamento concorrentes.
+
+A validação usa PostgreSQL descartável e harness web com mocks HTTP. Ainda não comprova login OIDC real, integração com Neon persistente, recuperação após queda exatamente entre transações, DST, carga prolongada ou compatibilidade de todos os dispositivos. O agendamento abre a rodada, mas não inicia automaticamente o sorteio. **Production HOLD; Neon persistente sem alterações.**
