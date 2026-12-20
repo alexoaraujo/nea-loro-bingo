@@ -22,7 +22,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 |---|---|---|---|
 | PEND-001 | Distribuição numérica da cartela | Gerador tradicional 3x9 implementado; 15 números, cinco por linha, colunas por faixa e CSPRNG | Homologação visual e estatística ampliada |
 | PEND-002 | Geometria da cartela | 3x9 e projeção compacta 3x5 implementadas sobre a mesma cartela | Testes visuais em dispositivos reais e equivalência com legado não certificada |
-| PEND-003 | Padrões e premiação | **Consolidado:** Uma Linha, Duas Linhas e Cartela Cheia; Acumulado Extra é adicional condicionado ao Bingo até a 40ª bola | Implementar e homologar Acumulado Extra; preservar compatibilidade dos códigos já persistidos e comprovar progressão das três etapas |
+| PEND-003 | Padrões e premiação | **Consolidado v1.1:** Quadra, Linha, Dupla Linha/Duplo Loto, Bingo principal, Bingo Consolação e Acumulado/Top Bola | Definir mapeamento dos quatro cantos idêntico em 3×5 e 3×9; implementar e homologar Quadra e Consolação; preservar compatibilidade dos códigos já persistidos |
 | PEND-004 | Validação de vitória | Máscaras completas verificadas pelo servidor; quatro marcas não geram vitória | Nenhuma alteração de autoridade do servidor; homologação funcional |
 | PEND-005 | Empates e múltiplos ganhadores | Todos os cartões válidos no mesmo corte são persistidos; reconhecimento simultâneo confirmado | Formalizar unidade de rateio (cartela/jogador), fórmula por etapa, acumulado, precisão decimal e destinação de resíduos; implementar somente após política comercial aprovada |
 | PEND-006 | Encerramento da rodada | Cartela cheia conclui automaticamente; 90 bolas sem cartela cheia também concluem a rodada; transições e cancelamento autorizados persistidos | Homologação operacional e recuperação após falha |
@@ -33,7 +33,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | PEND-011 | Compra, venda, créditos e dinheiro | Fora do MVP de entretenimento | Não implementar sem nova decisão explícita |
 | PEND-012 | E-mail e notificações externas | Outbox disponível; integrações externas fora do caminho crítico | Adaptadores permanecem desativados |
 | PEND-013 | Mínimo de participantes | **Implementado e testado no CI 375:** dois usuários distintos e ativos exigidos antes de SORTEANDO | Ampliar teste de concorrência distribuída; manter política de entrada tardia separada |
-| PEND-014 | Premiação e acumulado | Uma Linha, Duas Linhas e Cartela Cheia confirmadas; Acumulado Extra elegível até a 40ª bola; simultaneidade confirmada | Preço/valores, percentuais, saldo inicial, contribuição, unidade e fórmula de rateio por etapa/acumulado, precisão, arredondamento, resíduo e estornos. Rateio igualitário é possibilidade, não política financeira definitiva aprovada |
+| PEND-014 | Premiação e acumulado | Quadra, Linha, Dupla Linha, Bingo principal, Consolação e Top Bola especificados; empates devem dividir integralmente a faixa | Preço/valores, percentuais, saldo inicial, contribuição, unidade comercial de rateio, precisão, arredondamento, resíduo, destino da Consolação sem ganhador e estornos. Hipótese técnica de rateio por cartela requer confirmação antes da ativação financeira |
 | PEND-015 | Reservas e prazos | Compra, venda e reservas fora do MVP de entretenimento | A referência histórica descreve direcionamento de reservas após prazo para rodada seguinte e tratamento de rodadas especiais em falhas técnicas/comunicação; não implementar sem decisão explícita |
 | PEND-016 | Catálogo histórico de cartelas | Gerador atual cria cartelas sob demanda; não reproduz catálogo legado fixo | A referência cita uma série de 24.000 cartelas distintas; confirmar se era catálogo fechado, conjunto de combinações ou limite de distribuição, sem inferir algoritmo |
 | PEND-017 | Agendamento de rodadas | **Aprovado como requisito; não implementado** | Criar agendamento de data/hora única, execução idempotente e auditoria. Recorrência não foi definida; início do sorteio continua sujeito ao mínimo de dois jogadores. |
@@ -2537,3 +2537,16 @@ Artefatos:
 ## 10. Atualização documental — especificação de premiação (20/12/2026)
 
 Foi criada a referência `docs/online/ESPECIFICACAO-FUNCIONAL-TECNICA-PREMIACAO.md`, que consolida a sequência Uma Linha, Duas Linhas e Cartela Cheia, o Acumulado Extra até a 40ª bola, simultaneidade, elegibilidade, arquitetura financeira e critérios PR-001 a PR-020. Os parâmetros comerciais e o rateio definitivo continuam pendentes; esta atualização não autoriza movimentação financeira real nem altera o estado **PRODUCTION: HOLD**.
+
+
+## 11. Atualização normativa — regulamento de premiações v1.1 (20/12/2026)
+
+Referência: `docs/online/ESPECIFICACAO-FUNCIONAL-TECNICA-PREMIACAO.md`, Adendo Normativo 1.1.
+
+Novas faixas incluídas:
+- Quadra (quatro cantos), com mapeamento geométrico 3×5/3×9 ainda bloqueante para homologação.
+- Bingo Consolação: primeira cartela cheia posterior ao corte do Bingo principal; cartelas vencedoras do principal são excluídas somente da Consolação.
+- Acumulado/Top Bola: exclusivo dos vencedores do Bingo principal, condicionado ao limite configurado (40 por referência); Consolação não habilita Top Bola.
+- Empates em todas as faixas: todos os vencedores na mesma bola são reconhecidos e dividem integralmente o valor da faixa.
+
+Hipótese de implementação, ainda sem autorização financeira: unidade de rateio por cartela vencedora. Permanecem pendentes confirmação comercial, distribuição de resíduos monetários e destino da Consolação sem vencedor. A especificação não autoriza pagamentos reais. Production permanece HOLD.
