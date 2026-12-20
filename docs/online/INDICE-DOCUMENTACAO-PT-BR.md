@@ -150,3 +150,12 @@ A documentação de auditoria OIDC e a matriz de pendências foram atualizadas n
 A branch platform/online-foundation recebeu teste para duas chaves RSA simultâneas no JWKS (chave atual e chave seguinte), validando um token RS256 assinado pela chave seguinte durante a janela de sobreposição. CI 50676208536 (run 473), commit a4630652d42044efa64eee9addad007914564a23: SUCCESS — PostgreSQL 73/73, domínio 42/42, API HTTP 47/47 (**162/162**), zero falhas/ignorados; builds aprovados e backup/restauração PostgreSQL 18 descartável aprovado.
 
 A evidência demonstra aceitação de chave seguinte já publicada, não o refresh automático do JWKS, remoção da chave anterior ou integração com tenant externo. A auditoria OIDC e a lista de pendências foram atualizadas na branch development. Neon persistente sem alterações; branches separadas; **PRODUCTION: HOLD**.
+
+
+## Atualização de continuidade — 20/12/2026 (refresh dinâmico JWKS)
+
+No commit `9dd7cbbd3ffa646e3d29562d6320727a555abfb9`, foi implementado provedor OIDC local com resposta JWKS dinâmica: primeiro publica somente a chave RSA atual; depois troca para somente a chave seguinte. CI **50682540489** (run 475) aprovou PostgreSQL 73/73, domínio 42/42 e API HTTP 48/48 (**163/163**), sem falhas/ignorados, além de backup/restauração PostgreSQL 18 descartável. O teste confirma que o middleware atualiza a configuração/JWKS e aceita token RS256 assinado pela chave seguinte.
+
+Depois, adicionou-se a verificação de rejeição de token assinado pela chave retirada, no commit `ddd3d5f486705b43b6f9d1208bc11ebefe040e09`; CI **50682740580** está em execução. A conclusão dessa segunda verificação não deve ser presumida.
+
+A documentação de auditoria e a lista de pendências foram atualizadas em `development`. Nenhum tenant externo foi configurado, o Neon persistente permanece sem alterações e **PRODUCTION: HOLD**.
