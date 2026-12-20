@@ -143,3 +143,10 @@ Na branch `platform/online-foundation`, o CI servidor **50675838762** (run 471),
 Em seguida, foi adicionado teste de sobreposição JWKS com duas chaves RSA (atual e seguinte) no commit `3367d3b72540e91ea9b1b6418e057c0eb61a3ed3`; CI **50676078336** (run 472) estava aguardando execução no momento desta atualização. A homologação de tenant externo, rotação/refresh real, MFA e login/callback/logout continuam pendentes.
 
 A documentação de auditoria OIDC e a matriz de pendências foram atualizadas nesta branch `development`. As branches permanecem separadas, sem merge automático; Neon persistente sem alterações. **PRODUCTION: HOLD.**
+
+
+## Atualização de continuidade — 20/12/2026 (sobreposição JWKS)
+
+A branch platform/online-foundation recebeu teste para duas chaves RSA simultâneas no JWKS (chave atual e chave seguinte), validando um token RS256 assinado pela chave seguinte durante a janela de sobreposição. CI 50676208536 (run 473), commit a4630652d42044efa64eee9addad007914564a23: SUCCESS — PostgreSQL 73/73, domínio 42/42, API HTTP 47/47 (**162/162**), zero falhas/ignorados; builds aprovados e backup/restauração PostgreSQL 18 descartável aprovado.
+
+A evidência demonstra aceitação de chave seguinte já publicada, não o refresh automático do JWKS, remoção da chave anterior ou integração com tenant externo. A auditoria OIDC e a lista de pendências foram atualizadas na branch development. Neon persistente sem alterações; branches separadas; **PRODUCTION: HOLD**.
