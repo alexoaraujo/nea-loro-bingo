@@ -1819,6 +1819,21 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 leitura.Parameters.AddWithValue("id", rodadaRuntime);
                 Assert.Equal("RASCUNHO", (string?)await leitura.ExecuteScalarAsync());
             }
+
+            var rodadaCriadaPeloRuntime = Guid.NewGuid();
+            await using (var inserir = new NpgsqlCommand(
+                "INSERT INTO rodadas (id, estado) VALUES (@id, 'RASCUNHO')", runtime))
+            {
+                inserir.Parameters.AddWithValue("id", rodadaCriadaPeloRuntime);
+                await inserir.ExecuteNonQueryAsync();
+            }
+
+            await using (var atualizar = new NpgsqlCommand(
+                "UPDATE rodadas SET estado = 'PRONTA' WHERE id = @id", runtime))
+            {
+                atualizar.Parameters.AddWithValue("id", rodadaCriadaPeloRuntime);
+                Assert.Equal(1, await atualizar.ExecuteNonQueryAsync());
+            }
         }
 
         await AssertarNegadoPorPapelAsync(
