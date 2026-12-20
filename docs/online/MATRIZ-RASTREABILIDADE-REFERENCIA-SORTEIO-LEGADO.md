@@ -154,3 +154,14 @@ A aprovação cobre a implementação do mínimo de dois participantes ativos e 
 - **Agendamento UI:** CI web `50657035048` passou com 8/8 testes e build TypeScript/Vite. E2E real de navegador e validação de fuso/DST continuam pendentes.
 
 **Ressalva de homologação:** não confundir elegibilidade auditável com liquidação financeira. Não inferir saldo inicial, contribuição, percentual ou pagamento. Production HOLD; Neon persistente não alterado.
+
+
+## Complemento de revisão de premiações e migration 022 — 20/12/2026
+
+- O catálogo de padrões implementa Linha como qualquer uma das três linhas horizontais completas da projeção 3x5; a CartelaCheia exige os 15 números. O catálogo de Quadra usa as posições compactas `[0, 4, 10, 14]`, correspondentes ao primeiro e último números ocupados da primeira e da terceira linhas, conforme regra confirmada.
+- Dupla-Linha é opcional por configuração de rodada e avalia qualquer par de linhas horizontais completas. Bingo Consolação é opcional e só é apurado na bola imediatamente posterior ao corte do Bingo principal; cartelas já vencedoras no Bingo principal são excluídas.
+- Empates: o motor retorna todos os cartões que atingem o mesmo padrão no mesmo corte; a persistência grava todos os ganhadores desse corte.
+- A revisão dos logs do CI `50657153803` identificou a falha de sintaxe na função PL/pgSQL da migration 022 (`AS $ ... $;`); corrigida para `AS $$ ... $$;` no commit `ea76cc82aa336ede996f3cb0f2444f3a7d101246`.
+- CI pós-correção `50661739337`: backup/restauração PostgreSQL 18 aprovado; compilações da persistência, API e projeto de testes concluídas; execução da suíte de integração PostgreSQL em andamento na última consulta. Domínio e HTTP ainda não executados nessa execução.
+
+**Aceite pendente:** CI completo pós-correção, E2E de navegador, transporte do acumulado entre rodadas e rateio financeiro (sem regra de valores/unidade/arredondamento definida). Production HOLD; sem aplicação no Neon persistente.
