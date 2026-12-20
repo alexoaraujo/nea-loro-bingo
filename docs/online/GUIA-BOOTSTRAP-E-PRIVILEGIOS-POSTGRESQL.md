@@ -13,21 +13,27 @@ Os scripts não definem senhas. As credenciais de login devem ser criadas e rota
 
 | Papel | Login | Responsabilidade |
 |---|---|---|
-| `nea_loto_owner` | Não | Proprietário do schema e dos objetos da aplicação. |
-| `nea_loto_migrator` | Sim | Assume `nea_loto_owner` com `SET ROLE` durante migrations autorizadas. |
+| `nea_loto_schema_owner` | Não | Proprietário do schema e dos objetos da aplicação. |
+| `nea_loto_migrator` | Sim | Assume `nea_loto_schema_owner` com `SET ROLE` durante migrations autorizadas. |
 | `nea_loto_runtime` | Sim | Operação da aplicação, sem propriedade de objetos. |
 | `nea_loto_audit_reader` | Sim | Leitura das tabelas para auditoria. |
 
 O administrador de bootstrap é uma identidade separada. O teste automatizado usa um administrador com `CREATEROLE`, sem `SUPERUSER`, que também é proprietário do banco e do schema inicial `public`.
 
+## 2.1 Papel administrativo já existente no Neon
+
+A pré-checagem somente leitura do projeto `nea-loto-bingo-online` identificou que `nea_loto_owner` já existe como login proprietário do banco, com atributos administrativos do Neon. Esse papel **não** será renomeado, desativado, reduzido ou usado como identidade da API.
+
+O proprietário de objetos será `nea_loto_schema_owner NOLOGIN`, separado do administrador `nea_loto_owner`. O bootstrap concede ao administrador a associação `SET TRUE` para assumir o proprietário de objetos durante migrations, sem herança permanente. Runtime e audit_reader nunca recebem associação ao administrador.
+
 ## 3. Ordem obrigatória
 
-A sequência é importante: o papel owner precisa existir antes da criação das tabelas, para que os objetos sejam pertencentes a `nea_loto_owner`. O script de grants finais depende da função criada pelas migrations.
+A sequência é importante: o papel owner precisa existir antes da criação das tabelas, para que os objetos sejam pertencentes a `nea_loto_schema_owner`. O script de grants finais depende da função criada pelas migrations.
 
 1. Preparar backup e confirmar que o banco de destino é o correto.
 2. Conectar como administrador com `CREATEROLE`, propriedade do banco e autoridade para transferir o schema `public`.
 3. Executar `00_bootstrap_proprietario_neon.sql`.
-4. Na mesma identidade administrativa, executar `SET ROLE nea_loto_owner` e aplicar, em ordem numérica, as migrations `001` a `019`.
+4. Na mesma identidade administrativa, executar `SET ROLE nea_loto_schema_owner` e aplicar, em ordem numérica, as migrations `001` a `019`.
 5. Executar `RESET ROLE`.
 6. Executar `01_papeis_e_grants_neon.sql` como o administrador.
 7. Configurar as credenciais dos papéis de login fora dos scripts SQL.
@@ -37,7 +43,7 @@ A sequência é importante: o papel owner precisa existir antes da criação das
 
 Arquivo: `apps/servidor/NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/00_bootstrap_proprietario_neon.sql`.
 
-O script cria `nea_loto_owner NOLOGIN` se necessário, concede ao administrador a opção explícita de assumir o papel sem herdar seus privilégios permanentemente, transfere o schema `public` e remove a permissão `CREATE` de `PUBLIC`.
+O script cria `nea_loto_schema_owner NOLOGIN` se necessário, concede ao administrador a opção explícita de assumir o papel sem herdar seus privilégios permanentemente, transfere o schema `public` e remove a permissão `CREATE` de `PUBLIC`.
 
 O administrador executor deve:
 - possuir `CREATEROLE`;
@@ -52,7 +58,7 @@ A associação automática recebida por um administrador CREATEROLE ao criar um 
 Após o bootstrap, o administrador deve assumir o papel proprietário antes de aplicar as migrations:
 
 ```sql
-SET ROLE nea_loto_owner;
+SET ROLE nea_loto_schema_owner;
 -- Aplicar Migrations/001_*.sql até Migrations/019_*.sql em ordem.
 RESET ROLE;
 ```
@@ -64,10 +70,10 @@ Não aplicar as migrations como `postgres` ou como outro proprietário e depois 
 Arquivo: `apps/servidor/NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/01_papeis_e_grants_neon.sql`.
 
 O script:
-- exige que `nea_loto_owner` já exista;
+- exige que `nea_loto_schema_owner` já exista;
 - cria os papéis de aplicação ausentes;
 - habilita `SET ROLE` para o administrador e para o migrador, sem herança automática;
-- executa revogações e concessões de schema, tabelas, funções e privilégios padrão assumindo explicitamente `nea_loto_owner`;
+- executa revogações e concessões de schema, tabelas, funções e privilégios padrão assumindo explicitamente `nea_loto_schema_owner`;
 - mantém concessões de `CONNECT` no banco fora do `SET ROLE`, para serem feitas pelo proprietário do banco;
 - remove privilégios de conexão temporária de `PUBLIC` e concede conexão aos papéis previstos.
 
@@ -75,7 +81,7 @@ O script:
 
 - **Runtime:** `SELECT` e `INSERT` nas tabelas existentes e futuras; `UPDATE` somente em `rodadas`, `outbox_mensagens`, `participantes_rodada`, `jogadores`, `etapas_premiacao_rodada` e `salas`. Não recebe `DELETE`, `TRUNCATE` ou `CREATE` no schema.
 - **Audit reader:** `SELECT` nas tabelas existentes e futuras. Não recebe escrita nem criação de objetos.
-- **Migrator:** acesso ao schema e associação `SET TRUE` com owner; não recebe `CREATE` diretamente. Deve executar `SET ROLE nea_loto_owner` na janela de migration.
+- **Migrator:** acesso ao schema e associação `SET TRUE` com owner; não recebe `CREATE` diretamente. Deve executar `SET ROLE nea_loto_schema_owner` na janela de migration.
 - **Owner:** papel sem login que detém o schema e os objetos da aplicação.
 
 As migrations 001–019 revisadas não criam sequences `SERIAL`, `IDENTITY` ou `CREATE SEQUENCE`. Se uma migration futura introduzir sequences, os privilégios de uso/leitura correspondentes devem ser projetados e testados antes da integração.
@@ -84,10 +90,10 @@ As migrations 001–019 revisadas não criam sequences `SERIAL`, `IDENTITY` ou `
 
 O workflow `.github/workflows/servidor-dotnet.yml` mantém um segundo serviço PostgreSQL 18 descartável, separado do banco de integração principal, para evitar colisões entre papéis globais do cluster.
 
-No CI 357, commit `16063d29446373a9e77aaf7454d97acc463f0bad`, o teste validou o script de grants e os logins efetivos em cluster descartável. A sequência completa foi validada depois no CI 361, commit `186f5b7b33a88c0863043ef665d2ed70c6015b29`, quando o teste:
+No CI 357, commit `16063d29446373a9e77aaf7454d97acc463f0bad`, o teste validou a versão anterior do script e os logins efetivos em cluster descartável. O CI 361, commit `186f5b7b33a88c0863043ef665d2ed70c6015b29`, validou a sequência completa com o nome antigo do papel owner. Após a pré-checagem do Neon, o código foi ajustado para separar o administrador existente `nea_loto_owner` do novo `nea_loto_schema_owner`; essa revisão de nomenclatura aguarda nova execução do CI.
 - criou administrador CREATEROLE não-superusuário;
 - executou `00_bootstrap_proprietario_neon.sql`;
-- aplicou migrations 001–019 com a mesma identidade administrativa sob `SET ROLE nea_loto_owner`;
+- aplicou migrations 001–019 com a mesma identidade administrativa sob `SET ROLE nea_loto_schema_owner`;
 - executou `01_papeis_e_grants_neon.sql`;
 - abriu conexões reais como runtime, audit_reader e migrator;
 - verificou permissões positivas e negativas, inclusive privilégios padrão de uma tabela criada depois;
