@@ -137,7 +137,7 @@ public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
                  bingo_consolacao_habilitado, limite_acumulado_bolas,
                  configurada_por, configurada_em_utc)
             VALUES
-                (@rodada_id, 1, @quadra, @dupla_linha, @consolacao, 40,
+                (@rodada_id, 1, @quadra, @dupla_linha, @consolacao, @limite_acumulado,
                  @ator, @agora)
             ON CONFLICT (rodada_id) DO UPDATE
                SET versao = configuracoes_premiacao_rodada.versao + 1,
