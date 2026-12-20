@@ -157,3 +157,18 @@ A interface do PainelOperador foi ampliada para consumir a listagem geral de age
 - Ação para abrir a rodada correspondente no painel operacional.
 
 Commit da interface: `85ed3f98617da6c27907e05186312f2144ff4a35`. CI Web `50662211974` pendente na última verificação. Homologação visual e E2E de navegador continuam pendentes.
+
+
+## 13. E2E de navegador — implementação em validação
+
+Foi criado um harness de navegador isolado com Playwright/Chromium para o painel do operador. O harness usa respostas HTTP controladas, não credenciais reais nem banco persistente.
+
+Cenários automatizados:
+
+- carregamento automático da listagem ao abrir o painel;
+- navegação entre páginas e total de registros;
+- filtro por estado;
+- conversão de data/hora local de `America/Sao_Paulo` para UTC;
+- validação dos parâmetros transmitidos à API.
+
+O workflow instala Chromium e executa esses cenários depois dos testes unitários e do build. Commit do workflow/harness: `8a34b0a297cc1506ba5276fcca84b8bc02fe5c59`. CI `50664740571` pendente na última verificação. A aprovação desses testes não substitui E2E com OIDC real, PostgreSQL/Neon, testes de recuperação ou homologação multiplataforma.
