@@ -211,3 +211,16 @@ O teste agora configura explicitamente `UseLastKnownGoodConfiguration=false` par
 **Política da aplicação:** o `Program.cs` ainda não altera o padrão do framework; sem configuração explícita, o IdentityModel mantém LKG habilitado. Próxima ação: expor configuração operacional `NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION`, com default compatível `true` e opção `false` para revogação estrita. A decisão de implantação desse valor deve ser feita antes da homologação. LKG ligado favorece resiliência/disponibilidade; LKG desligado favorece retirada imediata de chave, mas reduz tolerância a falhas transitórias de descoberta/JWKS.
 
 A retirada da chave antiga será validada separadamente após confirmação de que a atualização para a chave seguinte foi efetivamente aplicada. O provedor é local e efêmero; não representa integração Auth0/IdP externa. Neon persistente permanece intocado. **PRODUCTION: HOLD.**
+
+
+## 16. Política LKG configurável no servidor
+
+O servidor passou a ler `NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION`:
+- ausente: mantém `true`, comportamento padrão do IdentityModel e maior tolerância a falhas transitórias do provedor;
+- `true`: permite fallback para a última configuração OIDC que validou token;
+- `false`: desabilita LKG para priorizar revogação/retirada imediata de chave;
+- qualquer valor diferente de `true`/`false`: falha na inicialização, sem fallback silencioso.
+
+A aplicação configura o `BaseConfigurationManager.UseLastKnownGoodConfiguration` via `PostConfigure<JwtBearerOptions>`. Commit de implementação `8b96592236ca06dc22e965f9bfcc753fd9df39ba`; testes de default e configuração estrita no commit `7a48ee16399ebdb6b268266e0024b1ef0cdddab1`. CI **50683609672** está em execução para validar implementação e testes.
+
+A configuração não foi aplicada em nenhum ambiente persistente. Antes de homologação/implantação, o valor deve ser definido deliberadamente conforme a política de disponibilidade versus revogação. **PRODUCTION: HOLD.**
