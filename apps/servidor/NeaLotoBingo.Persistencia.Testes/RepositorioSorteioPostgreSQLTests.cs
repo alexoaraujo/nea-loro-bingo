@@ -1302,6 +1302,175 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 agora.AddMinutes(2), CancellationToken.None));
     }
 
+
+    [Fact]
+    public async Task ChaveDeIdempotenciaNaoPodeApontarParaBolaDeOutraRodada()
+    {
+        var rodadaDaChave = Guid.NewGuid();
+        var rodadaDaBola = Guid.NewGuid();
+        var bolaId = Guid.NewGuid();
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using (var comando = new NpgsqlCommand(
+            "INSERT INTO rodadas (id, estado) VALUES (@a, 'ABERTA'), (@b, 'ABERTA')", conexao))
+        {
+            comando.Parameters.AddWithValue("a", rodadaDaChave);
+            comando.Parameters.AddWithValue("b", rodadaDaBola);
+            await comando.ExecuteNonQueryAsync();
+        }
+
+        await using (var bola = new NpgsqlCommand(
+            """
+            INSERT INTO bolas_sorteadas
+                (id, rodada_id, sequencia, numero, ocorrido_em_utc)
+            VALUES (@id, @rodada, 1, 41, @agora)
+            """, conexao))
+        {
+            bola.Parameters.AddWithValue("id", bolaId);
+            bola.Parameters.AddWithValue("rodada", rodadaDaBola);
+            bola.Parameters.AddWithValue("agora", DateTimeOffset.UtcNow);
+            await bola.ExecuteNonQueryAsync();
+        }
+
+        await using var chave = new NpgsqlCommand(
+            """
+            INSERT INTO chaves_idempotencia (rodada_id, chave, evento_id, criada_em_utc)
+            VALUES (@rodada, 'chave-cruzada', @evento, @agora)
+            """, conexao);
+        chave.Parameters.AddWithValue("rodada", rodadaDaChave);
+        chave.Parameters.AddWithValue("evento", bolaId);
+        chave.Parameters.AddWithValue("agora", DateTimeOffset.UtcNow);
+
+        var erro = await Assert.ThrowsAsync<PostgresException>(() => chave.ExecuteNonQueryAsync());
+        Assert.Equal("23503", erro.SqlState);
+    }
+
+    [Fact]
+    public async Task MovimentacaoDePosicaoNaoPodeDeixarCartelaDeOrigemIncompleta()
+    {
+        var rodadaId = Guid.NewGuid();
+        var cartelaOrigem = Guid.NewGuid();
+        var cartelaDestino = Guid.NewGuid();
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using (var comando = new NpgsqlCommand(
+            "INSERT INTO rodadas (id, estado) VALUES (@id, 'RASCUNHO')", conexao))
+        {
+            comando.Parameters.AddWithValue("id", rodadaId);
+            await comando.ExecuteNonQueryAsync();
+        }
+
+        foreach (var jogador in new[] { "jogador-origem-aud013", "jogador-destino-aud013" })
+        {
+            await using var participante = new NpgsqlCommand(
+                """
+                INSERT INTO participantes_rodada
+                    (rodada_id, usuario_sub, associado_por, associado_em_utc)
+                VALUES (@rodada, @usuario, 'operador-aud013', @agora)
+                """, conexao);
+            participante.Parameters.AddWithValue("rodada", rodadaId);
+            participante.Parameters.AddWithValue("usuario", jogador);
+            participante.Parameters.AddWithValue("agora", DateTimeOffset.UtcNow);
+            await participante.ExecuteNonQueryAsync();
+        }
+
+        await InserirCartelaCompletaAuditoriaAsync(
+            conexao, rodadaId, cartelaOrigem, "jogador-origem-aud013");
+        await InserirCartelaCompletaAuditoriaAsync(
+            conexao, rodadaId, cartelaDestino, "jogador-destino-aud013");
+
+        await using var transacao = await conexao.BeginTransactionAsync();
+        await using (var removerDestino = new NpgsqlCommand(
+            "DELETE FROM cartela_numeros WHERE cartela_id = @cartela AND posicao = 0",
+            conexao, transacao))
+        {
+            removerDestino.Parameters.AddWithValue("cartela", cartelaDestino);
+            await removerDestino.ExecuteNonQueryAsync();
+        }
+
+        await using (var mover = new NpgsqlCommand(
+            """
+            UPDATE cartela_numeros
+               SET cartela_id = @destino
+             WHERE cartela_id = @origem
+               AND posicao = 0
+            """, conexao, transacao))
+        {
+            mover.Parameters.AddWithValue("destino", cartelaDestino);
+            mover.Parameters.AddWithValue("origem", cartelaOrigem);
+            Assert.Equal(1, await mover.ExecuteNonQueryAsync());
+        }
+
+        var erro = await Assert.ThrowsAsync<PostgresException>(
+            () => transacao.CommitAsync());
+        Assert.Equal("23514", erro.SqlState);
+
+        await using var conferir = new NpgsqlCommand(
+            """
+            SELECT
+                (SELECT COUNT(*) FROM cartela_numeros WHERE cartela_id = @origem),
+                (SELECT COUNT(*) FROM cartela_numeros WHERE cartela_id = @destino)
+            """, conexao);
+        conferir.Parameters.AddWithValue("origem", cartelaOrigem);
+        conferir.Parameters.AddWithValue("destino", cartelaDestino);
+        await using var leitor = await conferir.ExecuteReaderAsync();
+        Assert.True(await leitor.ReadAsync());
+        Assert.Equal(15, leitor.GetInt64(0));
+        Assert.Equal(15, leitor.GetInt64(1));
+    }
+
+    private static async Task InserirCartelaCompletaAuditoriaAsync(
+        NpgsqlConnection conexao,
+        Guid rodadaId,
+        Guid cartelaId,
+        string jogadorSub)
+    {
+        await using var transacao = await conexao.BeginTransactionAsync();
+        await using (var cartela = new NpgsqlCommand(
+            """
+            INSERT INTO cartelas
+                (id, rodada_id, usuario_sub, ordem, estado, criada_em_utc)
+            VALUES (@id, @rodada, @usuario, 1, 'ATIVA', @agora)
+            """, conexao, transacao))
+        {
+            cartela.Parameters.AddWithValue("id", cartelaId);
+            cartela.Parameters.AddWithValue("rodada", rodadaId);
+            cartela.Parameters.AddWithValue("usuario", jogadorSub);
+            cartela.Parameters.AddWithValue("agora", DateTimeOffset.UtcNow);
+            await cartela.ExecuteNonQueryAsync();
+        }
+
+        var colunasPorLinha = new[]
+        {
+            new[] { 0, 2, 4, 6, 8 },
+            new[] { 1, 3, 5, 7, 8 },
+            new[] { 0, 2, 4, 6, 8 }
+        };
+
+        for (short linha = 0; linha < 3; linha++)
+        {
+            for (short indice = 0; indice < 5; indice++)
+            {
+                var coluna = colunasPorLinha[linha][indice];
+                var numero = coluna == 8 ? 81 + linha : coluna * 10 + 1 + linha;
+                await using var posicao = new NpgsqlCommand(
+                    """
+                    INSERT INTO cartela_numeros
+                        (cartela_id, posicao, linha, coluna, numero)
+                    VALUES (@cartela, @posicao, @linha, @coluna, @numero)
+                    """, conexao, transacao);
+                posicao.Parameters.AddWithValue("cartela", cartelaId);
+                posicao.Parameters.AddWithValue("posicao", linha * 5 + indice);
+                posicao.Parameters.AddWithValue("linha", linha);
+                posicao.Parameters.AddWithValue("coluna", coluna);
+                posicao.Parameters.AddWithValue("numero", numero);
+                await posicao.ExecuteNonQueryAsync();
+            }
+        }
+
+        await transacao.CommitAsync();
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
