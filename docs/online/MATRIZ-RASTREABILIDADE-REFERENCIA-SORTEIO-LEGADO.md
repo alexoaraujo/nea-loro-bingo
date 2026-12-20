@@ -165,3 +165,13 @@ A aprovação cobre a implementação do mínimo de dois participantes ativos e 
 - CI pós-correção `50661739337`: backup/restauração PostgreSQL 18 aprovado; compilações da persistência, API e projeto de testes concluídas; execução da suíte de integração PostgreSQL em andamento na última consulta. Domínio e HTTP ainda não executados nessa execução.
 
 **Aceite pendente:** CI completo pós-correção, E2E de navegador, transporte do acumulado entre rodadas e rateio financeiro (sem regra de valores/unidade/arredondamento definida). Production HOLD; sem aplicação no Neon persistente.
+
+
+### Resultado final de validação da migration 022 e CI servidor
+
+- Commit validado: `ea76cc82aa336ede996f3cb0f2444f3a7d101246`.
+- CI `50661739337`: SUCCESS; integração PostgreSQL 69/69, domínio 42/42 e HTTP API 33/33; total 144/144, zero falhas e zero ignorados.
+- Backup/restauração PostgreSQL 18 aprovado; build sem warnings/errors.
+- A correção do delimitador PL/pgSQL foi exercitada pela suíte PostgreSQL descartável. RF-01 ainda não é homologado integralmente: permanecem E2E de navegador, listagem paginada, fuso/DST, concorrência e recuperação adicional.
+- A apuração de Linha, Bingo, Quadra, Dupla-Linha e Bingo Consolação foi revisada no código. O rateio monetário e o transporte de saldo do Acumulado continuam pendentes de regras financeiras explícitas.
+
