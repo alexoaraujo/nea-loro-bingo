@@ -3055,6 +3055,6 @@ Pendências funcionais e de homologação permanecem: E2E de navegador para agen
 - Revisão do componente identificou que as ações de agendar/reagendar podiam ficar disponíveis enquanto a consulta inicial do agendamento ainda estava em andamento. Foi introduzido estado explícito `consultandoAgendamento`, indicação visual de consulta e bloqueio dos botões até a resposta da API, evitando corrida entre leitura inicial e escrita.
 - Correção de interface: commit `f7f199dd4b5f2cc402d0d248243199f08895a6f2`.
 - O E2E agora aguarda o GET inicial e a habilitação efetiva do botão antes de criar: commit `c5a08177369501a5d6690a26f890bb1a06676044`.
-- CI `50666343350` está QUEUED na última consulta. O cenário CRUD completo continua não aprovado até execução integral e inspeção dos logs.
+- CI `50666343350` está IN_PROGRESS na última consulta; testes unitários 11/11 e build TypeScript/Vite já passaram, instalação do Chromium em andamento, E2E ainda não iniciado. O cenário CRUD completo continua não aprovado até execução integral e inspeção dos logs.
 
 **Production: HOLD. Neon persistente sem alterações.**
