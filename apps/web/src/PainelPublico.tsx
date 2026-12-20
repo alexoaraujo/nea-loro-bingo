@@ -6,7 +6,9 @@ import { obterMensagemSituacaoEtapa, obterSituacaoEtapaExibicao, obterTextoSitua
 const nomesEtapas: Record<string, string> = {
   UMA_LINHA: "Uma linha",
   DUAS_LINHAS: "Duas linhas",
-  CARTELA_CHEIA: "Cartela cheia"
+  CARTELA_CHEIA: "Bingo principal",
+  QUADRA: "Quadra",
+  BINGO_CONSOLACAO: "Bingo Consolação"
 };
 
 export function PainelPublico({ rodadaId }: { rodadaId: string }) {
@@ -108,6 +110,46 @@ export function PainelPublico({ rodadaId }: { rodadaId: string }) {
               <h2>Ganhadores</h2>
             </div>
           </div>
+          {painel && (
+            <article className="etapa-publica acumulado-publico">
+              <div className="etapa-cabecalho">
+                <div>
+                  <span className="rotulo">PREMIAÇÃO PADRÃO</span>
+                  <h3>Acumulado / Top Bola</h3>
+                </div>
+                <span className={
+                  !painel.acumulado ? "estado aberta" :
+                  painel.acumulado.resultadoCodigo === "ELEGIVEL" ? "estado encerrada" :
+                  "estado sem-ganhador"
+                }>
+                  {!painel.acumulado ? "Aguardando" :
+                   painel.acumulado.resultadoCodigo === "ELEGIVEL" ? "Elegível" :
+                   painel.acumulado.resultadoCodigo === "PRESERVADO" ? "Preservado" : "Sem Bingo"}
+                </span>
+              </div>
+              {painel.acumulado ? (
+                <>
+                  {painel.acumulado.resultadoCodigo === "ELEGIVEL" ? (
+                    <p>Bingo principal na bola {painel.acumulado.sequenciaBola}. Ganhadores elegíveis ao Acumulado/Top Bola.</p>
+                  ) : painel.acumulado.resultadoCodigo === "PRESERVADO" ? (
+                    <p>Bingo principal após a bola {painel.acumulado.limiteBolas}. O acumulado permanece preservado para a próxima rodada.</p>
+                  ) : (
+                    <p>As 90 bolas foram esgotadas sem Bingo principal. O acumulado permanece preservado.</p>
+                  )}
+                  <small>
+                    Limite fixo: {painel.acumulado.limiteBolas} bolas ·
+                    Cartelas vencedoras: {painel.acumulado.cartelasVencedoras} ·
+                    Jogadores distintos: {painel.acumulado.jogadoresDistintos}
+                  </small>
+                </>
+              ) : (
+                <>
+                  <p>Premiação padrão da rodada. O servidor verificará a elegibilidade após o Bingo principal.</p>
+                  <small>Limite fixo: 40 bolas, inclusive.</small>
+                </>
+              )}
+            </article>
+          )}
           {(painel?.etapas ?? []).map((etapa) => {
             const situacao = obterSituacaoEtapaExibicao(
               etapa.estado, etapa.ganhadores.length, painel?.estadoRodada

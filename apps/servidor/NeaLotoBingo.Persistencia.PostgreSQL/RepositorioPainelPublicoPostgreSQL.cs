@@ -16,7 +16,8 @@ public sealed record PainelPublicoResumo(
     string NomeSala,
     string EstadoRodada,
     IReadOnlyList<BolaPainelPublico> Bolas,
-    IReadOnlyList<EtapaPainelPublico> Etapas);
+    IReadOnlyList<EtapaPainelPublico> Etapas,
+    ResultadoAcumuladoResumo? Acumulado);
 
 public sealed class RepositorioPainelPublicoPostgreSQL(
     NpgsqlDataSource fonteDados,
@@ -70,6 +71,7 @@ public sealed class RepositorioPainelPublicoPostgreSQL(
         }
 
         var etapasInternas = await apuracao.ObterResumoAsync(rodadaId, cancelamento);
+        var acumulado = await apuracao.ObterResultadoAcumuladoAsync(rodadaId, cancelamento);
         var etapas = etapasInternas.Select(etapa => new EtapaPainelPublico(
             etapa.Codigo,
             etapa.Ordem,
@@ -82,6 +84,6 @@ public sealed class RepositorioPainelPublicoPostgreSQL(
                 ganhador.ValidadoEmUtc)).ToArray()
         )).ToArray();
 
-        return new PainelPublicoResumo(rodadaId, nomeSala, estadoRodada, bolas, etapas);
+        return new PainelPublicoResumo(rodadaId, nomeSala, estadoRodada, bolas, etapas, acumulado);
     }
 }

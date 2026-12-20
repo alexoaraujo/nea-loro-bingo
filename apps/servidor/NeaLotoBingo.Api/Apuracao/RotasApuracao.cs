@@ -23,7 +23,8 @@ public static class RotasApuracao
                 return Results.Forbid();
 
             var etapas = await apuracao.ObterResumoAsync(rodadaId, cancelamento);
-            return Results.Ok(new { rodadaId, etapas });
+            var acumulado = await apuracao.ObterResultadoAcumuladoAsync(rodadaId, cancelamento);
+            return Results.Ok(new { rodadaId, etapas, acumulado });
         })
         .RequireAuthorization("Jogador")
         .WithName("ObterPremiacoesDaRodada")
