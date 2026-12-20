@@ -186,11 +186,13 @@ internal static class ApuradorTradicionalPostgreSQL
             limiteAcumulado = leitor.GetInt16(3);
         }
 
+        if (limiteAcumulado != 40)
+            throw new InvalidOperationException("O limite persistido do Acumulado diverge da regra fixa de 40 bolas.");
+
         var configuracao = new ConfiguracaoPremiacaoRodada(
             quadraHabilitada: quadra,
             duplaLinhaHabilitada: duplaLinha,
-            bingoConsolacaoHabilitado: consolacao,
-            limiteAcumuladoEmBolas: limiteAcumulado);
+            bingoConsolacaoHabilitado: consolacao);
 
         await using (var comando = new NpgsqlCommand(
             """
