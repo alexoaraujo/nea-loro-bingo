@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using NeaLotoBingo.Dominio.Rodadas;
 using NeaLotoBingo.Dominio.Sorteio;
 using NeaLotoBingo.Persistencia.PostgreSQL;
@@ -20,7 +21,7 @@ public static class RotasSorteio
             Guid rodadaId,
             TransicionarRodadaRequest requisicao,
             ClaimsPrincipal usuario,
-            RepositorioRodadaPostgreSQL repositorio,
+            [FromServices] RepositorioRodadaPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             var ator = usuario.FindFirst("sub")?.Value;
@@ -60,7 +61,7 @@ public static class RotasSorteio
         rotas.MapPost("/api/v1/rodadas/{rodadaId:guid}/sorteio/proxima", async (
             Guid rodadaId,
             SortearProximaBolaRequest requisicao,
-            ServicoSorteio servico,
+            [FromServices] ServicoSorteio servico,
             CancellationToken cancelamento) =>
         {
             try
