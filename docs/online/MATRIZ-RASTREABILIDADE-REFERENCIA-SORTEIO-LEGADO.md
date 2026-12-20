@@ -1,8 +1,8 @@
 # Matriz de rastreabilidade — referência funcional do Sorteio.exe
 
 **Referência de origem:** `Referencia_Tecnica_Completa_Sorteio_Bingo.docx`, versão 1.0, 19/12/2026.  
-**Código avaliado:** branch `platform/online-foundation`, commit `8fbc514e9288b393715b3f8e90e81eebb9e6adbb`.  
-**Última validação geral anterior:** CI 426 — 140/140 testes. **Agendamento:** CI de correção em execução; ver seção 9.  
+**Código avaliado:** branch `platform/online-foundation`, commit `b9e89a5fa5fb81478452a66e8389e3cddb3267ca`.  
+**Última validação servidor:** CI `50664358349` — 146/146 testes. **Última validação web/E2E:** CI `50665713656` — 11/11 testes unitários + 2/2 E2E + build aprovado.  
 **Idioma:** português do Brasil.  
 **Estado do produto:** desenvolvimento; Production HOLD.
 
@@ -20,9 +20,9 @@ A aprovação do CI 371 comprova as suítes executadas, não a homologação int
 
 | ID | Requisito da referência | Estado no NEA Loto Bingo | Evidência no código atual | Lacuna / decisão necessária |
 |---|---|---|---|---|
-| RF-01 | Programar sala e rodada, com ciclo de vida controlado | **Implementação inicial criada; homologação pendente** | Migration 022; `RepositorioAgendamentoRodadaPostgreSQL`; `TrabalhadorAgendamentoRodadas`; `RotasAgendamentoRodadas`; testes PostgreSQL | API criar/consultar/reagendar/cancelar, lease com `SKIP LOCKED`, histórico imutável e abertura programada sem sorteio foram implementados. CI inicial encontrou corrida na asserção do teste; teste corrigido. CI final em execução. Faltam recuperação de lease expirado em teste, concorrência cancelamento/reagendamento, listagem geral paginada, E2E de navegador e homologação de fuso. O PainelOperador já possui controles de agendamento. Recorrência não definida. |
+| RF-01 | Programar sala e rodada, com ciclo de vida controlado | **Implementação inicial e E2E de interface aprovados; homologação integrada pendente** | Migration 022; `RepositorioAgendamentoRodadaPostgreSQL`; `TrabalhadorAgendamentoRodadas`; `RotasAgendamentoRodadas`; testes PostgreSQL; PainelOperador; Playwright/Chromium | API criar/consultar/reagendar/cancelar, lease com `SKIP LOCKED`, histórico imutável, abertura sem sorteio e listagem paginada implementados. CI servidor `50664358349`: 146/146. CI web/E2E `50665713656`: 11/11 unitários + 2/2 E2E + build. E2E validou paginação e filtros/fuso local para UTC. Permanecem recuperação de lease expirado e queda entre abertura/confirmação, concorrência cancelamento/reagendamento com trabalhador, DST e homologação OIDC/Neon/multiplataforma. Recorrência não definida. |
 | RF-02 | Cadastro, autenticação e identificação do jogador | **Parcial** | Rotas de jogadores; JWT/OIDC; políticas Jogador/Operador/Administrador | A API usa identidade autenticada e `sub`; falta homologação completa com provedor OIDC real e fluxo de perfil ponta a ponta. |
-| RF-03 | Participação do jogador na rodada | **Implementado e testado — mínimo de 2** | `participantes_rodada`; `RepositorioRodadaPostgreSQL`; `RepositorioParticipacaoRodadaPostgreSQL`; testes PostgreSQL do CI 375 | A transição para `SORTEANDO` exige dois usuários distintos e não revogados. Associação, revogação e início bloqueiam a mesma linha da rodada para serializar operações. Testes cobrem zero, um, dois e revogado. Falta ensaio concorrente distribuído específico e regra de entrada tardia. |
+| RF-03 | Participação do jogador na rodada | **Implementado e testado — mínimo de 2 em todos os caminhos de início** | `participantes_rodada`; `RepositorioRodadaPostgreSQL`; `RepositorioParticipacaoRodadaPostgreSQL`; `RepositorioSorteioPostgreSQL`; CI servidor `50664358349` | A transição explícita para `SORTEANDO` e a persistência direta da primeira bola a partir de `ABERTA` exigem dois usuários distintos e não revogados. A contagem ocorre na transação com bloqueio da rodada, serializando com revogação. Testes cobrem zero, um e dois participantes; CI 146/146. Falta ensaio concorrente distribuído específico e regra de entrada tardia. |
 | RF-04 | Compra, reserva e confirmação de cartelas | **Não implementado** | Existe distribuição operacional de cartelas, sem compra ou reserva | Não há estados completos de reserva/compra/confirmação, cobrança, expiração ou estorno. Não criar fluxo financeiro por inferência. |
 | RF-05 | Catálogo histórico de cartelas distintas | **Pendente de confirmação** | `GeradorCartela15` gera cartelas aleatórias por CSPRNG | A referência menciona catálogo histórico de 24.000 cartelas; esse catálogo não foi reconstruído nem validado. Não impor esse limite ao gerador atual. |
 | RF-06 | Matriz tradicional 3x9 e visualização compacta 3x5 | **Implementado e testado** | `Cartela90`, `GeradorCartela15`; testes de domínio | Uma cartela 3x9 com 15 números gera a projeção 3x5 das mesmas linhas; não são duas cartelas independentes. |
@@ -33,7 +33,7 @@ A aprovação do CI 371 comprova as suítes executadas, não a homologação int
 | RF-11 | Persistir a bola antes de publicar e preservar sequência | **Implementado e testado** | Transação do repositório de sorteio; Outbox; migrations 016–019 | Bola, evento, apuração e Outbox são persistidos na mesma transação antes da publicação. Testes adicionais de recuperação sob falha real de processo permanecem necessários. |
 | RF-12 | Premiações: Linha e Bingo | **Parcial — regra confirmada, modelo atual divergente** | `AvaliadorPremiacaoTradicional`; `ApuradorTradicional`; `ApuradorTradicionalPostgreSQL` | Regra aprovada: Linha horizontal completa e Bingo (cartela inteira). O código atual ainda possui `UMA_LINHA`, `DUAS_LINHAS` e `CARTELA_CHEIA`; precisa alinhar categorias e testar empate por mesma bola. Não tratar Duas Linhas como prêmio oficial sem nova decisão. |
 | RF-13 | Identificar todos os ganhadores no mesmo corte | **Implementado e testado** | `ApuradorTradicionalPostgreSQL`; testes de ganhadores simultâneos | O motor avalia todas as cartelas elegíveis no corte da bola e registra múltiplos ganhadores; manter regressão de empate e simultaneidade. |
-| RF-14 | Acumulado até a 40ª bola e rateio de empate | **Parcial — elegibilidade confirmada, implementação pendente** | O apurador registra vencedores e sequência da bola; não há liquidação/rateio completo | Acumulado é devido somente se o Bingo ocorrer até a 40ª bola inclusive; a partir da 41ª permanece para a rodada seguinte. Empates na mesma bola dividem igualmente Linha, Bingo e Acumulado. Valores nominais, incremento do acumulado, unidade mínima e resíduo ainda precisam de definição. Não presumir dinheiro real. |
+| RF-14 | Acumulado até a 40ª bola, transporte entre rodadas e rateio de empate | **Parcial — resultado por rodada implementado; livro-razão/transporte ainda não implementados** | Migration 021 `resultados_acumulado_rodada`; `ApuradorTradicionalPostgreSQL`; testes de fronteira 39/40/41 e sem Bingo | O código persiste `ELEGIVEL`, `PRESERVADO` ou `SEM_BINGO` com bola/limite/ganhadores e evento auditável. Ainda não transporta saldo para outra rodada nem calcula pagamento. Regra: elegível até a 40ª inclusive; após 40 ou sem Bingo preserva. Fórmula funcional: `A_final = A_inicial + C_rodada + ajustes - pagamento`; saldo não negativo e pagamento idempotente. Preço, percentuais, saldo inicial, contribuição, unidade de rateio (cartela/jogador), arredondamento, sobras e estornos não definidos; sem valores ilustrativos e sem presumir dinheiro real. |
 | RF-15 | Reivindicar e validar ganhador | **Implementado parcialmente** | Rotas de apuração e reivindicação; repositório de apuração | Existe reivindicação/validação de identidade e resultado; não equivale a autorização de pagamento nem liquidação de prêmio. |
 | RF-16 | Encerrar rodada e registrar motivo | **Implementado e testado** | `RepositorioSorteioPostgreSQL` | Encerramento automático por cartela cheia ou limite de 90 bolas sem ganhador. Regras de encerramento manual, cancelamento e reabertura precisam de matriz própria. |
 | RF-17 | Painel público e atualização em tempo real | **Implementado parcialmente** | Rotas do Painel Público; `HubBingo`; publicador Outbox | API, SignalR e publicação existem; faltam E2E de navegador, reconexão em dispositivos reais, latência e homologação multiplataforma. |
@@ -126,7 +126,7 @@ A aprovação cobre a implementação do mínimo de dois participantes ativos e 
 **PRODUCTION: HOLD.**
 
 
-## 9. Implementação inicial do agendamento — evidências
+## 9. Implementação inicial do agendamento — evidências e atualização final
 
 - Commit da implementação em avaliação: `8fbc514e9288b393715b3f8e90e81eebb9e6adbb`.
 - Migration 022 cria agendamentos e eventos; histórico bloqueia UPDATE/DELETE.
@@ -201,3 +201,15 @@ A aprovação cobre a implementação do mínimo de dois participantes ativos e 
 - Build sem warnings/errors; backup/restauração PostgreSQL 18 aprovado.
 - A regra de dois participantes ativos está aplicada tanto na transição explícita para SORTEANDO quanto no caminho direto da primeira bola a partir de ABERTA. Teste dedicado de zero, um e dois participantes aprovado.
 - A proteção está validada em ambiente descartável; homologação integrada continua pendente.
+
+
+## 10. Resultado final da validação do painel e E2E — 20/12/2026
+
+- Correção dos seletores de data/hora Playwright registrada no commit `b9e89a5fa5fb81478452a66e8389e3cddb3267ca`.
+- CI Web `50665713656`: SUCCESS; testes unitários 11/11; Playwright/Chromium 2/2; build TypeScript/Vite aprovado.
+- Cenários E2E: carregamento automático da listagem, paginação, filtro de estado, intervalo local e conversão de `America/Sao_Paulo` para UTC (10:00 → 13:00Z; 11:00 → 14:00Z).
+- O CI servidor `50664358349`, commit `40acaf1dea47d54c0946fa711d1644cecc362237`, validou 71/71 PostgreSQL + 42/42 domínio + 33/33 HTTP = 146/146, zero falhas/ignorados, builds sem warnings/errors e backup/restauração PostgreSQL 18 descartável SUCCESS.
+- E2E usa mocks HTTP e harness isolado; não substitui OIDC real, integração persistente, DST, recuperação de processo ou homologação multiplataforma.
+- Aviso Node `DEP0040` de `punycode` permanece visível e pendente de identificação da dependência transitiva.
+
+**Production: HOLD. Neon persistente sem alterações.**
