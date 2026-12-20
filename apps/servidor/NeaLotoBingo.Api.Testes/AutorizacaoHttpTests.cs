@@ -125,7 +125,7 @@ public sealed class AutorizacaoHttpTests : IClassFixture<FabricaApiTeste>
     public async Task HubSignalRAceitaNegociacaoDeUsuarioAutenticado()
     {
         using var requisicao = new HttpRequestMessage(
-            HttpMethod.Get, "/hubs/bingo/negotiate?negotiateVersion=1");
+            HttpMethod.Post, "/hubs/bingo/negotiate?negotiateVersion=1");
         requisicao.Headers.Add("X-Test-Role", "jogador");
         requisicao.Headers.Add("X-Test-Sub", "oidc|jogador-signalr");
         var resposta = await _cliente.SendAsync(requisicao);
