@@ -139,3 +139,16 @@ CI **50685285219** (run 490), commit `95db63bd4837630399a0da9d56eb28af2ed91082`:
 O cenário completo executou migrations sob `nea_loto_schema_owner`, aplicou grants, iniciou a API com conexão de `nea_loto_runtime`, criou sala pública pela rota HTTP autenticada de operador, listou-a pela rota HTTP autenticada de jogador e confirmou que `DELETE FROM salas` é negado ao runtime. Artefatos: testes `17390087417`; backup/restore `17390395055`.
 
 **Limite:** a API foi exercitada em duas rotas de sala com credencial runtime e schema migrado. Não representa homologação de todas as rotas, do papel `nea_loto_audit_reader` nem do Neon persistente.
+
+
+## API de auditoria com papel nea_loto_audit_reader — em validação
+
+A suíte foi ampliada para validar o papel somente leitura pela API, não apenas por consultas SQL diretas. O cenário:
+- usa o mesmo banco descartável com migrations e grants;
+- cria sala e gera eventos de mudança de estado via API sob `nea_loto_runtime`;
+- troca `NEA_DATABASE_URL` para `nea_loto_audit_reader`;
+- consulta `GET /api/v1/auditoria/salas/{salaId}/eventos` com token de papel auditor;
+- exige HTTP 200 e os eventos esperados;
+- tenta UPDATE direto em `salas` com auditor_reader e exige `insufficient_privilege`.
+
+Commit `fd819532fba75a85bf3605a3dfe1418ecbc75b4d`; CI `50685520791` em execução. Neon persistente não é usado.
