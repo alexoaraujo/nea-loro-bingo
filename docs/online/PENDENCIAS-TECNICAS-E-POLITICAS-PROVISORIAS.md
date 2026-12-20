@@ -1517,3 +1517,26 @@ Teste HTTP adicionado: `BancoIndisponivelRetorna503EmRotaDeNegocio`, usando some
 O teste comprova a tradução de falha de conexão para 503 no cenário automatizado. Ainda deve ser executado um ensaio de homologação com banco realmente indisponível no ambiente isolado autorizado, além de validar RPO/RTO e alertas operacionais.
 
 **Nenhum dado real foi alterado. PRODUCTION: HOLD.**
+
+
+## 32. Continuação — rotas inicializam sem conexão PostgreSQL configurada (AUD-23)
+
+A primeira tentativa de testar o modo sem `NEA_DATABASE_URL` revelou falha de inicialização do host. A execução 50571809337 (run 326) aprovou PostgreSQL 52/52 e domínio 36/36, mas falhou em 4 dos 18 testes HTTP. Causa raiz: Minimal APIs tentavam inferir como serviços parâmetros de repositório não registrados quando a configuração de banco estava ausente; a aplicação falhava ao construir o catálogo de endpoints, antes do middleware 503.
+
+Correção aplicada:
+- atributos `[FromServices]` explícitos nos parâmetros de repositório/serviço das rotas de apuração, reivindicações, auditoria, cartelas, marcações, jogadores, Outbox, painel público, salas e sorteio;
+- a construção dos endpoints deixa de depender da presença do registro de conexão;
+- o middleware verifica a configuração e responde 503 antes de executar a rota de negócio;
+- rotas de saúde e identidade continuam acessíveis sem banco; prontidão informa 503.
+
+Testes adicionais na fábrica `FabricaApiSemBanco`:
+- rota de negócio com banco não configurado: 503;
+- identidade autenticada sem banco: 200;
+- saúde sem banco: 200;
+- prontidão sem banco: 503.
+
+**Resultado real após correção:** run **50572009578** (run 336), commit `bc7c3fafe561a3a5e9a40fda8384f1567da63192` — **SUCCESS**. Persistência PostgreSQL 52/52, domínio 36/36 e API HTTP 18/18 — total **106/106 testes aprovados**. Backup/restauração PostgreSQL 18 descartável: SUCCESS. Compilações sem avisos ou erros.
+
+A falha anterior permanece registrada para rastreabilidade; foi corrigida e reexecutada com sucesso. Nenhum Neon, SQL Server legado ou clone dbBingo foi acessado.
+
+**Nenhum dado real foi alterado. PRODUCTION: HOLD.**
