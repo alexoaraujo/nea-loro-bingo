@@ -4,6 +4,13 @@
 
 BEGIN;
 
+-- A referência composta (rodada_id, id) precisa de unicidade própria.
+-- Embora id seja PK global, PostgreSQL exige índice UNIQUE para a lista
+-- exata de colunas referenciada pela FK composta das migrations 012 e 013.
+-- O índice é aditivo e não altera registros.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_bolas_sorteadas_rodada_id
+    ON bolas_sorteadas (rodada_id, id);
+
 ALTER TABLE solicitacoes_marcacao_manual
     DROP CONSTRAINT IF EXISTS fk_marcacao_manual_bola;
 
