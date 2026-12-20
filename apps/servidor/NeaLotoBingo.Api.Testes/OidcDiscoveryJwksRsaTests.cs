@@ -1,0 +1,240 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+
+namespace NeaLotoBingo.Api.Testes;
+
+/// <summary>
+/// Provedor OIDC efêmero: publica discovery e JWKS RSA/RS256 por HTTP
+/// dentro do processo de testes. Não representa um tenant externo.
+/// </summary>
+public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
+{
+    public const string Emissor = "https://oidc-local.nea.invalid/";
+    public const string Audiencia = "https://api-local.nea.invalid";
+    public const string Kid = "nea-oidc-rsa-test-2026";
+    public static readonly RSA ChavePrivada = RSA.Create(2048);
+    public static readonly RsaSecurityKey ChavePublica = CriarChavePublica();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.ConfigureTestServices(servicos =>
+        {
+            servicos.PostConfigure<JwtBearerOptions>(
+                JwtBearerDefaults.AuthenticationScheme, opcoes =>
+                {
+                    opcoes.Authority = Emissor;
+                    opcoes.MetadataAddress = $"{Emissor}.well-known/openid-configuration";
+                    opcoes.RequireHttpsMetadata = false;
+                    opcoes.Backchannel = new HttpClient(new ProvedorOidcHttpHandler());
+                    opcoes.MapInboundClaims = false;
+                    opcoes.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = Emissor,
+                        ValidateAudience = true,
+                        ValidAudience = Audiencia,
+                        ValidateLifetime = true,
+                        RequireExpirationTime = true,
+                        ValidateIssuerSigningKey = true,
+                        NameClaimType = "name",
+                        RoleClaimType = "role",
+                        ClockSkew = TimeSpan.Zero
+                    };
+                });
+        });
+    }
+
+    private static RsaSecurityKey CriarChavePublica()
+    {
+        var parametros = ChavePrivada.ExportParameters(false);
+        return new RsaSecurityKey(ChavePrivada)
+        {
+            KeyId = Kid
+        };
+    }
+
+    public static string CriarToken(
+        string sub,
+        string papel = "jogador",
+        string? emissor = null,
+        string? audiencia = null,
+        DateTime? inicio = null,
+        DateTime? fim = null,
+        RSA? chaveAssinatura = null,
+        string kid = Kid)
+    {
+        var agora = DateTime.UtcNow;
+        var chave = new RsaSecurityKey(chaveAssinatura ?? ChavePrivada) { KeyId = kid };
+        var credenciais = new SigningCredentials(chave, SecurityAlgorithms.RsaSha256);
+        var token = new JwtSecurityToken(
+            issuer: emissor ?? Emissor,
+            audience: audiencia ?? Audiencia,
+            claims:
+            [
+                new Claim("sub", sub),
+                new Claim("name", "Jogador OIDC RSA de teste"),
+                new Claim("role", papel)
+            ],
+            notBefore: inicio ?? agora.AddSeconds(-5),
+            expires: fim ?? agora.AddMinutes(5),
+            signingCredentials: credenciais);
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    private sealed class ProvedorOidcHttpHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage requisicao,
+            CancellationToken cancelamento)
+        {
+            var caminho = requisicao.RequestUri?.AbsolutePath;
+            string json;
+
+            if (caminho == "/.well-known/openid-configuration")
+            {
+                json = $$"""
+                {
+                  "issuer": "{{Emissor}}",
+                  "jwks_uri": "{{Emissor}}jwks.json",
+                  "authorization_endpoint": "{{Emissor}}authorize",
+                  "token_endpoint": "{{Emissor}}token",
+                  "response_types_supported": ["code"],
+                  "subject_types_supported": ["public"],
+                  "id_token_signing_alg_values_supported": ["RS256"]
+                }
+                """;
+            }
+            else if (caminho == "/jwks.json")
+            {
+                var parametros = ChavePrivada.ExportParameters(false);
+                var n = Base64UrlEncoder.Encode(parametros.Modulus!);
+                var e = Base64UrlEncoder.Encode(parametros.Exponent!);
+                json = $$"""
+                {
+                  "keys": [{
+                    "kty": "RSA",
+                    "use": "sig",
+                    "alg": "RS256",
+                    "kid": "{{Kid}}",
+                    "n": "{{n}}",
+                    "e": "{{e}}"
+                  }]
+                }
+                """;
+            }
+            else
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            });
+        }
+    }
+}
+
+public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaTeste>
+{
+    private readonly HttpClient _cliente;
+
+    public OidcDiscoveryJwksRsaTests(FabricaApiOidcRsaTeste fabrica)
+    {
+        _cliente = fabrica.CreateClient();
+    }
+
+    [Fact]
+    public async Task DiscoveryEJwksRS256ValidamTokenEIdentidade()
+    {
+        using var requisicao = CriarRequisicao(
+            FabricaApiOidcRsaTeste.CriarToken("oidc|rsa-jogador"));
+        using var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        var corpo = await resposta.Content.ReadAsStringAsync();
+        Assert.Contains("oidc|rsa-jogador", corpo);
+        Assert.Contains("jogador", corpo);
+    }
+
+    [Fact]
+    public async Task AssinaturaRS256DeOutraChaveEhRejeitadaMesmoComKidConhecido()
+    {
+        using var outraChave = RSA.Create(2048);
+        using var requisicao = CriarRequisicao(
+            FabricaApiOidcRsaTeste.CriarToken(
+                "oidc|rsa-assinatura-invalida",
+                chaveAssinatura: outraChave));
+        using var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task KidAusenteNoJwksEhRejeitado()
+    {
+        using var requisicao = CriarRequisicao(
+            FabricaApiOidcRsaTeste.CriarToken(
+                "oidc|rsa-kid-desconhecido",
+                kid: "kid-nao-publicado"));
+        using var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task EmissorIncorretoEhRejeitadoAposDiscovery()
+    {
+        using var requisicao = CriarRequisicao(
+            FabricaApiOidcRsaTeste.CriarToken(
+                "oidc|rsa-issuer-invalido",
+                emissor: "https://outro-issuer.nea.invalid/"));
+        using var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task AudienciaIncorretaEhRejeitadaAposDiscovery()
+    {
+        using var requisicao = CriarRequisicao(
+            FabricaApiOidcRsaTeste.CriarToken(
+                "oidc|rsa-audiencia-invalida",
+                audiencia: "https://outra-api.nea.invalid"));
+        using var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task TokenExpiradoEhRejeitadoAposDiscovery()
+    {
+        var agora = DateTime.UtcNow;
+        using var requisicao = CriarRequisicao(
+            FabricaApiOidcRsaTeste.CriarToken(
+                "oidc|rsa-expirado",
+                inicio: agora.AddMinutes(-10),
+                fim: agora.AddMinutes(-5)));
+        using var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
+    }
+
+    private static HttpRequestMessage CriarRequisicao(string token)
+    {
+        var requisicao = new HttpRequestMessage(HttpMethod.Get, "/api/v1/identidade");
+        requisicao.Headers.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        return requisicao;
+    }
+}
