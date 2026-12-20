@@ -11,8 +11,13 @@ public sealed class ConfiguracaoPremiacaoRodada
     public ConfiguracaoPremiacaoRodada(
         bool quadraHabilitada = false,
         bool duplaLinhaHabilitada = false,
-        bool bingoConsolacaoHabilitado = false)
+        bool bingoConsolacaoHabilitado = false,
+        int limiteAcumuladoEmBolas = 40)
     {
+        if (limiteAcumuladoEmBolas is < 1 or > 90)
+            throw new ArgumentOutOfRangeException(nameof(limiteAcumuladoEmBolas),
+                "O limite do Acumulado deve estar entre 1 e 90 bolas.");
+
         QuadraHabilitada = quadraHabilitada;
         DuplaLinhaHabilitada = duplaLinhaHabilitada;
         BingoConsolacaoHabilitado = bingoConsolacaoHabilitado;
@@ -40,8 +45,8 @@ public sealed class ConfiguracaoPremiacaoRodada
     /// <summary>O acumulado integra toda rodada; a elegibilidade depende do Bingo principal.</summary>
     public bool AcumuladoHabilitado => true;
 
-    /// <summary>Limite de referência confirmado: até a 40ª bola, inclusive.</summary>
-    public int LimiteAcumuladoEmBolas => 40;
+    /// <summary>Limite configurado por rodada, com referência padrão de 40 bolas.</summary>
+    public int LimiteAcumuladoEmBolas { get; }
 
     /// <summary>
     /// Etapas apuradas no fluxo normal. Consolação é temporalmente posterior
