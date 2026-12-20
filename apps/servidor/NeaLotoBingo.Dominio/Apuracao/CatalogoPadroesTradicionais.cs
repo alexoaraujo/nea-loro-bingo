@@ -1,11 +1,17 @@
 namespace NeaLotoBingo.Dominio.Apuracao;
 
 /// <summary>
-/// Catálogo tradicional do bingo de 90 bolas. As linhas são os três grupos
-/// de cinco posições da visão compacta 3x5 da mesma cartela 3x9.
+/// Catálogo de padrões da cartela lógica. As posições são indexadas na visão
+/// compacta 3x5, que preserva a ordem dos números ocupados da matriz 3x9.
 /// </summary>
 public static class CatalogoPadroesTradicionais
 {
+    private static readonly PadraoVencedor[] Quadra =
+    [
+        // Primeiro e último ocupados das linhas superior e inferior.
+        new("QUADRA_CANTOS", [0, 4, 10, 14])
+    ];
+
     private static readonly PadraoVencedor[] UmaLinha =
     [
         new("LINHA_1", [0, 1, 2, 3, 4]),
@@ -28,9 +34,11 @@ public static class CatalogoPadroesTradicionais
     public static IReadOnlyList<PadraoVencedor> Obter(EtapaPremiacaoTradicional etapa) =>
         etapa switch
         {
+            EtapaPremiacaoTradicional.Quadra => Array.AsReadOnly(Quadra),
             EtapaPremiacaoTradicional.UmaLinha => Array.AsReadOnly(UmaLinha),
             EtapaPremiacaoTradicional.DuasLinhas => Array.AsReadOnly(DuasLinhas),
-            EtapaPremiacaoTradicional.CartelaCheia => Array.AsReadOnly(CartelaCheia),
+            EtapaPremiacaoTradicional.CartelaCheia or EtapaPremiacaoTradicional.BingoConsolacao =>
+                Array.AsReadOnly(CartelaCheia),
             _ => throw new ArgumentOutOfRangeException(nameof(etapa))
         };
 }
