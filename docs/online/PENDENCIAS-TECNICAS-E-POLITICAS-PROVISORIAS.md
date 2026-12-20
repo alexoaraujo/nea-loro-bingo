@@ -28,7 +28,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | PEND-006 | Encerramento da rodada | Cartela cheia conclui automaticamente; 90 bolas sem cartela cheia também concluem a rodada; transições e cancelamento autorizados persistidos | Homologação operacional e recuperação após falha |
 | PEND-007 | Reivindicação manual | Endpoint idempotente confirma somente ganhador já validado pelo motor; tentativas são auditadas | Fluxo formal de contestação e relatório/exportação |
 | PEND-008 | Distribuição de cartelas | Associação jogador/rodada, distribuição pelo operador, entrada pública e capacidade de sala implementadas | Teste E2E de ponta a ponta e regras de moderação |
-| PEND-009 | Identidade e OIDC | JWT/OIDC configurável, claims e políticas RBAC implementados | Provedor real, tenant, login/callback/logout e E2E 401/403 |
+| PEND-009 | Identidade e OIDC | JWT Bearer e políticas RBAC implementados; CI `50672958070` validou 7 cenários de token assinado, emissor/audiência/expiração/assinatura e bloqueio por papel | OIDC remoto real, descoberta de metadados/JWKS, assinatura assimétrica e rotação de chaves, tenant, login/callback/logout, MFA e claims reais |
 | PEND-010 | Hospedagem | API e SignalR implementados | Hospedagem persistente, domínio, TLS, CORS e operação |
 | PEND-011 | Compra, venda, créditos e dinheiro | Fora do MVP de entretenimento | Não implementar sem nova decisão explícita |
 | PEND-012 | E-mail e notificações externas | Outbox disponível; integrações externas fora do caminho crítico | Adaptadores permanecem desativados |
@@ -3094,3 +3094,8 @@ A evidência comprova a recuperação no teste de integração, não um ensaio d
 - Servidor commit `e48217bf7ecb629384a33642019152f1b077e926`, CI `50669213863` SUCCESS: PostgreSQL 73/73, domínio 42/42 e API HTTP 33/33; total 148/148; backup/restauração PostgreSQL 18 descartável aprovado.
 
 **Pendências remanescentes:** validação manual em navegadores/dispositivos com fusos diversos; OIDC real e integração hospedada; teste de kill abrupto em infraestrutura; monitoramento/alertas; política de recorrência e notificações. O aviso Node DEP0040/punycode segue não bloqueante. Nenhuma migration foi aplicada ao Neon persistente; Production HOLD.
+
+
+### Evidência de validação JWT — CI 50672958070
+
+O commit `04b12aa3ea267a6620d94ae971c885fd789c2184` executou o middleware JwtBearer real com chave HMAC local de teste. Sete cenários negativos/positivos foram adicionados. CI SUCCESS: PostgreSQL 73/73, domínio 42/42 e HTTP 40/40 = **155/155**, sem falhas/ignorados; compilações sem warnings/errors; backup/restauração PostgreSQL 18 descartável aprovado. A evidência não substitui OIDC remoto nem valida JWKS/rotação ou tenant real. Neon persistente sem alterações; Production HOLD.
