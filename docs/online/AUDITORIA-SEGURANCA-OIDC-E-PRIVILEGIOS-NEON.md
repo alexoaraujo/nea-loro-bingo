@@ -190,3 +190,18 @@ Histórico:
 **Escopo comprovado:** o middleware aceita uma chave seguinte já publicada em JWKS durante sobreposição. Isso não comprova sozinho o refresh automático após rotação, remoção da chave antiga, expiração de cache ou rotação feita por provedor externo. Esses cenários permanecem pendentes, assim como homologação de tenant real.
 
 Neon persistente sem alterações. **PRODUCTION: HOLD.**
+
+
+## 15. Refresh automático de JWKS após rotação — em validação
+
+Commit de implementação: `a19a0bc4e5661a3ca7841e970b75f2269dcf7022` na branch `platform/online-foundation`.
+
+O provedor OIDC local foi ampliado para responder dinamicamente com:
+1. somente a chave RSA atual, usada para aquecer discovery/cache JWKS;
+2. após a troca controlada do conjunto publicado, somente a chave RSA seguinte, com novo `kid`.
+
+O novo teste envia primeiro token válido com a chave atual; em seguida altera a resposta JWKS e envia token assinado pela chave seguinte. O resultado esperado é que o middleware solicite atualização dos metadados/JWKS ao encontrar a chave de assinatura desconhecida e aceite o token após o refresh.
+
+A execução CI **50682319938** foi iniciada para esse commit; ainda não há resultado final. Não declarar refresh automático aprovado antes de a execução terminar. Se falhar, corrigir o teste/implementação e repetir o CI.
+
+A retirada da chave antiga será validada separadamente após confirmação de que a atualização para a chave seguinte foi efetivamente aplicada. O provedor é local e efêmero; não representa integração Auth0/IdP externa. Neon persistente permanece intocado. **PRODUCTION: HOLD.**
