@@ -26,6 +26,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 16. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
 17. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
 18. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
+19. [Relatório de continuidade técnica — 19/12/2026](RELATORIO-CONTINUIDADE-2026-12-19.md)
 
 ## Regras de idioma e nomenclatura
 
@@ -39,9 +40,9 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 
 ## Situação atual
 
-A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação posterior na branch `platform/online-foundation` já inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, aplicação React/PWA, salas, rodadas, cartelas, apuração, auditoria inicial e testes automatizados. A última execução confirmada do CI do servidor aprovou 64/64 testes; o CI web aprovou 3/3 testes e build.
+A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação na branch `platform/online-foundation` inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, React/PWA, salas, rodadas, cartelas, apuração tradicional, auditoria e Outbox. A execução integral 50564224188 aprovou 52 testes PostgreSQL, 36 de domínio e 13 HTTP: **101/101**. A execução seguinte 50564393967 também terminou com sucesso nos dois jobs, incluindo backup/restauração PostgreSQL 18 descartável.
 
-O Neon novo permanece isolado e sem migrations aplicadas. O OIDC real, testes de transporte SignalR, E2E de navegador, backup/restauração e homologação multiplataforma continuam pendentes. Não conectar ao banco SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. Produção permanece **BLOQUEADA**.
+O Neon novo `nea-loto-bingo-online` (PostgreSQL 18) foi inspecionado em leitura e permanece com somente o schema `public`, sem tabelas de negócio; migrations 001–019 e papéis ainda não foram aplicados. OIDC real, transporte SignalR/reconexão em rede, E2E de navegador, observabilidade operacional, RPO/RTO e homologação multiplataforma continuam pendentes. Não conectar ao SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. Produção permanece **HOLD**.
 
 ## Documentação dos aplicativos para computador
 
