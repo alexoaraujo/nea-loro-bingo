@@ -1893,3 +1893,40 @@ Portanto, o job aprovado comprova o fluxo técnico básico de dump customizado, 
 5. Manter os bancos persistentes intocados até autorização e plano de homologação.
 
 **Conclusão:** a aprovação 106/106 do CI 346 inclui execução da cadeia de migrations 001–019 dentro dos testes de persistência, em PostgreSQL 18 descartável e com usuário superusuário de teste. Não inclui execução do script de grants Neon nem backup integral do banco da aplicação. **PRODUCTION: HOLD.**
+
+
+## 42. Revisão estática do motor aleatório e geração de cartelas — 2026-12-20
+
+Revisão dos arquivos da branch `platform/online-foundation`, no SHA `f22c14a5c72528c007e964a523170a294b34af1f`:
+
+### 42.1 Sorteio de 90 bolas
+
+- `Dominio/Sorteio/Loto90.cs` usa `RandomNumberGenerator.GetInt32` no algoritmo Fisher–Yates descendente para construir uma permutação dos números 1 a 90.
+- O método de validação rejeita números fora do intervalo 1–90.
+- `ServicoSorteio` não publica diretamente: solicita persistência ao repositório e só retorna o evento após a conclusão da operação.
+- `RepositorioSorteioPostgreSQL` abre transação, bloqueia a linha da rodada com `SELECT ... FOR UPDATE`, consulta a chave de idempotência, valida estado, impede repetição, persiste bola, chave, evento, Outbox e apuração na mesma transação.
+- Em colisão do candidato, o repositório escolhe um número disponível com `RandomNumberGenerator.GetInt32`.
+- A suíte de persistência contém teste concorrente com 24 chamadas para a mesma rodada e verifica 24 números distintos e sequência ordenada.
+
+**Observação de eficiência, não falha funcional:** `ServicoSorteio` cria uma permutação completa de 90 números e utiliza somente o primeiro como candidato. O algoritmo é criptograficamente seguro, mas realiza mais chamadas aleatórias e trabalho de CPU do que o necessário por bola. Como o repositório já controla duplicidade e concorrência, pode-se avaliar futuramente um método de candidato único com CSPRNG, mantendo `CriarSequencia()` para usos que precisem da permutação completa. Nenhuma mudança foi feita neste ciclo para evitar alteração sem teste comparativo específico.
+
+### 42.2 Cartela LOTO 90
+
+- `GeradorCartela15` usa `RandomNumberGenerator.GetInt32` para distribuição das quantidades por coluna, seleção de linhas, embaralhamento das combinações e seleção dos números em cada faixa.
+- A estrutura gerada é 3x9, 15 números, cinco por linha, um a três por coluna.
+- A visão compacta 3x5 é derivada das mesmas posições da matriz 3x9, não constitui outra cartela.
+- Os testes de domínio verificam 15 números distintos, limites 1–90, cinco números por linha, ordenação dentro das colunas e equivalência da projeção 3x5.
+
+### 42.3 Limites da verificação
+
+A revisão acima é estática e complementa os testes aprovados no CI 346. Não representa análise estatística de distribuição de milhões de sequências/cartelas, certificação independente de aleatoriedade, auditoria criptográfica externa ou homologação regulatória. Esses ensaios permanecem fora do escopo executado.
+
+### 42.4 Próximas ações
+
+1. Adicionar ensaios estatísticos reproduzíveis para distribuição de candidatos e cartelas, com limiares e metodologia documentados, sem tratar testes estatísticos como prova de segurança criptográfica.
+2. Avaliar o candidato único CSPRNG para reduzir trabalho por bola e comparar resultados/tempo antes de alterar o motor.
+3. Adicionar teste de esgotamento das 90 bolas e garantir que a rodada conclua sem aceitar uma 91ª bola.
+4. Manter a persistência transacional e o bloqueio por rodada como autoridade para idempotência e concorrência.
+5. Preservar a sequência de eventos e o registro Outbox como fonte de recuperação para clientes reconectados.
+
+**Sem alteração funcional nesta revisão.** PRODUCTION: HOLD.
