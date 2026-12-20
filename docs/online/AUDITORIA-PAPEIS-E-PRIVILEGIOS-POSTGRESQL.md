@@ -103,3 +103,10 @@ Essa execução valida os grants no caminho real do repositório e confirma que 
 CI `50673732807`, commit `7b662f039c71401f9a803cb2a9a610861debb09b`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40, total 155/155; zero falhas/ignorados; builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável SUCCESS.
 
 **Limite:** ainda não é homologação da API inteira no Neon; não foram criados roles nem grants no banco persistente. Production HOLD.
+
+
+## 9.1. Configuração de premiação executada com runtime
+
+A mesma suíte usa `nea_loto_runtime` para criar uma rodada por `RepositorioRodadaPostgreSQL.CriarAsync`, alterar as modalidades por `ConfigurarPremiacaoAsync` e reler a configuração. O teste confirma a Quadra habilitada e a configuração ainda não congelada. Isso comprova que o grant UPDATE em `configuracoes_premiacao_rodada` atende ao fluxo real de configuração, não apenas a uma consulta de ACL.
+
+CI `50674000181`, commit `3416929f7cfaad9cd36efd15b62b82cda83c414a`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40, total 155/155; zero falhas/ignorados; builds sem warnings/errors; backup/restauração descartável aprovado.
