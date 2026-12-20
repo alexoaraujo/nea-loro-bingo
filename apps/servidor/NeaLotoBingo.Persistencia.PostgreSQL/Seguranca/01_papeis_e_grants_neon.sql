@@ -34,14 +34,14 @@ GRANT USAGE ON SCHEMA public TO nea_loto_migrator, nea_loto_runtime, nea_loto_au
 -- Remove privilégios implícitos de PUBLIC e aplica somente os direitos explicitados.
 REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM PUBLIC;
 REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC;
-DO $
+DO $$
 BEGIN
     EXECUTE format(
         'GRANT CONNECT ON DATABASE %I TO nea_loto_migrator, nea_loto_runtime, nea_loto_audit_reader',
         current_database()
     );
 END;
-$;
+$$;
 
 -- Runtime: leitura e inclusão como padrão; nunca DELETE ou TRUNCATE.
 GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA public TO nea_loto_runtime;
