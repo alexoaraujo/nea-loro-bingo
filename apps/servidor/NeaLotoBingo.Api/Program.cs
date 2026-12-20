@@ -107,9 +107,59 @@ construtor.Services.AddSingleton<IUserIdProvider, IdentificadorSignalRPorSub>();
 
 var aplicacao = construtor.Build();
 
+// Falhas não tratadas de conectividade PostgreSQL devem ser traduzidas para 503,
+// sem expor detalhes internos ou transformar indisponibilidade em erro HTTP 500.
+aplicacao.Use(async (contexto, proximo) =>
+{
+    try
+    {
+        await proximo();
+    }
+    catch (NpgsqlException) when (!contexto.Response.HasStarted)
+    {
+        contexto.Response.Clear();
+        contexto.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        await contexto.Response.WriteAsJsonAsync(
+            new RespostaProntidao("indisponivel", "Banco de dados indisponível."),
+            cancellationToken: contexto.RequestAborted);
+    }
+    catch (TimeoutException) when (!contexto.Response.HasStarted)
+    {
+        contexto.Response.Clear();
+        contexto.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        await contexto.Response.WriteAsJsonAsync(
+            new RespostaProntidao("indisponivel", "Tempo limite ao acessar o banco de dados."),
+            cancellationToken: contexto.RequestAborted);
+    }
+});
+
 aplicacao.UseHttpsRedirection();
 aplicacao.UseAuthentication();
 aplicacao.UseAuthorization();
+
+// Sem configuração de banco, rotas de negócio falham fechadas com 503.
+// Saúde, prontidão e identidade não dependem de conexão PostgreSQL.
+aplicacao.Use(async (contexto, proximo) =>
+{
+    var caminho = contexto.Request.Path;
+    var rotaSemBanco =
+        caminho.Equals("/api/v1/saude") ||
+        caminho.Equals("/api/v1/prontidao") ||
+        caminho.Equals("/api/v1/identidade");
+
+    if (caminho.StartsWithSegments("/api/v1") &&
+        !rotaSemBanco &&
+        aplicacao.Services.GetService<NpgsqlDataSource>() is null)
+    {
+        contexto.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        await contexto.Response.WriteAsJsonAsync(
+            new RespostaProntidao("indisponivel", "Configuração do banco ausente."),
+            cancellationToken: contexto.RequestAborted);
+        return;
+    }
+
+    await proximo();
+});
 
 if (aplicacao.Environment.IsDevelopment())
 {
