@@ -64,8 +64,8 @@ test("converte filtros de data/hora de São Paulo para UTC e envia o estado", as
   await expect(page.getByText("Rodada 00000001")).toBeVisible();
 
   await page.getByLabel("Estado").selectOption("AGENDADO");
-  await page.getByLabel("De").fill("2026-12-20T10:00");
-  await page.getByLabel("Até").fill("2026-12-20T11:00");
+  await page.getByLabel("De", { exact: true }).fill("2026-12-20T10:00");
+  await page.getByLabel("Até", { exact: true }).fill("2026-12-20T11:00");
   await page.getByRole("button", { name: "Consultar agendamentos" }).click();
 
   await expect.poll(() => consultas.length).toBeGreaterThanOrEqual(2);
