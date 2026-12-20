@@ -3302,6 +3302,61 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ReagendamentoECancelamentoConcorrentesSaoSerializados()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("operador-concorrencia-agendamento", agora, CancellationToken.None);
+        var criado = await _agendamentos.CriarAsync(
+            rodadaId, agora.AddHours(1), "operador-concorrencia-agendamento", agora, CancellationToken.None);
+
+        async Task<string> Reagendar()
+        {
+            try
+            {
+                await _agendamentos.ReagendarAsync(
+                    rodadaId, agora.AddHours(2), "operador-concorrencia-agendamento",
+                    agora.AddSeconds(1), CancellationToken.None);
+                return "REAGENDADO";
+            }
+            catch (InvalidOperationException)
+            {
+                return "BLOQUEADO";
+            }
+        }
+
+        async Task<string> Cancelar()
+        {
+            try
+            {
+                var cancelado = await _agendamentos.CancelarAsync(
+                    rodadaId, "operador-concorrencia-agendamento",
+                    agora.AddSeconds(1), CancellationToken.None);
+                return cancelado ? "CANCELADO" : "NAO_ENCONTRADO";
+            }
+            catch (InvalidOperationException)
+            {
+                return "BLOQUEADO";
+            }
+        }
+
+        var resultados = await Task.WhenAll(Reagendar(), Cancelar());
+        Assert.Single(resultados.Where(x => x != "BLOQUEADO"));
+
+        var final = await _agendamentos.ObterPorRodadaAsync(rodadaId, CancellationToken.None);
+        Assert.NotNull(final);
+        Assert.Contains(final.Estado, new[] { "AGENDADO", "CANCELADO" });
+        if (final.Estado == "AGENDADO")
+            Assert.Equal(agora.AddHours(2).ToUnixTimeSeconds(), final.ProgramadaParaUtc.ToUnixTimeSeconds());
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            "SELECT COUNT(*) FROM eventos_agendamento_rodada WHERE agendamento_id = @id",
+            conexao);
+        comando.Parameters.AddWithValue("id", criado.Id);
+        Assert.Equal(2, Convert.ToInt32(await comando.ExecuteScalarAsync()));
+    }
+
+    [Fact]
     public async Task DuasInstanciasNaoReservamMesmoAgendamento()
     {
         var agora = DateTimeOffset.UtcNow;
