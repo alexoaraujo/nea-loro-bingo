@@ -2793,3 +2793,14 @@ Foi executado teste integrado com PostgreSQL 18 descartável, Kestrel, `Publicad
 CI 419, run `50644558591`: 65 persistência + 42 domínio + 32 HTTP = **139/139**, zero falhas/ignorados, builds 0 warnings/0 errors e backup/restauração PostgreSQL 18 SUCCESS.
 
 **Pendência:** cenário negativo integrado de rodada privada com prova de ausência de broadcast, além de queda abrupta, reconexão/cursor. Demais pendências financeiras e homologação Neon permanecem. **PRODUCTION: HOLD.**
+
+
+## Atualização — PR #14 integrado; isolamento de sala privada comprovado (20/12/2026)
+
+PR #14 integrado; merge commit `431e70d85b5335f20819dc20033d04622b362797`.
+
+O teste integrado criou evento Outbox real para rodada PRIVADA, inseriu artificialmente o cliente no grupo SignalR correspondente e comprovou que o publicador não envia a notificação ao canal público. O evento foi processado na fila sem exposição ao painel público.
+
+CI 423, run `50645284684`: 65 persistência + 42 domínio + 32 HTTP = **139/139**, zero falhas/ignorados, builds 0 warnings/0 errors e backup/restauração PostgreSQL 18 SUCCESS.
+
+**Pendências atuais:** falha abrupta/reconexão/cursor; homologação operacional da configuração especial e agendamento; políticas e livro-razão financeiros; homologação Neon novo; backup/restore e multiplataforma. **PRODUCTION: HOLD.**
