@@ -34,11 +34,11 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 24. [AUD-11 — Auditoria de índices e consultas PostgreSQL](AUDITORIA-INDICES-E-CONSULTAS-POSTGRESQL.md)
 25. [AUD-12 — Auditoria de desempenho PostgreSQL](AUDITORIA-DESEMPENHO-POSTGRESQL.md)
 26. [AUD-13 — Auditoria de concorrência da Outbox](AUDITORIA-CONCORRENCIA-OUTBOX.md)
-27. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
-28. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
-29. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
-30. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
-31. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
+29. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
+30. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
+31. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
+32. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
+33. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
 
 ## Regras de idioma e nomenclatura
 
