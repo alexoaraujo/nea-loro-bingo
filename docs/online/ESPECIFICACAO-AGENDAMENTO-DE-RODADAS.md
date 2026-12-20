@@ -106,9 +106,9 @@ Arquivos implementados:
 ### Evidência de validação
 
 - Commits intermediários da migration, repositório, trabalhador e rotas tiveram CI verde nos runs `50656231185`, `50656272712`, `50656287325`, `50656308083` e `50656318191` (compilação, testes existentes e backup/restore descartável).
-- Primeiro CI com os três novos testes: run `50656362595` — 67/68 testes PostgreSQL. A falha foi uma asserção que verificava o estado do agendamento antes da conclusão do passo seguinte do trabalhador (a rodada já estava ABERTA, o agendamento ainda PROCESSANDO).
-- O teste foi corrigido para aguardar ambos os estados consistentes: rodada ABERTA e agendamento EXECUTADO.
-- CI da correção: run `50656525919`, commit `c5889169a66add0fffb36bbb037c51f39ca2fc31`, estava em execução na última consulta. **Não declarar a suíte completa aprovada até o resultado final.**
+- Primeiro CI com os três novos testes: run `50656362595` — 67/68 testes PostgreSQL. A falha revelou defeito real na finalização: `ExecuteScalarAsync` retornou `DateTime` para `TIMESTAMPTZ`, mas o repositório fazia cast direto para `DateTimeOffset`. A rodada chegava a ABERTA, mas o agendamento permanecia PROCESSANDO; a rotina de registro de falha também encontrava o mesmo cast.
+- O teste foi tornado determinístico por meio de um ciclo finito reutilizado pelo trabalhador e pelo teste. O repositório passou a converter explicitamente `DateTime` UTC e `DateTimeOffset`, e a limitar mensagens de falha ao tamanho da coluna.
+- CI da correção do cast: run `50657153803`, commit `8fbc514e9288b393715b3f8e90e81eebb9e6adbb`, aguardava execução na última consulta. **Não declarar a suíte completa aprovada até o resultado final.**
 
 ### Limitações conhecidas da primeira versão
 
