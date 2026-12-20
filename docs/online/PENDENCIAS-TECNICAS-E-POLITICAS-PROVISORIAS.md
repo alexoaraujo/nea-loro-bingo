@@ -2976,3 +2976,11 @@ Pendências funcionais e de homologação permanecem: E2E de navegador para agen
 - Commits: correção `552d09b3d68e81422f9cc1370bb338b163bbbfac`; fixtures `0f70b5b0703d916c6f7dd4ad4e4c53dd8fe13b11`; teste `62c0b762c1e18faac998ce611819cc8ec45311ec`.
 - CI `50664066582` e execuções sequenciais `50664077236`/`50664094357` estão em andamento ou aguardando recursos na última verificação. Não declarar a correção aprovada até a conclusão da execução do commit final.
 
+
+
+### Testes adicionais da listagem e atualização automática — 20/12/2026
+
+- Commit `b6a775b64c99780df2ebff1a53286ab20450ea9d`; CI Web `50663959001`: SUCCESS, 3 arquivos de teste e 11/11 testes aprovados; TypeScript/Vite build aprovado.
+- Os testes cobrem filtros, paginação, autorização Bearer e preservação de status/detalhe de erro HTTP.
+- Commit `84b5f5e4fc547692a4cacfbf189bac8e56bdd974`; CI Web `50664000131`: SUCCESS, 11/11 testes e build aprovados. O painel consulta a listagem ao abrir e atualiza após criar, reagendar ou cancelar.
+- O aviso `[DEP0040] punycode` ainda aparece em comandos Node/npm. Não foi suprimido; permanece pendente identificar a dependência transitiva responsável.
