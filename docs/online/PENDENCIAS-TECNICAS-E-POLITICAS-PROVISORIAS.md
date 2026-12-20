@@ -1683,3 +1683,22 @@ Na branch `development`, permanece comprovada somente a execução 338 (run ID `
 - Neon, SQL Server legado e clone dbBingo permaneceram intocados.
 
 **Decisão: manter as duas branches preservadas; preparar CI da ponta online e corrigir a documentação contraditória antes de qualquer integração. PRODUCTION: HOLD.**
+
+
+
+## 36. Registro pós-atualização documental — 2026-12-20
+
+Após registrar a auditoria na seção 35 e corrigir o README técnico na branch online, nova comparação Git apontou:
+
+- Base comum: `f8961982494d8fa077809dd4d68ffa81595c2cf2`.
+- Estado: **diverged**.
+- `platform/online-foundation`: **236 commits à frente**.
+- `development`: **39 commits à frente**.
+- Ponta de `development` antes deste registro: `dc627d23573464d4b48979fb6cd695ce332f438e`.
+- A ponta online já inclui a correção documental `b4f6facdfbd1b5a6947ac80648b45f06e3df4088`.
+
+A correção em `platform/online-foundation/apps/servidor/README.md` removeu a atribuição indevida da implementação Outbox à branch `development` e substituiu a afirmação imprecisa de que somente migrations 001–010 foram testadas por uma declaração cautelosa: migrations 001–019 estão versionadas, mas a aprovação individual/conjunta deve ser rastreada por execução e SHA. A migration 017 foi lida diretamente e confirma otimizações de índices de auditoria; não foi executada em banco persistente.
+
+A consulta de execuções `push` para o commit documental `b4f6fac...` retornou lista vazia. Assim, não há evidência de CI disparado/associado a esse SHA nesta consulta. O commit alterou README sob `apps/servidor/**`, caminho incluído no gatilho do workflow; investigar a ausência de run e obter execução vinculada à ponta atual é pendência explícita. Não declarar aprovação.
+
+**Sem merge, sem aplicação de migrations e sem acesso/modificação de banco persistente. PRODUCTION: HOLD.**
