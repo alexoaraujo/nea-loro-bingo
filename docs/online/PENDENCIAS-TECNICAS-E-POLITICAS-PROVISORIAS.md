@@ -1535,6 +1535,8 @@ Testes adicionais na fábrica `FabricaApiSemBanco`:
 - saúde sem banco: 200;
 - prontidão sem banco: 503.
 
+As execuções intermediárias **327 a 335** também falharam porque cada commit continha apenas parte das anotações explícitas necessárias; a inicialização ainda encontrava outros parâmetros de serviço sem registro. Esses commits parciais não foram considerados aceitos. A correção foi concluída em todas as dez áreas de rotas (20 parâmetros de serviço/repositório anotados) antes da execução final 336.
+
 **Resultado real após correção:** run **50572009578** (run 336), commit `bc7c3fafe561a3a5e9a40fda8384f1567da63192` — **SUCCESS**. Persistência PostgreSQL 52/52, domínio 36/36 e API HTTP 18/18 — total **106/106 testes aprovados**. Backup/restauração PostgreSQL 18 descartável: SUCCESS. Compilações sem avisos ou erros.
 
 A falha anterior permanece registrada para rastreabilidade; foi corrigida e reexecutada com sucesso. Nenhum Neon, SQL Server legado ou clone dbBingo foi acessado.
