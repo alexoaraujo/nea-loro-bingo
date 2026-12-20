@@ -2249,3 +2249,53 @@ A sequência completa está validada no PostgreSQL 18 descartável do CI, sob o 
 4. Continuar matriz funcional do legado e homologação dos fluxos de jogador/operador/administrador.
 
 **Conclusão:** CI 361 aprovado: **106/106 testes**, zero falhas e zero ignorados; bootstrap, migrations sob owner e grants sob administrador CREATEROLE não-superusuário validados em PostgreSQL 18 descartável; backup/restauração sintéticos aprovados. **PRODUCTION: HOLD.**
+
+
+## 51. Pré-checagem somente leitura do Neon e separação dos papéis — 2026-12-20
+
+### 51.1 Alvo consultado
+
+- Projeto Neon: `nea-loto-bingo-online`.
+- Project ID: `red-violet-87288642`.
+- Branch padrão: `main`, ID `br-fragrant-bird-b6uvmxao`.
+- Banco: `nea_loto_bingo`.
+- Versão: PostgreSQL **18.7**.
+- Todas as consultas foram de catálogo/inspeção, sem DDL ou DML.
+
+### 51.2 Estado observado
+
+- Usuário efetivo e de sessão: `nea_loto_owner`.
+- `nea_loto_owner` existe como LOGIN e proprietário do banco.
+- Atributos observados: `rolsuper=false`, `rolcreaterole=true`, `rolcreatedb=true`, `rolreplication=true`, `rolbypassrls=true`, `rolcanlogin=true`, `rolinherit=true`.
+- Associação observada: `nea_loto_owner` é membro de `neon_superuser`, com `ADMIN OPTION=false`, `INHERIT=true`, `SET=true`.
+- Schema `public`: proprietário `pg_database_owner`; ACL padrão com `USAGE` público e `USAGE/CREATE` para `pg_database_owner`.
+- O usuário atual tem `USAGE` e `CREATE` no schema `public`, `CREATE` no banco e associação efetiva a `pg_database_owner`.
+- Tabelas de negócio no schema `public`: **0**.
+- Não foram encontrados `nea_loto_schema_owner`, `nea_loto_migrator`, `nea_loto_runtime` ou `nea_loto_audit_reader`.
+
+### 51.3 Conflito encontrado e decisão de arquitetura
+
+O modelo anterior usava `nea_loto_owner` como papel de objeto `NOLOGIN`. Isso conflita com o estado real: o Neon já usa esse nome para o administrador/login proprietário do banco, com privilégios elevados do provedor. Renomear, desativar, alterar seus atributos ou reutilizá-lo como runtime poderia interromper acesso administrativo e credenciais existentes.
+
+**Decisão corretiva:** preservar `nea_loto_owner` como administrador do banco e criar `nea_loto_schema_owner NOLOGIN` como proprietário do schema e dos objetos da aplicação. O migrador assume `nea_loto_schema_owner` por `SET ROLE`; runtime e audit_reader não recebem associação ao administrador.
+
+A pré-checagem confirmou que o usuário atual possui os direitos de catálogo necessários para o bootstrap no estado observado, inclusive autoridade efetiva sobre `public`. Isso não é autorização para executar DDL nem comprovação completa de todas as regras específicas do provedor.
+
+### 51.4 Correção no código e estado de validação
+
+Na branch `platform/online-foundation`:
+- `00_bootstrap_proprietario_neon.sql` agora cria `nea_loto_schema_owner` e transfere o schema.
+- `01_papeis_e_grants_neon.sql` exige `nea_loto_schema_owner`, cria os papéis de aplicação e aplica grants sob `SET ROLE nea_loto_schema_owner`.
+- `PapeisNeonPostgreSQLTests.cs` foi ajustado para reproduzir o nome administrativo real `nea_loto_owner` e o proprietário de objetos separado `nea_loto_schema_owner`.
+
+O CI 361 aprovou a versão anterior do modelo de nomes. A alteração de separação dos papéis foi submetida depois e precisa de novo CI antes de ser considerada validada. Não atribuir a aprovação do CI 361 ao código atual sem executar essa nova revisão.
+
+### 51.5 Segurança e próximos passos
+
+1. Executar CI da revisão `nea_loto_schema_owner`; corrigir falhas antes de prosseguir.
+2. Repetir inspeção somente leitura no Neon para confirmar o estado imediatamente antes de eventual mudança.
+3. Preparar backup/restore específico do Neon e plano de reversão.
+4. Não executar `00`, migrations ou `01` no Neon sem autorização explícita.
+5. Não alterar `nea_loto_owner`, suas credenciais, atributos ou associação com `neon_superuser`.
+
+**Conclusão:** Neon está vazio em tabelas de negócio e o administrador existente tem permissões de bootstrap observadas. O conflito de nomenclatura foi corrigido no código para separar administrador e proprietário dos objetos. **Nenhuma alteração foi aplicada ao Neon. PRODUCTION: HOLD.**
