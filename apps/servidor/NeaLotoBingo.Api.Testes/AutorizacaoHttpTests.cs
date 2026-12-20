@@ -168,6 +168,32 @@ public sealed class AutorizacaoHttpTests : IClassFixture<FabricaApiTeste>
     }
 
     [Fact]
+    public async Task JogadorNaoPodeReativarFalhaPermanenteOutbox()
+    {
+        using var requisicao = new HttpRequestMessage(
+            HttpMethod.Post, $"/api/v1/operacao/outbox/{Guid.NewGuid()}/reativacoes");
+        requisicao.Headers.Add("X-Test-Role", "jogador");
+        requisicao.Content = new StringContent(
+            """{"motivo":"reprocessamento autorizado pelo teste"}""",
+            System.Text.Encoding.UTF8, "application/json");
+        var resposta = await _cliente.SendAsync(requisicao);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task AuditorNaoPodeReativarFalhaPermanenteOutbox()
+    {
+        using var requisicao = new HttpRequestMessage(
+            HttpMethod.Post, $"/api/v1/operacao/outbox/{Guid.NewGuid()}/reativacoes");
+        requisicao.Headers.Add("X-Test-Role", "auditor");
+        requisicao.Content = new StringContent(
+            """{"motivo":"reprocessamento autorizado pelo teste"}""",
+            System.Text.Encoding.UTF8, "application/json");
+        var resposta = await _cliente.SendAsync(requisicao);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
+    }
+
+    [Fact]
     public async Task AuditorNaoPodeSolicitarMarcacaoDeCartela()
     {
         using var requisicao = new HttpRequestMessage(
