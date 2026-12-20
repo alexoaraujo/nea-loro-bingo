@@ -2845,15 +2845,16 @@ Adotado como padrão seguro inicial: o horário agendado abre a rodada para part
  
 ## Atualização — implementação inicial do agendamento (20/12/2026)
 
-Branch de código: `platform/online-foundation`. Commit atual desta etapa: `c5889169a66add0fffb36bbb037c51f39ca2fc31`.
+Branch de código: `platform/online-foundation`. Commit atual desta etapa: `8fbc514e9288b393715b3f8e90e81eebb9e6adbb`.
 
 Implementado: migration 022 aditiva; histórico imutável de eventos; repositório PostgreSQL; reserva concorrente `SKIP LOCKED` com lease; trabalhador recuperável; API autenticada criar/consultar/reagendar/cancelar; validação de data/hora com fuso explícito; testes de integração para ciclo de vida, duas instâncias e abertura sem sortear bola.
 
 Resultados reais:
 - CI dos commits intermediários da migration/repositório/worker/API: runs `50656231185`, `50656272712`, `50656287325`, `50656308083` e `50656318191` concluídos com sucesso.
-- CI `50656362595`: falhou 1 dos 68 testes PostgreSQL. A falha foi uma condição de corrida na observação do teste: a rodada já estava ABERTA, enquanto o agendamento ainda estava PROCESSANDO por um curto intervalo. O build compilou sem warnings/errors.
-- Teste ajustado para aguardar rodada ABERTA e agendamento EXECUTADO.
-- CI da correção `50656525919`, SHA `c5889169a66add0fffb36bbb037c51f39ca2fc31`: **em execução na última consulta**. A aprovação final permanece pendente.
+- CI `50656362595`: falhou 1 dos 68 testes PostgreSQL. A investigação identificou defeito real de conversão: `ExecuteScalarAsync` entregou `DateTime` para o campo `TIMESTAMPTZ`, enquanto o código tentava cast direto para `DateTimeOffset`. A rodada era aberta, mas o agendamento não finalizava; a tentativa de registrar falha também era impedida pelo mesmo cast. O build compilou sem warnings/errors.
+- O trabalhador foi refatorado para expor ciclo finito reutilizável por testes determinísticos.
+- O repositório passou a converter explicitamente `DateTime` UTC e `DateTimeOffset`, além de limitar a mensagem de falha a 2.000 caracteres.
+- CI da correção do cast `50657153803`, SHA `8fbc514e9288b393715b3f8e90e81eebb9e6adbb`: **aguardando execução/conclusão**. A aprovação final permanece pendente.
 
 Pendências da implementação:
 1. Confirmar CI final após correção do teste.
