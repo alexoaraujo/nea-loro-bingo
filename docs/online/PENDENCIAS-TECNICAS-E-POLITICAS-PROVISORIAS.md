@@ -3005,3 +3005,22 @@ Pendências funcionais e de homologação permanecem: E2E de navegador para agen
 - O workflow web foi ampliado para instalar Playwright/Chromium, iniciar Vite e executar os E2E após testes unitários e build.
 - CI Web `50664740571` ainda pendente na última consulta. A evidência só será considerada aprovada após execução completa.
 - Limite deliberado: os E2E isolam a interface com respostas HTTP controladas; não substituem E2E de OIDC real nem homologação integrada contra PostgreSQL/Neon.
+
+
+### E2E do agendamento — falha de seletor corrigida e nova execução (20/12/2026)
+
+- Commit inicial do harness Playwright/Chromium: `8a34b0a297cc1506ba5276fcca84b8bc02fe5c59`.
+- Execução `50664740571`: testes unitários 11/11 e build TypeScript/Vite passaram; o E2E de paginação passou; o E2E de filtros falhou porque `getByLabel("De")` encontrou múltiplos rótulos parcialmente correspondentes. A falha foi do seletor no teste, não evidência de defeito no filtro de produção.
+- Correção do teste registrada no commit `b9e89a5fa5fb81478452a66e8389e3cddb3267ca`: seletores de data/hora agora usam correspondência exata para `De` e `Até`.
+- Nova execução `50665713656`: em andamento na última consulta; aprovação E2E permanece pendente até conclusão e leitura dos logs.
+- O CI de servidor `50664358349`, commit `40acaf1dea47d54c0946fa711d1644cecc362237`, permanece SUCCESS: 71/71 PostgreSQL + 42/42 domínio + 33/33 HTTP = 146/146; zero falhas/ignorados; builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável SUCCESS.
+
+### Acumulado — distinção entre apuração e transporte do saldo
+
+- Regra confirmada: o acumulado é independente; o saldo deve ser transportado entre rodadas. Bingo até a 40ª bola, inclusive, habilita pagamento; Bingo após a 40ª ou ausência de Bingo preserva o saldo para rodada posterior.
+- A fórmula funcional registrada é: `A_final = A_inicial + C_rodada + ajustes - pagamento`; saldo não pode ficar negativo e o pagamento deve ser idempotente.
+- O código atual persiste somente o resultado imutável por rodada (`ELEGIVEL`, `PRESERVADO`, `SEM_BINGO`) e a auditoria correspondente. Isso não representa ainda um livro-razão nem transporte efetivo de saldo.
+- Permanecem sem definição: preço da cartela, percentuais, valor inicial, contribuição por rodada, regra de rateio por cartela ou jogador, arredondamento, sobras e estornos. Não usar percentuais ilustrativos nem criar valores fictícios. Não presumir carteira ou liquidação em dinheiro real.
+- Próxima implementação segura: especificar e testar a cadeia de titularidade/continuidade do acumulado sem inventar valores; ativação de cálculo e pagamento fica bloqueada até aprovação da política comercial e financeira.
+
+**Production: HOLD. Neon persistente sem alterações.**
