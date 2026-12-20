@@ -38,3 +38,13 @@ A Outbox reservava mensagens pendentes e permitia nova tentativa após falha, ma
 A política ainda não inclui painel operacional, endpoint de consulta/reativação, alertas, métricas de idade da fila, retentativa manual com trilha de auditoria ou integração com provedor externo. A reativação manual deve ser uma operação explícita, autorizada e auditável; não será implementada por alteração direta de dados.
 
 **Migration 018 não aplicada ao Neon. Production: HOLD.**
+
+
+## Registro de falha e correção — primeira execução CI
+
+- Runs 50562702953 e 50562706101 falharam na suíte de persistência.
+- Causa raiz: a coluna de disponibilidade foi criada com DEFAULT CURRENT_TIMESTAMP, enquanto os repositórios e testes podem fornecer um relógio lógico anterior ao instante de inserção no PostgreSQL. Mensagens recém-criadas ficavam indisponíveis por alguns milissegundos e a consulta de reserva, corretamente, não as selecionava.
+- O mesmo atraso impediu o teste de 1.000 mensagens de reservá-las, deixando massa sintética pendente que contaminou a seleção dos testes seguintes.
+- Correção: o padrão da coluna passa a ser `'-infinity'`, significando imediatamente disponível. Somente falhas registradas pelo método de retentativa movem `disponivel_em_utc` para o futuro. Isso elimina dependência de relógios entre aplicação e banco para a primeira entrega.
+- A migration 018 continua aditiva e sem alteração de registros de negócio; no PostgreSQL efêmero, a migration é reaplicada do zero a cada execução.
+- A nova execução integral do CI é obrigatória antes de considerar AUD-17 aprovada.
