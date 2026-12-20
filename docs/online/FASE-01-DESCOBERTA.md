@@ -156,3 +156,38 @@ Esses resultados comprovam somente os testes executados no ambiente efêmero do 
 A inspeção de leitura do projeto exclusivo `nea-loto-bingo-online`, branch `main`, banco `nea_loto_bingo`, continua mostrando somente o schema `public`, sem tabelas de aplicação e sem dados gravados. As migrations 001–011 **não foram aplicadas**. O SQL Server legado, o projeto Neon `sorteio` e o clone `dbbingo` permanecem fora do caminho de conexão da nova aplicação.
 
 **Resultado atualizado:** a descoberta documental permanece parcialmente concluída quanto às decisões funcionais e operacionais; a implementação posterior avançou substancialmente, mas homologação integrada e produção continuam bloqueadas. Consultar [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md) para o estado vivo.
+
+
+## 14. Atualização de continuidade — evidências de 19/12/2026
+
+Esta seção atualiza o estado da implementação após as evidências históricas registradas na seção 13. Os números e resultados da seção 13 permanecem como registro da execução antiga, não como a contagem atual.
+
+### Implementação e migrations
+
+A branch `platform/online-foundation` evoluiu até a revisão funcional `226404d023933f1a70d58c4c427fd48a1f1cc1d1`, com servidor .NET 10, API REST, SignalR, React/PWA, salas, rodadas, cartelas, marcação automática, apuração tradicional, auditoria e Outbox transacional. As migrations de persistência agora vão de **001 a 019**, incluindo proteção de registros auditáveis, política de retentativa e reativação administrativa auditável da Outbox.
+
+A cartela implementada possui 15 números em matriz 3x9, cinco por linha, com uma visão compacta 3x5 derivada das mesmas posições. O gerador usa `RandomNumberGenerator`. A regra de premiação tradicional implementada reconhece uma linha, duas linhas e cartela cheia. A equivalência visual e estatística com o controle ActiveX legado ainda não está certificada.
+
+### CI mais recente consultado
+
+- Run **50564224188** (run number 321): SUCCESS.
+- PostgreSQL: 52/52; domínio: 36/36; API HTTP: 13/13.
+- Total: **101/101 testes aprovados**.
+- Compilações sem avisos ou erros.
+- Job de backup/restauração PostgreSQL 18 descartável: SUCCESS.
+- Run **50564393967** (run number 322), no commit documental `226404d`: SUCCESS nos dois jobs, inclusive backup/restauração descartável.
+
+### Neon exclusivo
+
+A inspeção somente de leitura confirmou o projeto `nea-loto-bingo-online`, ID `red-violet-87288642`, PostgreSQL 18, branch `main` (`br-fragrant-bird-b6uvmxao`) e banco `nea_loto_bingo`. O banco contém somente o schema `public`, sem tabelas de negócio. As migrations 001–019 e o script de papéis mínimos **não foram aplicados**. Nenhum dado foi gravado nesta inspeção.
+
+### Pendências que mantêm a fase e produção bloqueadas
+
+- Tenant OIDC real, tokens válidos e testes de emissor, audiência, assinatura, expiração e rotação de chaves.
+- Testes reais de transporte SignalR, reconexão, perda de rede e deduplicação no navegador.
+- E2E de navegador, acessibilidade e homologação em dispositivos físicos.
+- Revisão e aplicação controlada das migrations e papéis no Neon, somente no plano autorizado de homologação.
+- Métricas, alertas, observabilidade, cadeia de hashes, exportação de auditoria e procedimentos operacionais.
+- Aprovação funcional final da cartela, padrões tradicionais, empates, rateio e encerramento.
+
+**Resultado:** a implementação e o CI avançaram substancialmente, mas a Fase 01 permanece parcial quanto às aprovações funcionais/operacionais e a homologação integrada não foi concluída. **PRODUCTION: HOLD.** Não conectar ao SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`.
