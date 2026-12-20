@@ -1404,6 +1404,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         var erro = await Assert.ThrowsAsync<PostgresException>(
             () => transacao.CommitAsync());
         Assert.Equal("23514", erro.SqlState);
+        await transacao.RollbackAsync();
 
         await using var conferir = new NpgsqlCommand(
             """
