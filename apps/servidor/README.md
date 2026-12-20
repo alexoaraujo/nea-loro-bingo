@@ -71,7 +71,7 @@ A trilha `eventos_rodada` registra em sequência única transições e bolas sor
 - `018_politica_retentativa_outbox.sql`: adiciona backoff exponencial, disponibilidade futura e estado terminal de falha permanente.
 - `019_reprocessamento_auditavel_outbox.sql`: adiciona reativação administrativa, contador de tentativas por ciclo e trilha imutável.
 
-O script de papéis e privilégios está em `NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/01_papeis_e_grants_neon.sql`; foi testado no CI, mas ainda não aplicado ao Neon. As migrations 001–019 também não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
+O script de papéis e privilégios está em `NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/01_papeis_e_grants_neon.sql`. O CI 357 validou o script em um cluster PostgreSQL 18 descartável separado, com administrador `CREATEROLE` sem `SUPERUSER`, migrations executadas como `nea_loto_owner` e verificações de login/autorizações efetivas para runtime, audit_reader e migrator. O administrador executor precisa ter `ADMIN OPTION` sobre `nea_loto_owner`; o script habilita `SET ROLE` sem herança permanente e executa concessões de objetos sob o papel proprietário. A validação não foi feita no Neon e não autoriza aplicar o script em banco persistente. As migrations 001–019 foram executadas em PostgreSQL descartável, não no Neon. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
 
 ## Testes
 
@@ -79,11 +79,11 @@ Com SDK .NET 10 instalado:
 
 ```bash
 dotnet test apps/servidor/NeaLotoBingo.Dominio.Testes/NeaLotoBingo.Dominio.Testes.csproj
-NEA_TEST_DATABASE_URL="Host=localhost;Database=nea_loto_bingo_teste;Username=postgres;Password=postgres" dotnet test apps/servidor/NeaLotoBingo.Persistencia.Testes/NeaLotoBingo.Persistencia.Testes.csproj
+NEA_TEST_DATABASE_URL="Host=localhost;Database=nea_loto_bingo_teste;Username=postgres;Password=postgres" NEA_SECURITY_TEST_DATABASE_URL="Host=localhost;Port=5433;Database=nea_security_teste;Username=postgres;Password=postgres" dotnet test apps/servidor/NeaLotoBingo.Persistencia.Testes/NeaLotoBingo.Persistencia.Testes.csproj
 dotnet test apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj
 ```
 
-O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Na branch `development`, a execução 50573018781 (run 338), commit `cd26c959ce67eed794a36326d1e961192466b182`, terminou SUCCESS: 33 testes PostgreSQL + 25 de domínio + 7 HTTP = **65/65**, sem falhas ou testes ignorados. As compilações da persistência, API e projetos de teste passaram; os logs confirmam zero avisos e zero erros de compilação. O artefato TRX `testes-servidor-dotnet` foi publicado (ID 17344256833). A execução anterior 50572009578 (run 336) aprovou 106/106 em outro commit/estado de código e não deve ser somada à contagem da run 338. A run 338 não comprova backup/restauração independente.
+O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL, testes HTTP e validação de backup/restauração sintéticos. Na branch `development`, a execução 50573018781 (run 338), commit `cd26c959ce67eed794a36326d1e961192466b182`, aprovou 33 testes PostgreSQL + 25 de domínio + 7 HTTP = **65/65**. Na branch `platform/online-foundation`, o CI 357 (run ID `50627398738`), commit `16063d29446373a9e77aaf7454d97acc463f0bad`, aprovou 52 testes PostgreSQL + 36 de domínio + 18 HTTP = **106/106**, zero falhas e zero ignorados; as compilações registraram zero avisos e zero erros. O teste de papéis foi executado em um segundo cluster PostgreSQL 18 descartável. Os artefatos foram publicados: `testes-servidor-dotnet` (ID `17366028525`) e `evidencia-backup-restauracao-postgresql` (ID `17365994440`). O backup/restore cobre massa sintética pequena, não o banco operacional completo. As execuções 338 e 357 pertencem a branches e SHAs distintos; não somar resultados nem inferir equivalência de cobertura.
 
 ## Backup e restauração
 
@@ -93,8 +93,8 @@ O workflow possui um job isolado de validação básica de pg_dump -Fc e pg_rest
 
 - OIDC/JWT e RBAC estão implementados e seis testes HTTP verificam 401/403 e acesso anônimo/autenticado. Ainda não há tenant OIDC real, login/callback/logout E2E ou validação com tokens reais.
 - O Hub SignalR está autenticado; a Outbox publica bolas e etapas aos participantes ativos. Testes reais de transporte, reconexão, perda de rede e deduplicação no navegador permanecem pendentes; ainda não há grupos por sala.
-- Outbox transacional, reserva, backoff exponencial e limite de tentativas com estado de falha permanente estão implementados na branch de desenvolvimento. A migration 018 ainda não foi aplicada ao Neon. A consulta administrativa de falhas permanentes, resumo e reativação com justificativa/trilha imutável estão implementados na branch; painel visual, métricas exportadas, alertas e aprovação em dupla ainda faltam.
-- As migrations 001–010 foram testadas no PostgreSQL descartável, mas ainda não foram aplicadas ao Neon novo. Os papéis mínimos do Neon ainda não foram criados.
+- Outbox transacional, reserva, backoff exponencial e limite de tentativas com estado de falha permanente estão implementados na branch `platform/online-foundation`. A migration 018 ainda não foi aplicada ao Neon. A consulta administrativa de falhas permanentes, resumo e reativação com justificativa/trilha imutável estão implementados na branch; painel visual, métricas exportadas, alertas e aprovação em dupla ainda faltam.
+- As migrations 001–019 foram testadas em PostgreSQL 18 descartável; o CI 357 também aplicou a cadeia como `nea_loto_owner` no banco de segurança temporário. Nenhuma migration ou papel foi aplicado ao Neon persistente.
 - A cartela 3x9 e sua projeção 3x5 estão implementadas; a equivalência visual com o legado não foi certificada e exige teste em dispositivos reais.
 - Distribuição, consulta e marcação automática estão implementadas. Solicitação manual é auditada e validada pelo servidor; reivindicação de prêmio só confirma ganhador já apurado automaticamente.
 - Salas públicas/privadas, entrada voluntária, capacidade transacional, criação de rodadas e inativação segura estão implementadas. Alterações de estado de sala registram ator, estado anterior/novo e data em `eventos_sala`, na mesma transação; Auditor/Administrador podem consultar essa trilha pelo endpoint de auditoria de salas.
