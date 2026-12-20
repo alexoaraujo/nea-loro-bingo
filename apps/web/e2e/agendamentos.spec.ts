@@ -172,7 +172,7 @@ test("cria, reagenda e cancela agendamento pelo painel do operador", async ({ pa
   await page.getByRole("button", { name: "Listar rodadas" }).click();
   await consultaInicial;
   await expect(page.getByText("Agendamento de abertura")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Agendar abertura" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Agendar abertura" })).toBeEnabled();
 
   await page.getByLabel("Data e hora local", { exact: true }).fill("2026-12-22T10:00");
   await page.getByRole("button", { name: "Agendar abertura" }).click();
