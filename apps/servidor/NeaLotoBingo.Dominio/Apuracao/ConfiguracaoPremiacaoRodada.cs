@@ -11,17 +11,11 @@ public sealed class ConfiguracaoPremiacaoRodada
     public ConfiguracaoPremiacaoRodada(
         bool quadraHabilitada = false,
         bool duplaLinhaHabilitada = false,
-        bool bingoConsolacaoHabilitado = false,
-        int limiteAcumuladoEmBolas = 40)
+        bool bingoConsolacaoHabilitado = false)
     {
-        if (limiteAcumuladoEmBolas is < 1 or > 90)
-            throw new ArgumentOutOfRangeException(nameof(limiteAcumuladoEmBolas),
-                "O limite do Acumulado deve estar entre 1 e 90 bolas.");
-
         QuadraHabilitada = quadraHabilitada;
         DuplaLinhaHabilitada = duplaLinhaHabilitada;
         BingoConsolacaoHabilitado = bingoConsolacaoHabilitado;
-        LimiteAcumuladoEmBolas = limiteAcumuladoEmBolas;
 
         var etapas = new List<EtapaPremiacaoTradicional>
         {
@@ -47,7 +41,7 @@ public sealed class ConfiguracaoPremiacaoRodada
     public bool AcumuladoHabilitado => true;
 
     /// <summary>Limite configurado por rodada, com referência padrão de 40 bolas.</summary>
-    public int LimiteAcumuladoEmBolas { get; }
+    public int LimiteAcumuladoEmBolas => 40;
 
     /// <summary>
     /// Etapas apuradas no fluxo normal. Consolação é temporalmente posterior

@@ -108,16 +108,12 @@ public sealed class RegrasBasicasTests
 
 
     [Fact]
-    public void LimiteDoAcumuladoEhConfiguravelEValidadoPorRodada()
+    public void LimiteDoAcumuladoPermaneceEmQuarentaBolasPorPadrao()
     {
-        var configuracao = new ConfiguracaoPremiacaoRodada(limiteAcumuladoEmBolas: 45);
+        var configuracao = new ConfiguracaoPremiacaoRodada();
 
         Assert.True(configuracao.AcumuladoHabilitado);
-        Assert.Equal(45, configuracao.LimiteAcumuladoEmBolas);
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new ConfiguracaoPremiacaoRodada(limiteAcumuladoEmBolas: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new ConfiguracaoPremiacaoRodada(limiteAcumuladoEmBolas: 91));
+        Assert.Equal(40, configuracao.LimiteAcumuladoEmBolas);
     }
 
     [Fact]
