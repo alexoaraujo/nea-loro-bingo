@@ -29,7 +29,6 @@ public sealed class FabricaApiJwtTeste : WebApplicationFactory<Program>
                     // Usa o middleware JwtBearer real, mas substitui descoberta/JWKS
                     // por uma chave efêmera exclusiva desta suíte de testes.
                     opcoes.Authority = null;
-                    opcoes.MetadataAddress = null;
                     opcoes.RequireHttpsMetadata = false;
                     opcoes.MapInboundClaims = false;
                     opcoes.TokenValidationParameters = new TokenValidationParameters
