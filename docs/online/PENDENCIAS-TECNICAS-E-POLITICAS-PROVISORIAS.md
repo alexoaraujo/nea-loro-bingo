@@ -1778,3 +1778,21 @@ A migration 012 permanece funcionalmente como estava antes dessa tentativa. A se
 - CI associado aos commits recentes: não foi retornada execução pela consulta por SHA.
 
 A falha crítica anteriormente anunciada foi reclassificada como **falso positivo de revisão estática**, e a alteração redundante foi removida. Nenhum dado foi alterado. PRODUCTION: HOLD.
+
+
+
+## 39. CI da linha online — execução 346 em andamento — 2026-12-20
+
+- Workflow: **Testes do servidor .NET**.
+- Run ID: `50626034240` (run 346).
+- SHA ao qual a execução está associada: `f22c14a5c72528c007e964a523170a294b34af1f`.
+- Job `Validar backup e restauração PostgreSQL 18`: **SUCCESS**. Massa sintética criada, backup customizado gerado, restauração em banco descartável independente concluída e evidências publicadas.
+- Job `Compilar e testar domínio`: em andamento na última consulta; restore de dependências concluído, compilação da persistência PostgreSQL em execução.
+- Testes de integração PostgreSQL e testes HTTP ainda não concluídos na última consulta.
+- Resultado global do workflow: **IN_PROGRESS**. Não declarar aprovação integral.
+
+### Revisão adicional do script de privilégios
+
+O script `Seguranca/01_papeis_e_grants_neon.sql` foi lido estaticamente. Ele cria papéis sem senha, limita privilégios de runtime e leitor de auditoria, configura privilégios padrão para objetos criados pelo proprietário e exige que o migrador assuma explicitamente `nea_loto_owner`. Ainda é necessário comprovar sua execução com papéis não-superusuários em PostgreSQL 18 compatível com Neon, especialmente a transferência de propriedade do schema `public`, a associação do papel administrativo ao proprietário e a aplicação de privilégios padrão. Não foi aplicado em Neon nem em banco persistente.
+
+**Nenhuma migration foi executada em banco persistente. PRODUCTION: HOLD.**
