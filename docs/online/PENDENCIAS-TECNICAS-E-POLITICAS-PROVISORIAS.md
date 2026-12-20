@@ -2753,3 +2753,21 @@ O CI identificou dependência SignalR Client 10.0.0 vulnerável ao CVE-2026-7015
 7. Aplicação de migrations 020/021 somente com pré-checagem, backup/restore e autorização explícita.
 
 **Estado:** Hub público, grupo e transporte WebSocket real testados; ciclo Outbox completo ainda pendente. Nenhuma alteração no Neon persistente. **PRODUCTION: HOLD.**
+
+
+## Atualização — PR #11 integrado; configuração de premiações especiais no operador (20/12/2026)
+
+PR #11 integrado; merge commit `b0b163f27e70460f0a0fe233778d38dea444bf65`.
+
+- Operador consulta configuração e estado de congelamento.
+- Interface possui opções Quadra, Dupla-Linha e Bingo Consolação.
+- Linha, Bingo e Acumulado são informados como padrões; limite do Acumulado permanece 40.
+- Modalidades especiais começam desabilitadas e só podem ser salvas antes do início.
+- UI bloqueia controles após início/congelamento; servidor mantém a validação.
+- Jogador não pode consultar nem alterar configuração administrativa.
+
+Evidências:
+- CI 415, run `50643660992`: 64 persistência + 42 domínio + 24 HTTP = 130/130, zero falhas/ignorados, builds sem warnings/errors, backup/restauração SUCCESS.
+- Web React run 70, ID `50643761863`: testes e build SUCCESS.
+
+**Pendências:** homologação funcional com operador real; ciclo Outbox/SignalR completo e isolamento de sala privada; reconexão/cursor; livro-razão e políticas financeiras; homologação Neon novo; aplicação das migrations 020/021 somente após autorização e backup/restore. **PRODUCTION: HOLD.**
