@@ -139,7 +139,7 @@ ALTER TABLE reivindicacoes_ganhador
 CREATE OR REPLACE FUNCTION proteger_etapa_premiacao_encerrada()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $
+AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
         RAISE EXCEPTION 'Etapas de premiação não podem ser excluídas.'
@@ -169,6 +169,6 @@ BEGIN
 
     RETURN NEW;
 END;
-$;
+$$;
 
 COMMIT;
