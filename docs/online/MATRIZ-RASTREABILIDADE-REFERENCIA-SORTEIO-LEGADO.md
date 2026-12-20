@@ -227,3 +227,13 @@ A aprovação cobre a implementação do mínimo de dois participantes ativos e 
 - Integração PostgreSQL cobre duas instâncias reservando agendamentos, lease expirado, abertura sem iniciar sorteio e serialização de reagendamento/cancelamento concorrentes.
 
 A validação usa PostgreSQL descartável e harness web com mocks HTTP. Ainda não comprova login OIDC real, integração com Neon persistente, recuperação após queda exatamente entre transações, DST, carga prolongada ou compatibilidade de todos os dispositivos. O agendamento abre a rodada, mas não inicia automaticamente o sorteio. **Production HOLD; Neon persistente sem alterações.**
+
+
+### Complemento RF-01 — recuperação da janela entre abertura e confirmação
+
+- Commit `e48217bf7ecb629384a33642019152f1b077e926`, CI `50669213863` SUCCESS.
+- PostgreSQL 73/73, domínio 42/42 e HTTP API 33/33 — total 148/148.
+- O novo teste `AgendadorFinalizaRodadaAbertaQuandoProcessoCaiAntesDeConfirmarAgendamento` valida a recuperação após lease expirado quando a rodada já está `ABERTA` e o agendamento ainda não foi confirmado: o trabalhador finaliza em `EXECUTADO`, não duplica transições e não produz bolas.
+- Backup/restauração PostgreSQL 18 descartável SUCCESS; builds sem warnings/errors.
+
+A validação é de integração com banco descartável; não representa teste de queda abrupta em produção. A nova proteção de horários inexistentes/ambíguos em transições DST do painel permanece sob CI web. **Production HOLD; Neon persistente sem alterações.**
