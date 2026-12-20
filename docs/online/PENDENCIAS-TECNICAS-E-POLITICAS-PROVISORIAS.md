@@ -2299,3 +2299,54 @@ O CI 361 aprovou a versão anterior do modelo de nomes. A alteração de separa�
 5. Não alterar `nea_loto_owner`, suas credenciais, atributos ou associação com `neon_superuser`.
 
 **Conclusão:** Neon está vazio em tabelas de negócio e o administrador existente tem permissões de bootstrap observadas. O conflito de nomenclatura foi corrigido no código para separar administrador e proprietário dos objetos. **Nenhuma alteração foi aplicada ao Neon. PRODUCTION: HOLD.**
+
+
+## 52. Resultado do CI 368 — separação do administrador Neon e proprietário de objetos — 2026-12-20
+
+### 52.1 Resultado final
+
+- Run: **368**, ID `50628053816`.
+- Branch: `platform/online-foundation`.
+- Commit testado: `7ae6503f2e8ec18d0c238c4b4e85f9ccdfa5c1b2`.
+- Resultado global: **SUCCESS**.
+- Job de compilação/testes: **SUCCESS**.
+- Job de backup/restauração PostgreSQL 18: **SUCCESS**.
+
+### 52.2 Testes
+
+| Suíte | Aprovados | Falhas | Ignorados |
+|---|---:|---:|---:|
+| Persistência / integração PostgreSQL 18 | 52 | 0 | 0 |
+| Domínio | 36 | 0 | 0 |
+| API HTTP | 18 | 0 | 0 |
+| **Total** | **106** | **0** | **0** |
+
+Compilações: **0 warnings e 0 errors**.
+
+### 52.3 Modelo de nomes atual validado
+
+O teste de segurança agora reproduz o modelo observado no Neon:
+- administrador/login do banco: `nea_loto_owner`;
+- proprietário de schema/objetos: `nea_loto_schema_owner NOLOGIN`;
+- papéis de aplicação: `nea_loto_migrator`, `nea_loto_runtime` e `nea_loto_audit_reader`.
+
+A suíte executou o fluxo completo em cluster PostgreSQL 18 descartável:
+1. administrador `nea_loto_owner` com `CREATEROLE`, sem `SUPERUSER`;
+2. bootstrap `00_bootstrap_proprietario_neon.sql`;
+3. migrations 001–019 sob `SET ROLE nea_loto_schema_owner`;
+4. grants finais por `01_papeis_e_grants_neon.sql`;
+5. conexões reais e verificações positivas/negativas para runtime, audit_reader e migrator;
+6. limpeza do banco e dos papéis temporários.
+
+A validação confirma que o nome administrativo já existente pode ser preservado e separado do papel NOLOGIN que possui os objetos. Não foi alterado o papel real do Neon.
+
+### 52.4 Artefatos
+
+- Testes: `testes-servidor-dotnet`, ID `17366801923`, SHA-256 `36daf11077c1e7129b75271bcbf4803b80a0f5654e149eba03f928f2bf52516c`.
+- Backup/restauração: `evidencia-backup-restauracao-postgresql`, ID `17366627347`, SHA-256 `cacf9efe469ecc50322f07b589e148f86347a35273d6731a655f29fafecc7877`.
+
+### 52.5 Limites e continuidade
+
+O modelo de nomes e o fluxo completo passaram em PostgreSQL 18 descartável. O Neon foi apenas inspecionado em leitura; não houve criação de papéis, alteração de schema, migration ou DML. Antes de qualquer aplicação real, repetir pré-checagem somente leitura, confirmar permissões específicas do provedor, preparar backup/restore e obter autorização explícita.
+
+**Conclusão:** CI 368 aprovado: **106/106 testes**, zero falhas/ignorados, compilações sem avisos/erros, bootstrap com nomes compatíveis com o Neon validado em cluster descartável e backup/restauração sintéticos aprovados. **PRODUCTION: HOLD.**
