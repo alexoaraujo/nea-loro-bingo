@@ -3238,11 +3238,11 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 etapas[leitor.GetString(0)] = (leitor.GetString(1), leitor.GetInt16(2));
         }
 
-        Assert.Equal(("CONCLUIDA", (short)4), etapas["QUADRA"]);
-        Assert.Equal(("CONCLUIDA", (short)7), etapas["UMA_LINHA"]);
-        Assert.Equal(("CONCLUIDA", (short)12), etapas["DUAS_LINHAS"]);
-        Assert.Equal(("CONCLUIDA", (short)15), etapas["CARTELA_CHEIA"]);
-        Assert.Equal(("CONCLUIDA", (short)16), etapas["BINGO_CONSOLACAO"]);
+        Assert.Equal(("ENCERRADA", (short)4), etapas["QUADRA"]);
+        Assert.Equal(("ENCERRADA", (short)7), etapas["UMA_LINHA"]);
+        Assert.Equal(("ENCERRADA", (short)12), etapas["DUAS_LINHAS"]);
+        Assert.Equal(("ENCERRADA", (short)15), etapas["CARTELA_CHEIA"]);
+        Assert.Equal(("ENCERRADA", (short)16), etapas["BINGO_CONSOLACAO"]);
 
         await using (var comando = new NpgsqlCommand(
             """
