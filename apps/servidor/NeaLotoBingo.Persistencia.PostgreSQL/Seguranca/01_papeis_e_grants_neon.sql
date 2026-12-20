@@ -1,4 +1,5 @@
 -- NEA Loto Bingo Online — modelo de papéis e privilégios mínimos.
+-- Executar após Migrations/*.sql; antes delas, executar 00_bootstrap_proprietario_neon.sql.
 -- EXECUTAR SOMENTE após aprovação, no banco nea_loto_bingo, com papel administrativo.
 -- Não define senhas. Criar/rotacionar credenciais pelo cofre/console do provedor.
 -- O papel nea_loto_migrator deve executar SET ROLE nea_loto_owner antes das migrations.
@@ -8,7 +9,7 @@ BEGIN;
 DO $role_setup$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nea_loto_owner') THEN
-        CREATE ROLE nea_loto_owner NOLOGIN;
+        RAISE EXCEPTION 'Papel nea_loto_owner ausente. Execute 00_bootstrap_proprietario_neon.sql antes das migrations.';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nea_loto_migrator') THEN
         CREATE ROLE nea_loto_migrator LOGIN NOINHERIT;
