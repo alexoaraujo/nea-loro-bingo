@@ -26,7 +26,7 @@ public sealed class PapeisNeonPostgreSQLTests
         const string migrador = "nea_loto_migrator";
         const string runtime = "nea_loto_runtime";
         const string auditor = "nea_loto_audit_reader";
-        const string administrador = "nea_loto_test_admin";
+        const string administrador = "nea_loto_owner";
 
         var nomes = new[] { proprietario, migrador, runtime, auditor, administrador };
         var existentes = await ScalarAsync<int>(
@@ -60,7 +60,7 @@ public sealed class PapeisNeonPostgreSQLTests
             await using (var conexaoAdmin = new NpgsqlConnection(adminCs.ConnectionString))
             {
                 await conexaoAdmin.OpenAsync();
-                await ExecuteAsync(conexaoAdmin, "ALTER SCHEMA public OWNER TO nea_loto_test_admin;");
+                await ExecuteAsync(conexaoAdmin, $"ALTER SCHEMA public OWNER TO {Q(administrador)};");
 
                 var bootstrapPath = Path.Combine(
                     AppContext.BaseDirectory, "Seguranca", "00_bootstrap_proprietario_neon.sql");
