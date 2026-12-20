@@ -1,6 +1,6 @@
 # AUD-17 — Retentativa exponencial e falha permanente da Outbox
 
-**Estado inicial:** implementação e teste adicionados; aguardando CI.  
+**Estado:** aprovado no CI. Run 50562888596 — SUCCESS; persistência 48/48, domínio 36/36 e API HTTP 7/7, total 91/91.  
 **Escopo:** PostgreSQL 18 efêmero; não envolve Neon nem bancos legados.
 
 ## Lacuna encontrada
@@ -28,10 +28,10 @@ A Outbox reservava mensagens pendentes e permitia nova tentativa após falha, ma
 
 ## Critérios de aceite
 
-- [ ] Migration 018 aplicada no PostgreSQL efêmero.
-- [ ] Teste de backoff e limite aprovado.
-- [ ] Testes anteriores de reserva, recuperação e concorrência aprovados.
-- [ ] Suíte integral aprovada no CI.
+- [x] Migration 018 aplicada no PostgreSQL efêmero.
+- [x] Teste de backoff e limite aprovado.
+- [x] Testes anteriores de reserva, recuperação e concorrência aprovados.
+- [x] Suíte integral aprovada no CI: 48 persistência + 36 domínio + 7 HTTP = 91/91.
 
 ## Limites e pendências
 
