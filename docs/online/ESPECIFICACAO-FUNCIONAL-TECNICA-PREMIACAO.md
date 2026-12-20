@@ -3,7 +3,7 @@
 **Versão:** 1.1  
 **Data:** 20/12/2026  
 **Idioma:** Português do Brasil  
-**Estado:** Regras de premiação v1.1 consolidadas; definição geométrica da Quadra e homologação pendentes  
+**Estado:** Regras funcionais consolidadas; Quadra e apuração do Acumulado/Top Bola implementados e validados em CI; homologação integrada e política de liquidação permanecem pendentes.
 **Repositório:** `alexoaraujo/nea-loro-bingo`  
 **Branch documental:** `development`
 
@@ -26,7 +26,7 @@ A especificação não habilita apostas ou movimentação de dinheiro real. Comp
 | Organização lógica | 3 linhas horizontais, 5 números por linha |
 | Participação mínima | 2 jogadores distintos e ativos |
 | Marcação | Automática pelo servidor |
-| Agendamento | Habilitado; execução ainda pendente |
+| Agendamento | Habilitado; implementação inicial e CI aprovados; E2E/homologação integrados pendentes |
 | Apuração | Automática no servidor |
 | Persistência | PostgreSQL do ambiente novo autorizado |
 | Publicação | Somente após persistência transacional |
@@ -35,13 +35,9 @@ Os formatos visuais 3×5 e 3×9 representam a mesma cartela lógica. O formato 3
 
 ## 3. Etapas de premiação
 
-A sequência tradicional de uma rodada é:
+A configuração padrão de toda rodada contempla **Linha**, **Bingo principal** e **Acumulado/Top Bola**. A Linha é a primeira conclusão de uma linha horizontal completa com cinco números; o Bingo principal é a conclusão dos quinze números.
 
-1. **Uma Linha:** primeira conclusão de uma linha horizontal completa, contendo os cinco números daquela linha.
-2. **Duas Linhas:** primeira conclusão de duas linhas horizontais completas da mesma cartela, totalizando dez números marcados em duas linhas distintas.
-3. **Cartela Cheia (Bingo):** conclusão dos quinze números da cartela.
-
-As etapas são independentes para elegibilidade do jogador: vencer Uma Linha não elimina a cartela nem o jogador das etapas seguintes. Uma mesma cartela/jogador pode conquistar mais de uma etapa na mesma rodada.
+**Dupla-Linha** é uma modalidade especial, habilitada somente quando selecionada na configuração prévia da rodada. Quadra e Bingo Consolação também são modalidades especiais opcionais. As etapas são independentes para elegibilidade: vencer Linha não elimina a cartela nem o jogador das etapas seguintes. Uma mesma cartela/jogador pode conquistar mais de uma etapa na mesma rodada.
 
 O Acumulado Extra não é uma quarta etapa tradicional independente: é uma premiação adicional vinculada à conquista do Bingo e condicionada à posição do Bingo na sequência de bolas.
 
@@ -103,7 +99,7 @@ Para Uma Linha, Duas Linhas e Bingo, todas as cartelas que atingirem o padrão v
 
 O mesmo critério de simultaneidade identifica os elegíveis ao Acumulado Extra quando o Bingo ocorre até a bola 40. A forma de dividir o valor do acumulado entre esses elegíveis ainda precisa de decisão comercial.
 
-O reconhecimento de múltiplos vencedores é requisito funcional confirmado. O rateio igualitário é uma política possível, não uma regra financeira definitiva já aprovada para todas as modalidades.
+O reconhecimento de todos os vencedores simultâneos e a divisão igualitária do prêmio correspondente entre eles estão confirmados para Linha, Bingo e Acumulado. Permanecem pendentes a unidade operacional de rateio (cartela ou jogador distinto), a precisão monetária, o arredondamento e a destinação determinística de resíduos.
 
 ## 7. Configuração financeira — parâmetros não definidos
 
@@ -374,9 +370,9 @@ Os nomes alternativos Dupla Linha e Duplo Loto identificam a mesma modalidade e 
 
 A Quadra é conquistada quando uma cartela marcar os quatro números que representam os quatro cantos. A validação é feita pelo servidor e a vitória é determinada pela primeira bola em que os quatro números definidos para aquela cartela estiverem sorteados.
 
-**Ponto de especificação bloqueante:** a cartela lógica 3×5 possui quatro posições geométricas de canto; já a cartela 3×9 possui 27 células visuais e pode ter células externas vazias, pois cada linha contém somente cinco números. Portanto, a definição de quais quatro números são os cantos na apresentação 3×9 precisa ser formalizada antes de homologar Quadra. Não se deve inferir que uma célula vazia seja número, nem selecionar números dinamicamente de modo que o padrão varie conforme a apresentação. A mesma cartela deve produzir exatamente o mesmo resultado nos formatos 3×5 e 3×9. A política final de mapeamento dos quatro números deve ser versionada e congelada por rodada.
+**Definição funcional aprovada:** os quatro cantos são o primeiro e o último números ocupados da primeira linha e o primeiro e o último números ocupados da terceira linha da cartela lógica. Na projeção compacta 3×5, correspondem às posições `[0, 4, 10, 14]`. A regra é independente da apresentação: 3×5 e 3×9 devem produzir exatamente o mesmo resultado. Células vazias do formato 3×9 nunca são números nem cantos. O mapeamento deve ser congelado junto à configuração versionada da rodada.
 
-Até a decisão desse mapeamento, Quadra deve permanecer configurável como não habilitada para rodadas de homologação funcional; não declarar seu algoritmo aprovado nem simular posições de canto.
+A geometria foi implementada e testada no motor; a homologação integrada ainda permanece pendente.
 
 ## A.3. Bingo principal e Bingo Consolação
 
@@ -451,7 +447,7 @@ A transação deve persistir bola, transições de estado, todos os vencedores s
 | ID | Cenário | Resultado esperado |
 |---|---|---|
 | PR-021 | Quadra em 3×5 | Quatro cantos definidos são exigidos |
-| PR-022 | Quadra em 3×9 | Mesma cartela lógica e mesmo resultado do 3×5; depende da aprovação do mapeamento dos cantos |
+| PR-022 | Quadra em 3×9 | Mesma cartela lógica e mesmo resultado do 3×5; espaços vazios ignorados |
 | PR-023 | Empate de Quadra | Todas as cartelas que completarem na mesma bola são vencedoras |
 | PR-024 | Quadra seguida de Linha/Dupla Linha/Bingo | Cartela continua elegível |
 | PR-025 | Bingo principal único e Consolação posterior | Sorteio continua e próxima cartela completa recebe Consolação |
@@ -541,7 +537,7 @@ A cartela somente conquista Quadra quando os quatro números estiverem marcados 
 | PR-042 | Consolação desabilitada | Bingo principal pode encerrar a rodada sem sorteio adicional |
 | PR-043 | Consolação habilitada | Continua o sorteio após o Bingo principal para apurar a etapa especial |
 
-**Estado:** regra de configuração por rodada e geometria da Quadra aprovadas funcionalmente. Implementação, migrations compatíveis e execução dos testes PR-035 a PR-043 permanecem pendentes até evidência real. PRODUCTION: HOLD.
+**Estado:** regra de configuração por rodada e geometria da Quadra aprovadas e implementadas; migrations e testes automatizados exercitados no CI. E2E e homologação integrada permanecem pendentes. PRODUCTION: HOLD.
 
 
 ## 18. Implementação validada — configuração por rodada, Quadra e Consolação (20/12/2026)
