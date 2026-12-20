@@ -3261,30 +3261,15 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
         var trabalhador = new TrabalhadorAgendamentoRodadas(
             _agendamentos, _rodadas, NullLogger<TrabalhadorAgendamentoRodadas>.Instance);
-        await trabalhador.StartAsync(CancellationToken.None);
-        try
-        {
-            var limite = DateTimeOffset.UtcNow.AddSeconds(10);
-            AgendamentoRodada? agendamento = null;
-            string estadoRodada = string.Empty;
-            while (DateTimeOffset.UtcNow < limite)
-            {
-                estadoRodada = await ObterEstadoAsync(rodadaId);
-                agendamento = await _agendamentos.ObterPorRodadaAsync(rodadaId, CancellationToken.None);
-                if (estadoRodada == "ABERTA" && agendamento?.Estado == "EXECUTADO")
-                    break;
-                await Task.Delay(100);
-            }
+        var quantidadeProcessada = await trabalhador.ProcessarAgendamentosVencidosUmaVezAsync(
+            CancellationToken.None);
 
-            Assert.Equal("ABERTA", estadoRodada);
-            Assert.Equal(0, await ContarBolasAsync(rodadaId));
-            Assert.NotNull(agendamento);
-            Assert.Equal("EXECUTADO", agendamento.Estado);
-        }
-        finally
-        {
-            await trabalhador.StopAsync(CancellationToken.None);
-        }
+        Assert.Equal(1, quantidadeProcessada);
+        Assert.Equal("ABERTA", await ObterEstadoAsync(rodadaId));
+        Assert.Equal(0, await ContarBolasAsync(rodadaId));
+        var agendamento = await _agendamentos.ObterPorRodadaAsync(rodadaId, CancellationToken.None);
+        Assert.NotNull(agendamento);
+        Assert.Equal("EXECUTADO", agendamento.Estado);
     }
 
     private async Task<Guid> CriarRodadaAsync(string estado)
