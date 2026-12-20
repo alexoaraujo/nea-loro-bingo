@@ -154,6 +154,7 @@ public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
             comando.Parameters.AddWithValue("quadra", configuracao.QuadraHabilitada);
             comando.Parameters.AddWithValue("dupla_linha", configuracao.DuplaLinhaHabilitada);
             comando.Parameters.AddWithValue("consolacao", configuracao.BingoConsolacaoHabilitado);
+            comando.Parameters.AddWithValue("limite_acumulado", checked((short)configuracao.LimiteAcumuladoEmBolas));
             comando.Parameters.AddWithValue("ator", atorReferencia);
             comando.Parameters.AddWithValue("agora", agoraUtc);
             if (await comando.ExecuteNonQueryAsync(cancellationToken) != 1)
