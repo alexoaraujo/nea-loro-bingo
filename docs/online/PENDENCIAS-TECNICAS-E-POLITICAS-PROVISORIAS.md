@@ -2984,3 +2984,15 @@ Pendências funcionais e de homologação permanecem: E2E de navegador para agen
 - Os testes cobrem filtros, paginação, autorização Bearer e preservação de status/detalhe de erro HTTP.
 - Commit `84b5f5e4fc547692a4cacfbf189bac8e56bdd974`; CI Web `50664000131`: SUCCESS, 11/11 testes e build aprovados. O painel consulta a listagem ao abrir e atualiza após criar, reagendar ou cancelar.
 - O aviso `[DEP0040] punycode` ainda aparece em comandos Node/npm. Não foi suprimido; permanece pendente identificar a dependência transitiva responsável.
+
+
+### Resultado final da proteção do mínimo de jogadores — CI 50664358349
+
+- Commit validado: `40acaf1dea47d54c0946fa711d1644cecc362237`.
+- CI servidor `50664358349`: SUCCESS. Integração PostgreSQL: 71/71; domínio: 42/42; HTTP API: 33/33. Total: 146/146, zero falhas e zero ignorados.
+- Compilações da persistência, API e projetos de teste: 0 warnings e 0 errors.
+- Backup/restauração PostgreSQL 18: SUCCESS.
+- Artefato de testes `17381941219`, SHA-256 `86b90789e8501eceb9e88bd7b3a266f11d4d5a7bcfe8ad27383f5fad7f4b271a`.
+- Artefato de backup/restauração `17380713911`, SHA-256 `b4bd0d5baa9f312667373e49c54f2176674f6db1e6f2b2000bb2276ea1c02f86`.
+- A primeira bola direta, iniciada a partir de ABERTA, agora exige dois participantes distintos e ativos na mesma transação. Teste cobre zero/um/dois jogadores. Fixtures corrigidas preservam cenários sem destinatários, revogação e isolamento.
+- A regra está validada no PostgreSQL descartável do CI; Neon persistente não recebeu alterações. Homologação integrada e Produção continuam pendentes/HOLD.
