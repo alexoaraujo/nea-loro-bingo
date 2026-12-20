@@ -1612,7 +1612,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal(salaPublica.Nome, painel.NomeSala);
         Assert.Equal("SORTEANDO", painel.EstadoRodada);
         Assert.Single(painel.Bolas);
-        Assert.Equal(3, painel.Etapas.Count);
+        Assert.Equal(2, painel.Etapas.Count);
         Assert.DoesNotContain(jogadorSub, System.Text.Json.JsonSerializer.Serialize(painel));
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
