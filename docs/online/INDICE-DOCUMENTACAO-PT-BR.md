@@ -27,6 +27,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 17. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
 18. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
 19. [Relatório de continuidade técnica — 19/12/2026](RELATORIO-CONTINUIDADE-2026-12-19.md)
+20. [Guia de bootstrap e privilégios PostgreSQL](GUIA-BOOTSTRAP-E-PRIVILEGIOS-POSTGRESQL.md)
 
 ## Regras de idioma e nomenclatura
 
