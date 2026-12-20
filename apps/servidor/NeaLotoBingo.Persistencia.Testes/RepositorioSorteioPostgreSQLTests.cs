@@ -2839,6 +2839,24 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             comando.Parameters.AddWithValue("rodada", rodadaId);
             Assert.Equal(jogadorConsolacao, (string)(await comando.ExecuteScalarAsync())!);
         }
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT resultado_codigo, sequencia_bola,
+                   cartelas_vencedoras, jogadores_distintos
+              FROM resultados_acumulado_rodada
+             WHERE rodada_id = @rodada
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("rodada", rodadaId);
+            await using var leitor = await comando.ExecuteReaderAsync();
+            Assert.True(await leitor.ReadAsync());
+            Assert.Equal("ELEGIVEL", leitor.GetString(0));
+            Assert.Equal(15, Convert.ToInt32(leitor.GetInt16(1)));
+            Assert.Equal(1, leitor.GetInt32(2));
+            Assert.Equal(1, leitor.GetInt32(3));
+        }
     }
 
     private static (Cartela90 Cartela, int NumeroDiferente) CriarCartelaComUmNumeroDiferente(
