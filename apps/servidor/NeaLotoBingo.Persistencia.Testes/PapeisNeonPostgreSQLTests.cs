@@ -109,6 +109,27 @@ public sealed class PapeisNeonPostgreSQLTests
             Assert.False(await ScalarAsync<bool>(
                 conexaoExecucao,
                 "SELECT rolsuper FROM pg_roles WHERE rolname = current_user;"));
+            Assert.True(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT rolcanlogin FROM pg_roles WHERE rolname = 'nea_loto_owner';"));
+            Assert.True(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT rolcreaterole FROM pg_roles WHERE rolname = 'nea_loto_owner';"));
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT rolcanlogin FROM pg_roles WHERE rolname = 'nea_loto_schema_owner';"));
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT rolsuper FROM pg_roles WHERE rolname = 'nea_loto_schema_owner';"));
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT pg_has_role('nea_loto_runtime', 'nea_loto_owner', 'MEMBER');"));
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT pg_has_role('nea_loto_audit_reader', 'nea_loto_owner', 'MEMBER');"));
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT pg_has_role('nea_loto_migrator', 'nea_loto_owner', 'MEMBER');"));
 
             Assert.False(await ScalarAsync<bool>(
                 conexaoExecucao,
