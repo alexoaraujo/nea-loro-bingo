@@ -3099,3 +3099,14 @@ A evidência comprova a recuperação no teste de integração, não um ensaio d
 ### Evidência de validação JWT — CI 50672958070
 
 O commit `04b12aa3ea267a6620d94ae971c885fd789c2184` executou o middleware JwtBearer real com chave HMAC local de teste. Sete cenários negativos/positivos foram adicionados. CI SUCCESS: PostgreSQL 73/73, domínio 42/42 e HTTP 40/40 = **155/155**, sem falhas/ignorados; compilações sem warnings/errors; backup/restauração PostgreSQL 18 descartável aprovado. A evidência não substitui OIDC remoto nem valida JWKS/rotação ou tenant real. Neon persistente sem alterações; Production HOLD.
+
+| PEND-018 | Privilégios PostgreSQL de runtime e auditoria | Grants mínimos testados em PostgreSQL 18 descartável; CI `50673396095` confirmou acesso de atualização do agendador e configuração de premiação, sem DELETE/UPDATE no histórico de agendamento | Aplicação no Neon, login real com cada connection string, verificação de permissões no ambiente do provedor e homologação da API exclusivamente com `nea_loto_runtime`; não aplicar sem autorização |
+
+
+### Evidência de privilégios mínimos — CI 50673396095
+
+O teste `ScriptDePapeisFuncionaComAdministradorNaoSuperusuario` executou os scripts de papéis e migrations em PostgreSQL 18 descartável. A auditoria encontrou e corrigiu dois grants UPDATE ausentes: `agendamentos_rodada` (reserva, lease, reagendamento e conclusão) e `configuracoes_premiacao_rodada` (congelamento da configuração pelo apurador). A lista de UPDATE do runtime agora é explícita e limitada a oito tabelas operacionais.
+
+O teste confirmou UPDATE real em `agendamentos_rodada`, permissão de UPDATE em `configuracoes_premiacao_rodada`, ausência de DELETE em agendamentos e ausência de UPDATE/DELETE no histórico `eventos_agendamento_rodada`; o leitor de auditoria mantém SELECT sem INSERT. CI `50673396095`, commit `46fa6de402c3e2cf939d6042c822d84577422984`: SUCCESS, PostgreSQL 73/73, domínio 42/42, HTTP 40/40 — total **155/155**, zero falhas/ignorados, builds sem warnings/errors e backup/restauração PostgreSQL 18 descartável aprovado.
+
+Neon persistente não foi alterado. **Production HOLD.**
