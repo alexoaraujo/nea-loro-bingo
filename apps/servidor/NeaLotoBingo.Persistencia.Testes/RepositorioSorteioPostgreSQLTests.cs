@@ -1854,6 +1854,14 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             Assert.Equal(0L, Convert.ToInt64(await ganhadores.ExecuteScalarAsync()));
         }
 
+        await using (var acumulado = new NpgsqlCommand(
+            "SELECT resultado_codigo FROM resultados_acumulado_rodada WHERE rodada_id = @rodada",
+            conexao))
+        {
+            acumulado.Parameters.AddWithValue("rodada", rodadaId);
+            Assert.Equal("SEM_BINGO", (string?)await acumulado.ExecuteScalarAsync());
+        }
+
         await using (var etapas = new NpgsqlCommand(
             """
             SELECT COUNT(*)
