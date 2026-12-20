@@ -239,3 +239,27 @@ O CI `50683788821` falhou porque xUnit exige que a classe usada como class fixtu
 ### Ajuste do teste de configuração antes do host
 
 O CI `50683981094` confirmou que xUnit não aceita múltiplos construtores públicos em class fixtures. A fixture voltou a ter somente construtor implícito sem parâmetros. O teste de configuração LKG agora define temporariamente a variável de ambiente antes de criar o `WebApplicationFactory`, garantindo que `WebApplication.CreateBuilder` a leia no momento correto; o valor anterior é restaurado em `finally`. Commit `9bc138d51fd90b9d1ca94db179ec672e688bfe41`; CI `50684234752` em execução.
+
+
+## 17. CI final da configuração LKG e testes de rotação — aprovado
+
+CI **50684234752** (run 484), commit `9bc138d51fd90b9d1ca94db179ec672e688bfe41`: **SUCCESS**.
+- Persistência PostgreSQL: **73/73**.
+- Domínio: **42/42**.
+- API HTTP: **49/49**.
+- Total: **164/164**, sem falhas ou testes ignorados.
+- Quatro compilações concluídas com `Build succeeded`, zero erros e nenhum warning de compilador/MSBuild/NuGet. Os únicos avisos de log foram do `initdb` do serviço PostgreSQL de teste sobre autenticação local `trust`.
+- Backup/restauração PostgreSQL 18 descartável: aprovado.
+- Artefato dos testes: `17389691470`.
+- Artefato de evidência backup/restauração: `17389153486`.
+
+Os testes validam:
+1. LKG habilitado por padrão quando a variável não está definida.
+2. Configuração `NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION=false` lida antes da inicialização do host.
+3. Refresh do JWKS quando a chave nova aparece.
+4. Aceitação do token RS256 assinado pela nova chave após nova leitura do JWKS.
+5. Rejeição do token assinado pela chave retirada quando LKG está desabilitado.
+
+**Política operacional ainda deliberada:** o default da aplicação permanece `true` para compatibilidade e resiliência. O valor `false` habilita revogação estrita e reduz tolerância a indisponibilidade transitória do provedor. Nenhum ambiente persistente recebeu essa variável. Deve ser definida explicitamente por ambiente antes da homologação.
+
+O teste local não substitui tenant externo Auth0/IdP, rotação remota, login/callback/logout, MFA, revogação de sessões e validação de claims reais. Neon persistente sem alterações. **PRODUCTION: HOLD.**
