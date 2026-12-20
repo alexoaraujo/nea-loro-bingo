@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
 import { obterPainelPublico } from "./api/cliente";
 import type { PainelPublicoApi } from "./modelos";
 import { obterMensagemSituacaoEtapa, obterSituacaoEtapaExibicao, obterTextoSituacaoEtapa } from "./utilitarios/etapa";
@@ -29,9 +30,45 @@ export function PainelPublico({ rodadaId }: { rodadaId: string }) {
 
   useEffect(() => {
     void carregar();
-    const intervalo = window.setInterval(() => void carregar(), 3000);
+    const intervalo = window.setInterval(() => void carregar(), 15000);
     return () => window.clearInterval(intervalo);
   }, [carregar]);
+
+
+  useEffect(() => {
+    const base = (import.meta.env.VITE_API_URL ?? "").replace(/\\/$/, "");
+    const conexao = new HubConnectionBuilder()
+      .withUrl(`${base}/hubs/painel-publico`)
+      .withAutomaticReconnect()
+      .configureLogging(LogLevel.Warning)
+      .build();
+
+    const aoAtualizar = (evento: { rodadaId?: string }) => {
+      if (evento.rodadaId === rodadaId) void carregar();
+    };
+
+    conexao.on("PainelAtualizado", aoAtualizar);
+    conexao.onreconnected(async () => {
+      try {
+        await conexao.invoke("InscreverRodada", rodadaId);
+        await carregar();
+      } catch {
+        // O polling HTTP continua como contingência se a inscrição falhar.
+      }
+    });
+
+    void conexao.start()
+      .then(() => conexao.invoke("InscreverRodada", rodadaId))
+      .then(() => carregar())
+      .catch(() => {
+        // O polling HTTP permanece ativo se o SignalR estiver indisponível.
+      });
+
+    return () => {
+      conexao.off("PainelAtualizado", aoAtualizar);
+      void conexao.stop();
+    };
+  }, [rodadaId, carregar]);
 
   const sorteadas = useMemo(
     () => new Set(painel?.bolas.map((bola) => bola.numero) ?? []),
