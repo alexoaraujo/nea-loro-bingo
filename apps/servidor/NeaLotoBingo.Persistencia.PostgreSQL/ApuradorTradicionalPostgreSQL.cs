@@ -273,8 +273,8 @@ internal static class ApuradorTradicionalPostgreSQL
         comando.Parameters.AddWithValue("estado", estado);
         comando.Parameters.AddWithValue("bola_id", bolaId);
         comando.Parameters.AddWithValue("sequencia_bola", checked((short)sequenciaBola));
-        comando.Parameters.AddWithValue("encerrada_em_utc",
-            estado == "SEM_GANHADOR" ? ocorridoEmUtc : DBNull.Value);
+        comando.Parameters.Add("encerrada_em_utc", NpgsqlDbType.TimestampTz).Value =
+            estado == "SEM_GANHADOR" ? ocorridoEmUtc : DBNull.Value;
         await comando.ExecuteNonQueryAsync(cancelamento);
 
         if (estado == "SEM_GANHADOR")
