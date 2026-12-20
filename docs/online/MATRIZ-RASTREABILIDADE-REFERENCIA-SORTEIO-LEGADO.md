@@ -237,3 +237,13 @@ A validação usa PostgreSQL descartável e harness web com mocks HTTP. Ainda n�
 - Backup/restauração PostgreSQL 18 descartável SUCCESS; builds sem warnings/errors.
 
 A validação é de integração com banco descartável; não representa teste de queda abrupta em produção. A nova proteção de horários inexistentes/ambíguos em transições DST do painel permanece sob CI web. **Production HOLD; Neon persistente sem alterações.**
+
+
+## 12. Complemento RF-01 — validação DST no painel
+
+- Implementada função compartilhada `converterDataHoraLocalParaUtc` para filtros, criação e reagendamento.
+- Horário inexistente em transição de primavera e horário ambíguo em transição de outono são rejeitados explicitamente; o painel não normaliza silenciosamente o valor.
+- Web commit `0fd415c370283c219f633b3137badd97d1fc86e6`, CI `50669543681` SUCCESS: 15/15 testes unitários, 3/3 Playwright E2E, build TypeScript/Vite aprovado.
+- Cobertura automatizada de DST executada com fuso controlado em testes unitários; falta homologação manual de browsers/dispositivos reais em fusos distintos.
+
+RF-01 possui validação automatizada do servidor, concorrência, recuperação lógica, ciclo CRUD do painel, filtros e conversão DST. Ainda não está homologado integralmente com OIDC real, ambiente hospedado/Neon, queda abrupta real ou matriz multiplataforma. **Production HOLD; Neon persistente sem alterações.**
