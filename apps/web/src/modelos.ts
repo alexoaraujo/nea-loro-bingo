@@ -98,11 +98,21 @@ export interface BolaSorteadaApi {
   ocorridoEmUtc: string;
 }
 
+export interface ResultadoAcumuladoApi {
+  resultadoCodigo: "ELEGIVEL" | "PRESERVADO" | "SEM_BINGO" | string;
+  sequenciaBola: number;
+  limiteBolas: number;
+  cartelasVencedoras: number;
+  jogadoresDistintos: number;
+  registradoEmUtc: string;
+}
+
 export interface PainelPublicoApi {
   rodadaId: string;
   nomeSala: string;
   estadoRodada: string;
   bolas: { numero: number; sequencia: number; ocorridoEmUtc: string }[];
+  acumulado: ResultadoAcumuladoApi | null;
   etapas: {
     codigo: string;
     ordem: number;
