@@ -2935,3 +2935,18 @@ Pendências funcionais e de homologação permanecem: E2E de navegador para agen
 - Commit `9c447c42f96a5f3f78a1f9210de6ac9156755759`: adicionado `GET /api/v1/agendamentos` com filtros por estado e período, paginação (máximo 100), ordenação determinística e contagem consistente em `REPEATABLE READ`.
 - Criado teste de integração para filtros, ordenação e paginação. CI `50662022423` ainda em execução na última verificação; não declarar aprovado até o resultado final.
 - Pendente após CI: E2E de navegador para a listagem e os controles de criar/reagendar/cancelar; validação de fusos/horário de verão; testes de concorrência entre cancelamento, reagendamento e reserva do trabalhador.
+
+
+### Resultado CI da listagem paginada no servidor — 20/12/2026
+
+- Commit `9c447c42f96a5f3f78a1f9210de6ac9156755759`; execução `50662022423`: SUCCESS.
+- Integração PostgreSQL 70/70, domínio 42/42, HTTP API 33/33; total 145/145, zero falhas e zero ignorados.
+- Backup/restauração PostgreSQL 18 aprovado; build com 0 warnings e 0 errors.
+- Artefato de testes `17380059020`, SHA-256 `eeb8f4253cbb6aa9f0b5f45cf8b3c7088dfc8f96a02230fecb0da75257a5b40f`.
+- Artefato backup/restauração `17380192550`, SHA-256 `8fe281c4455e84538d49633b673ab60e3750103f90f7314bae5db6e6808c6fdd`.
+
+### Interface da listagem geral — implementação inicial
+
+- Commit `85ed3f98617da6c27907e05186312f2144ff4a35`: PainelOperador passa a consumir `GET /api/v1/agendamentos`, filtrar por estado/período, exibir horários no fuso local, mostrar tentativas/falha e navegar páginas.
+- CI Web `50662211974` foi iniciado; aguardar conclusão antes de declarar a interface aprovada.
+- Pendente após CI: E2E de navegador, validação de fuso/horário de verão, comportamento em viewport móvel e atualização automática da lista após criar/reagendar/cancelar agendamento.
