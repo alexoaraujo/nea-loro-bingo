@@ -21,21 +21,9 @@ public sealed class TrabalhadorAgendamentoRodadas(
         {
             try
             {
-                var lote = await agendamentos.ReservarVencidosAsync(
-                    _identificador, 10, DateTimeOffset.UtcNow,
-                    TimeSpan.FromMinutes(2), stoppingToken);
-
-                if (lote.Count == 0)
-                {
+                var processados = await ProcessarAgendamentosVencidosUmaVezAsync(stoppingToken);
+                if (processados == 0)
                     await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
-                    continue;
-                }
-
-                foreach (var item in lote)
-                {
-                    stoppingToken.ThrowIfCancellationRequested();
-                    await ProcessarAsync(item, stoppingToken);
-                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -47,6 +35,25 @@ public sealed class TrabalhadorAgendamentoRodadas(
                 await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
             }
         }
+    }
+
+    /// <summary>
+    /// Executa um ciclo finito do trabalhador. Também permite testar a mesma lógica
+    /// de produção sem iniciar um serviço em segundo plano no processo de testes.
+    /// </summary>
+    public async Task<int> ProcessarAgendamentosVencidosUmaVezAsync(
+        CancellationToken cancellationToken)
+    {
+        var lote = await agendamentos.ReservarVencidosAsync(
+            _identificador, 10, DateTimeOffset.UtcNow,
+            TimeSpan.FromMinutes(2), cancellationToken);
+
+        foreach (var item in lote)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await ProcessarAsync(item, cancellationToken);
+        }
+        return lote.Count;
     }
 
     private async Task ProcessarAsync(
