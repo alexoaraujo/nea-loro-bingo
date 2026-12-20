@@ -30,6 +30,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 20. [Guia de bootstrap e privilégios PostgreSQL](GUIA-BOOTSTRAP-E-PRIVILEGIOS-POSTGRESQL.md)
 21. [Matriz de rastreabilidade da referência Sorteio.exe](MATRIZ-RASTREABILIDADE-REFERENCIA-SORTEIO-LEGADO.md)
 22. [Especificação técnica — agendamento de rodadas](ESPECIFICACAO-AGENDAMENTO-DE-RODADAS.md)
+23. [Especificação do livro-razão do prêmio acumulado](ESPECIFICACAO-LIVRO-RAZAO-ACUMULADO.md)
 
 ## Regras de idioma e nomenclatura
 
@@ -93,3 +94,12 @@ A revisão do CI do servidor identificou e corrigiu um cast inválido de timesta
 - Mínimo de dois jogadores: validação no início do sorteio e testes de zero, um, dois e revogação.
 - Acumulado: elegibilidade até a bola 40 e preservação após a 40 registradas por rodada; livro-razão de saldo entre rodadas e rateio financeiro continuam pendentes.
 - CI web do painel de agendamento: 8/8 testes e build aprovados. E2E de navegador ainda pendente.
+
+
+## Atualização de continuidade — 20/12/2026 (validação de agendamento e acumulado)
+
+A branch `platform/online-foundation` está no commit `0fd415c370283c219f633b3137badd97d1fc86e6`. O servidor foi validado no commit `e48217bf7ecb629384a33642019152f1b077e926`, CI `50669213863`: PostgreSQL 73/73, domínio 42/42 e HTTP API 33/33 — **148/148**, zero falhas/ignorados, builds sem warnings/errors e backup/restauração PostgreSQL 18 descartável aprovados. O painel web foi validado no commit `0fd415c370283c219f633b3137badd97d1fc86e6`, CI `50669543681`: **15/15 testes unitários, 3/3 Playwright E2E e build TypeScript/Vite aprovados**. O painel rejeita horários locais inexistentes/ambíguos em transições DST; o aviso Node DEP0040/punycode permanece não bloqueante.
+
+O agendamento tem validação automatizada de CRUD, filtros, paginação, concorrência e recuperação lógica, mas ainda requer OIDC real, ambiente hospedado, ensaio de queda abrupta e homologação multiplataforma. A documentação de negócio do Acumulado foi consolidada em `ESPECIFICACAO-LIVRO-RAZAO-ACUMULADO.md`: saldo progressivo e fórmula conceitual estão confirmados, porém escopo do fundo, saldo inicial, contribuições, percentuais, rateio e arredondamento continuam sem definição. Não foi criada migration de livro-razão nem integração de pagamentos.
+
+As branches `development` e `platform/online-foundation` permanecem separadas; Neon persistente não foi alterado. **PRODUCTION: HOLD.**
