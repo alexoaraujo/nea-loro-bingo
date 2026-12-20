@@ -172,7 +172,7 @@ internal static class ApuradorTradicionalPostgreSQL
             """
             INSERT INTO etapas_premiacao_rodada (rodada_id, etapa_codigo, ordem)
             SELECT @rodada_id, etapa_codigo,
-                   ROW_NUMBER() OVER (ORDER BY ordem_base)::SMALLINT
+                   ordem_base::SMALLINT
               FROM (
                     SELECT 'UMA_LINHA'::VARCHAR(24) AS etapa_codigo, 1 AS ordem_base
                     UNION ALL
