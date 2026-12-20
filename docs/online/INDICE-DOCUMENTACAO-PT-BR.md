@@ -30,11 +30,12 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 20. [AUD-07 — Auditoria da marcação manual e integridade referencial](AUDITORIA-MARCACAO-MANUAL-E-INTEGRIDADE-REFERENCIAL.md)
 21. [AUD-08 — Auditoria da integridade estrutural do PostgreSQL](AUDITORIA-INTEGRIDADE-ESTRUTURAL-POSTGRESQL.md)
 22. [AUD-09 — Auditoria da imutabilidade das trilhas auditáveis](AUDITORIA-IMUTABILIDADE-TRILHAS-AUDITAVEIS.md)
-23. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
-24. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
-25. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
-26. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
-27. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
+23. [AUD-10 — Auditoria dos papéis e privilégios PostgreSQL](AUDITORIA-PAPEIS-E-PRIVILEGIOS-POSTGRESQL.md)
+24. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
+25. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
+26. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
+27. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
+28. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
 
 ## Regras de idioma e nomenclatura
 
@@ -48,7 +49,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 
 ## Situação atual
 
-A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação posterior na branch `platform/online-foundation` já inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, aplicação React/PWA, salas, rodadas, cartelas, apuração, auditoria inicial e testes automatizados. A execução 262 do CI do servidor aprovou 84/84 testes (persistência 41/41, domínio 36/36 e API 7/7), sem avisos ou erros de compilação. As migrations 013–016 foram validadas no PostgreSQL 18 efêmero; não foram aplicadas ao Neon.
+A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação posterior na branch `platform/online-foundation` já inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, aplicação React/PWA, salas, rodadas, cartelas, apuração, auditoria inicial e testes automatizados. A execução 267 do CI do servidor aprovou 85/85 testes (persistência 42/42, domínio 36/36 e API 7/7), sem avisos ou erros de compilação. Migrations 013–016 e o modelo de privilégios foram validados no PostgreSQL 18 efêmero; nada foi aplicado ao Neon.
 
 O Neon novo permanece isolado e sem migrations aplicadas. O OIDC real, testes de transporte SignalR, E2E de navegador, backup/restauração e homologação multiplataforma continuam pendentes. Não conectar ao banco SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. Produção permanece **BLOQUEADA**.
 
