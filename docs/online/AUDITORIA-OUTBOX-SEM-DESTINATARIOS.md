@@ -1,6 +1,6 @@
 # AUD-21 — Outbox sem destinatários não consome tentativas
 
-**Estado inicial:** correção e teste adicionados; aguardando CI.
+**Estado:** aprovado no CI. Run 50564224188 — SUCCESS; persistência 52/52, domínio 36/36 e API HTTP 13/13, total 101/101.
 
 ## Problema identificado
 
@@ -26,10 +26,10 @@ O publicador tratava uma rodada sem jogadores conectados como falha de publicaç
 
 ## Critérios de aceite
 
-- [ ] Mensagem sem destinatários não consome tentativas.
-- [ ] Reserva é liberada sem permitir ação de publicador diferente.
-- [ ] Mensagem volta a ficar disponível após o prazo.
-- [ ] Suíte integral de CI aprovada.
+- [x] Mensagem sem destinatários não consome tentativas.
+- [x] Reserva é liberada sem permitir ação de publicador diferente.
+- [x] Mensagem volta a ficar disponível após o prazo.
+- [x] Suíte integral aprovada: 52 persistência + 36 domínio + 13 HTTP = 101/101.
 
 **Production: HOLD.**
 
@@ -39,4 +39,4 @@ O publicador tratava uma rodada sem jogadores conectados como falha de publicaç
 - Run 50564095859: suíte de persistência 51/52; falhou somente a comparação exata do instante de disponibilidade.
 - Causa raiz: PostgreSQL TIMESTAMPTZ armazena microssegundos, enquanto DateTimeOffset mantém precisão de ticks de 100 ns. A diferença observada foi de 100 ns; o comportamento de adiamento e os contadores estavam corretos.
 - Correção: comparar o instante na precisão de milissegundos, sem exigir precisão que o banco não armazena.
-- Reexecutar a suíte integral antes de aprovar AUD-21.
+- Correção validada no run 50564224188 — SUCCESS; 101/101 testes aprovados.
