@@ -11,7 +11,8 @@ import type {
   ReivindicacaoGanhadorApi,
   ReivindicacaoGanhadorAuditoriaApi,
   ConfiguracaoPremiacaoRodadaApi,
-  AgendamentoRodadaApi
+  AgendamentoRodadaApi,
+  PaginaAgendamentosRodadaApi
 } from "../modelos";
 
 const baseApi = import.meta.env.VITE_API_URL ?? "";
@@ -120,6 +121,26 @@ export async function obterRodadasSala(token: string, salaId: string): Promise<R
     `/api/v1/salas/${encodeURIComponent(salaId)}/rodadas`, token
   );
   return resposta.rodadas;
+}
+
+export function listarAgendamentos(
+  token: string,
+  filtros: {
+    estado?: string;
+    de?: string;
+    ate?: string;
+    pagina: number;
+    tamanho: number;
+  }
+): Promise<PaginaAgendamentosRodadaApi> {
+  const consulta = new URLSearchParams({
+    pagina: String(filtros.pagina),
+    tamanho: String(filtros.tamanho)
+  });
+  if (filtros.estado) consulta.set("estado", filtros.estado);
+  if (filtros.de) consulta.set("de", filtros.de);
+  if (filtros.ate) consulta.set("ate", filtros.ate);
+  return requisitar(`/api/v1/agendamentos?${consulta.toString()}`, token);
 }
 
 export function obterAgendamentoRodada(token: string, rodadaId: string): Promise<AgendamentoRodadaApi> {
