@@ -305,8 +305,6 @@ public sealed class FabricaApiRuntimeRestritaTeste : WebApplicationFactory<Progr
                 JwtBearerDefaults.AuthenticationScheme, opcoes =>
                 {
                     opcoes.Authority = null;
-                    opcoes.MetadataAddress = null;
-                    opcoes.ConfigurationManager = null;
                     opcoes.RequireHttpsMetadata = false;
                     opcoes.MapInboundClaims = false;
                     opcoes.TokenValidationParameters = new TokenValidationParameters
