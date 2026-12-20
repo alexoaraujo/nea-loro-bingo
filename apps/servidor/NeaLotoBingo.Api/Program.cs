@@ -35,6 +35,7 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
     construtor.Services.AddSingleton<RepositorioSalasPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioMarcacoesManuaisPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioPainelPublicoPostgreSQL>();
+    construtor.Services.AddSingleton<IValidadorRodadaPublica, ValidadorRodadaPublica>();
     construtor.Services.AddSingleton<RepositorioReivindicacoesGanhadorPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioRodadaPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioSorteioPostgreSQL>();
