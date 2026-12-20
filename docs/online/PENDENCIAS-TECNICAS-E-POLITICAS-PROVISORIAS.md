@@ -1421,3 +1421,13 @@ Limites: o ensaio não acessa Neon, SQL Server legado, projeto Sorteio ou clone 
 Pendências subsequentes: executar o job; definir RPO/RTO e retenção; validar custódia externa; preparar runbook específico do Neon após autorização operacional.
 
 **PRODUCTION: HOLD.**
+
+
+## 24. Continuação — recuperação da Outbox após interrupção (AUD-15)
+
+Foi acrescentado o teste de integração ReservaExpiradaPermiteRecuperacaoEImpedeConfirmacaoDoPublicadorAntigo. O cenário reserva uma mensagem por um publicador que simula interrupção, comprova que outro publicador não a recebe antes do vencimento, recupera a mensagem após a expiração, verifica incremento de tentativas e confirma que o publicador antigo não consegue confirmar nem registrar falha sobre a reserva já transferida.
+
+O teste também confirma que o publicador atual consegue concluir a mensagem e que ela deixa de ser reservável após a confirmação.
+
+**Estado:** teste implementado; aguardando execução real no CI. Nenhum teste é declarado aprovado antes da execução.
+
