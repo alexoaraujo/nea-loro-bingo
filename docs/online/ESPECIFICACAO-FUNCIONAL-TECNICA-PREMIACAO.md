@@ -800,3 +800,27 @@ Teste integrado com PostgreSQL 18 descartável:
 - Backup/restauração PostgreSQL 18: SUCCESS.
 
 **Limite restante:** o fluxo público foi comprovado com evento real. Ainda falta cenário negativo integrado que force associação de teste ao grupo de uma rodada privada e prove que o publicador não emite notificação, além de reconexão/cursor e falha abrupta. **PRODUCTION: HOLD.**
+
+
+## 27. Isolamento negativo Outbox — sala privada (20/12/2026)
+
+PR #14 integrado à branch `platform/online-foundation`, merge commit `431e70d85b5335f20819dc20033d04622b362797`.
+
+O teste integrado estendeu o cenário Outbox/SignalR:
+- cria uma rodada privada e persiste uma bola, gerando evento Outbox real;
+- associa artificialmente a conexão de teste ao grupo com nome da rodada privada, simulando uma associação indevida;
+- aguarda o publicador processar e marcar a mensagem como publicada;
+- confirma que nenhuma notificação da rodada privada chegou ao cliente do Hub público;
+- confirma que a rodada privada não é classificada como pública.
+
+A mensagem privada continua sendo processada para o canal privado de participantes; somente a publicação pública é bloqueada.
+
+**CI 423**, run `50645284684`:
+- Persistência PostgreSQL: 65/65.
+- Domínio: 42/42.
+- API HTTP: 32/32.
+- Total: **139/139**, zero falhas/ignorados.
+- Builds: 0 warnings/0 errors.
+- Backup/restauração PostgreSQL 18: SUCCESS.
+
+O comentário de domínio também foi corrigido para registrar que o limite do Acumulado é fixo em 40 bolas. **PRODUCTION: HOLD.**
