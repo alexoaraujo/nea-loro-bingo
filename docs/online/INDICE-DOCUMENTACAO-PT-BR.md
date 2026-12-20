@@ -80,4 +80,9 @@ As branches `development` e `platform/online-foundation` continuam separadas. N�
 
 A branch `platform/online-foundation` contém migration 022, repositório PostgreSQL, trabalhador de segundo plano, API autenticada e testes de integração para o agendamento pontual. A implementação abre a rodada, mas não inicia o sorteio. A especificação e a lista de pendências registram as limitações e os resultados dos pipelines.
 
-Commit de código em avaliação: `c5889169a66add0fffb36bbb037c51f39ca2fc31`. CI de correção `50656525919` ainda aguardava conclusão no momento desta atualização. Não considerar homologado antes do resultado final e dos testes adicionais.
+Commit de código em avaliação: `8fbc514e9288b393715b3f8e90e81eebb9e6adbb`. CI de correção `50656525919` ainda aguardava conclusão no momento desta atualização. Não considerar homologado antes do resultado final e dos testes adicionais.
+
+
+A interface do operador recebeu controles de agendamento e reagendamento com horário local convertido para UTC. CI Web `50657035048` aprovou testes (8/8) e build Vite. O commit seguinte `944fd0fe92eeb7e54bda80fb6b880ce568f229f8` corrige o preenchimento do horário local ao consultar agendamento e seu CI `50657035048` já passou antes desse último ajuste; CI para o ajuste final estava pendente no momento desta atualização.
+
+A revisão do CI do servidor identificou e corrigiu um cast inválido de timestamp na finalização do agendamento. A correção está no commit `8fbc514e9288b393715b3f8e90e81eebb9e6adbb`; run `50657153803` pendente. Não declarar homologação antes do resultado.
