@@ -35,7 +35,7 @@ GRANT USAGE ON SCHEMA public TO nea_loto_migrator, nea_loto_runtime, nea_loto_au
 REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM PUBLIC;
 REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC;
 REVOKE ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
-DO $
+DO $$
 BEGIN
     EXECUTE format(
         'REVOKE CONNECT, TEMPORARY ON DATABASE %I FROM PUBLIC',
@@ -46,7 +46,7 @@ BEGIN
         current_database()
     );
 END;
-$;
+$$;
 
 -- Runtime: leitura e inclusão como padrão; nunca DELETE ou TRUNCATE.
 GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA public TO nea_loto_runtime;
