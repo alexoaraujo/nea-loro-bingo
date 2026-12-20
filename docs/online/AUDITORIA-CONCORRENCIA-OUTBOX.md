@@ -3,7 +3,7 @@
 **Projeto:** NEA Loto Bingo Online  
 **Branch:** `platform/online-foundation`  
 **Idioma:** português do Brasil  
-**Estado:** PRIMEIRA EXECUÇÃO IDENTIFICOU CONTAMINAÇÃO ENTRE DADOS SINTÉTICOS DE TESTES; ISOLAMENTO CORRIGIDO; NOVO CI EM ANDAMENTO.
+**Estado:** APROVADO NO CI APÓS CORREÇÃO DO ISOLAMENTO DA MASSA SINTÉTICA.
 
 ## 1. Objetivo
 
@@ -27,7 +27,17 @@ A primeira execução (run `50560774139`) falhou porque o banco efêmero é comp
 
 **Correção aplicada:** as mensagens sintéticas deste cenário recebem `criada_em_utc` em 2000-01-01, anterior às mensagens dos demais cenários, mantendo `agoraUtc` atual para avaliar corretamente as reservas. Assim, a ordenação determinística faz com que o conjunto isolado seja selecionado primeiro, sem alterar ou apagar mensagens de outros testes.
 
-Novo commit corretivo: `9d72cc1a5638ff2d27de6f484eed5afc2a1dd3ff`. A nova execução CI está pendente.
+Novo commit corretivo: `9d72cc1a5638ff2d27de6f484eed5afc2a1dd3ff`.
+
+### Run 50560901809 — aprovado
+- Commit: `9d72cc1a5638ff2d27de6f484eed5afc2a1dd3ff`.
+- Resultado: **SUCCESS**.
+- Persistência PostgreSQL: 45/45.
+- Domínio: 36/36.
+- API HTTP: 7/7.
+- Total: **88/88 testes aprovados**.
+- Compilações: zero avisos e zero erros.
+- O cenário reservou as 1.000 mensagens em dez lotes de 100, com 1.000 identificadores distintos e 1.000 mensagens reservadas no banco.
 
 ## 4. Critério de aceite
 
