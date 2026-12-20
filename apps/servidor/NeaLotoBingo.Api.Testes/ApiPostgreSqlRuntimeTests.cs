@@ -235,6 +235,25 @@ public sealed class ApiPostgreSqlRuntimeTests
                 Assert.Equal(HttpStatusCode.OK, respostaLista.StatusCode);
                 var corpo = await respostaLista.Content.ReadAsStringAsync();
                 Assert.Contains("Sala Runtime Integrada", corpo);
+
+                using var criarRodada = new HttpRequestMessage(
+                    HttpMethod.Post, $"/api/v1/salas/{salaId}/rodadas");
+                criarRodada.Headers.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue(
+                        "Bearer", CriarToken("oidc|operador-runtime", "operador"));
+                using var respostaRodada = await cliente.SendAsync(criarRodada);
+                Assert.Equal(HttpStatusCode.Created, respostaRodada.StatusCode);
+                using var documentoRodada = JsonDocument.Parse(
+                    await respostaRodada.Content.ReadAsStringAsync());
+                var rodadaId = documentoRodada.RootElement.GetProperty("rodadaId").GetGuid();
+
+                using var consultarPainel = new HttpRequestMessage(
+                    HttpMethod.Get, $"/api/v1/painel-publico/rodadas/{rodadaId}");
+                using var respostaPainel = await cliente.SendAsync(consultarPainel);
+                Assert.Equal(HttpStatusCode.OK, respostaPainel.StatusCode);
+                var corpoPainel = await respostaPainel.Content.ReadAsStringAsync();
+                Assert.Contains("Sala Runtime Integrada", corpoPainel);
+                Assert.Contains("RASCUNHO", corpoPainel);
             }
 
             await using (var runtime = new NpgsqlConnection(runtimeBuilder.ConnectionString))
