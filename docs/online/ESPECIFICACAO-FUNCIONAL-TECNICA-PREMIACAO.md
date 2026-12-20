@@ -844,3 +844,17 @@ O teste automatizado:
 - Backup/restauração PostgreSQL 18: SUCCESS.
 
 **Limite:** o teste valida parada/descartamento e recriação do host, reconexão e reinscrição. Ainda falta simular kill abrupto do processo/contêiner e comprovar recuperação do estado de negócio pelo endpoint/cursor após mensagens perdidas. **PRODUCTION: HOLD.**
+
+
+## 21. Validação automatizada posterior — 20/12/2026
+
+A evolução do agendamento, a consulta geral paginada e a proteção do início do sorteio foram validadas em execuções distintas, sem integração entre branches:
+
+- Servidor CI `50664358349`, commit `40acaf1dea47d54c0946fa711d1644cecc362237`: SUCCESS; integração PostgreSQL 71/71, domínio 42/42, HTTP API 33/33; total 146/146, zero falhas e zero ignorados.
+- Compilações de persistência, API e testes: zero warnings e zero errors.
+- Backup/restauração PostgreSQL 18: SUCCESS.
+- A transição explícita para SORTEANDO e a primeira bola direta a partir de ABERTA exigem dois participantes distintos e ativos. O teste dedicado cobre zero, um e dois participantes.
+- Web CI `50664000131`, commit `84b5f5e4fc547692a4cacfbf189bac8e56bdd974`: SUCCESS; 11/11 testes web e build TypeScript/Vite aprovados. A interface consulta a lista ao abrir e atualiza após criar, reagendar e cancelar.
+- Web CI `50663959001`, commit `b6a775b64c99780df2ebff1a53286ab20450ea9d`: SUCCESS; 11/11 testes web e build aprovados, incluindo testes de filtros, paginação, token e erros HTTP.
+
+**Limites:** esses resultados validam CI em ambientes descartáveis. Não são E2E de navegador contra um provedor OIDC real, não homologam fuso/DST em todos os dispositivos, não transportam saldo do acumulado entre rodadas e não habilitam liquidação financeira. Neon persistente permanece sem alterações. **PRODUCTION: HOLD.**
