@@ -40,11 +40,12 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 30. [AUD-17 — Retentativa exponencial e falha permanente da Outbox](AUDITORIA-RETENTATIVA-OUTBOX-E-FALHA-PERMANENTE.md)
 31. [AUD-18 — Visibilidade operacional e consulta de falhas permanentes da Outbox](AUDITORIA-VISIBILIDADE-OPERACIONAL-OUTBOX.md)
 32. [AUD-19 — Reativação administrativa auditável da Outbox](AUDITORIA-REATIVACAO-ADMINISTRATIVA-OUTBOX.md)
-33. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
-34. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
-35. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
-36. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
-37. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
+33. [AUD-20 — Recuperação da trilha de eventos e autenticação SignalR](AUDITORIA-RECUPERACAO-EVENTOS-SIGNALR.md)
+34. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
+35. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
+36. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
+37. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
+38. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
 
 ## Regras de idioma e nomenclatura
 
