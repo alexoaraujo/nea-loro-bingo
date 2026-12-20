@@ -110,36 +110,45 @@ export function PainelPublico({ rodadaId }: { rodadaId: string }) {
               <h2>Ganhadores</h2>
             </div>
           </div>
-          {painel?.acumulado && (
-
-          <article className="etapa-publica acumulado-publico">
-            <div className="etapa-cabecalho">
-              <div>
-                <span className="rotulo">PREMIAÇÃO PADRÃO</span>
-                <h3>Acumulado / Top Bola</h3>
+          {painel && (
+            <article className="etapa-publica acumulado-publico">
+              <div className="etapa-cabecalho">
+                <div>
+                  <span className="rotulo">PREMIAÇÃO PADRÃO</span>
+                  <h3>Acumulado / Top Bola</h3>
+                </div>
+                <span className={
+                  !painel.acumulado ? "estado aberta" :
+                  painel.acumulado.resultadoCodigo === "ELEGIVEL" ? "estado encerrada" :
+                  "estado sem-ganhador"
+                }>
+                  {!painel.acumulado ? "Aguardando" :
+                   painel.acumulado.resultadoCodigo === "ELEGIVEL" ? "Elegível" :
+                   painel.acumulado.resultadoCodigo === "PRESERVADO" ? "Preservado" : "Sem Bingo"}
+                </span>
               </div>
-              <span className={
-                painel.acumulado.resultadoCodigo === "ELEGIVEL" ? "estado encerrada" :
-                painel.acumulado.resultadoCodigo === "SEM_BINGO" || painel.acumulado.resultadoCodigo === "PRESERVADO"
-                  ? "estado sem-ganhador" : "estado aberta"
-              }>
-                {painel.acumulado.resultadoCodigo === "ELEGIVEL" ? "Elegível" :
-                 painel.acumulado.resultadoCodigo === "PRESERVADO" ? "Preservado" : "Sem Bingo"}
-              </span>
-            </div>
-            {painel.acumulado.resultadoCodigo === "ELEGIVEL" ? (
-              <p>Bingo principal na bola {painel.acumulado.sequenciaBola}. Ganhadores elegíveis ao Acumulado/Top Bola.</p>
-            ) : painel.acumulado.resultadoCodigo === "PRESERVADO" ? (
-              <p>Bingo principal após a bola {painel.acumulado.limiteBolas}. O acumulado permanece preservado para a próxima rodada.</p>
-            ) : (
-              <p>As 90 bolas foram esgotadas sem Bingo principal. O acumulado permanece preservado.</p>
-            )}
-            <small>
-              Limite: {painel.acumulado.limiteBolas} bolas ·
-              Cartelas vencedoras: {painel.acumulado.cartelasVencedoras} ·
-              Jogadores distintos: {painel.acumulado.jogadoresDistintos}
-            </small>
-          </article>
+              {painel.acumulado ? (
+                <>
+                  {painel.acumulado.resultadoCodigo === "ELEGIVEL" ? (
+                    <p>Bingo principal na bola {painel.acumulado.sequenciaBola}. Ganhadores elegíveis ao Acumulado/Top Bola.</p>
+                  ) : painel.acumulado.resultadoCodigo === "PRESERVADO" ? (
+                    <p>Bingo principal após a bola {painel.acumulado.limiteBolas}. O acumulado permanece preservado para a próxima rodada.</p>
+                  ) : (
+                    <p>As 90 bolas foram esgotadas sem Bingo principal. O acumulado permanece preservado.</p>
+                  )}
+                  <small>
+                    Limite fixo: {painel.acumulado.limiteBolas} bolas ·
+                    Cartelas vencedoras: {painel.acumulado.cartelasVencedoras} ·
+                    Jogadores distintos: {painel.acumulado.jogadoresDistintos}
+                  </small>
+                </>
+              ) : (
+                <>
+                  <p>Premiação padrão da rodada. O servidor verificará a elegibilidade após o Bingo principal.</p>
+                  <small>Limite fixo: 40 bolas, inclusive.</small>
+                </>
+              )}
+            </article>
           )}
           {(painel?.etapas ?? []).map((etapa) => {
             const situacao = obterSituacaoEtapaExibicao(
