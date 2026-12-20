@@ -57,8 +57,14 @@ A trilha `eventos_rodada` registra em sequência única transições e bolas sor
 - `008_salas.sql`: salas públicas/privadas e vínculo com rodadas.
 - `009_marcacao_manual_auditavel.sql`: auditoria idempotente de solicitações de marcação manual.
 - `010_reivindicacoes_ganhador.sql`: auditoria de reivindicações sem permitir forjar ganhadores.
+- `011_auditoria_salas.sql`: trilha de alterações de estado das salas.
+- `012_integridade_marcacao_manual.sql`: bola da marcação vinculada à mesma rodada.
+- `013_integridade_rodada_idempotencia_cartela.sql`: chave idempotente vinculada à bola da mesma rodada e revalidação de cartelas.
+- `014_integridade_proprietario_cartela.sql`: propriedade da cartela exigida em marcações, reivindicações e ganhadores.
+- `015_integridade_bola_sequencia_resultado.sql`: número e sequência vinculados à bola persistida.
+- `016_imutabilidade_registros_auditaveis.sql`: trilhas append-only e proteção das etapas encerradas.
 
-As migrations ainda não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
+O script de papéis e privilégios está em `NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/01_papeis_e_grants_neon.sql`; foi testado no CI, mas ainda não aplicado ao Neon. As migrations 001–016 também não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
 
 ## Testes
 
@@ -70,7 +76,7 @@ NEA_TEST_DATABASE_URL="Host=localhost;Database=nea_loto_bingo_teste;Username=pos
 dotnet test apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj
 ```
 
-O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: 33 PostgreSQL + 25 domínio + 6 HTTP = 64/64.
+O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: CI 267 — 42 PostgreSQL + 36 domínio + 7 HTTP = 85/85, sem avisos ou erros de compilação.
 
 ## Limites atuais
 
