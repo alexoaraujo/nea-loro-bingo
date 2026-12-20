@@ -32,3 +32,11 @@ O publicador tratava uma rodada sem jogadores conectados como falha de publicaç
 - [ ] Suíte integral de CI aprovada.
 
 **Production: HOLD.**
+
+
+## Registro de falha e correção — primeira execução CI
+
+- Run 50564095859: suíte de persistência 51/52; falhou somente a comparação exata do instante de disponibilidade.
+- Causa raiz: PostgreSQL TIMESTAMPTZ armazena microssegundos, enquanto DateTimeOffset mantém precisão de ticks de 100 ns. A diferença observada foi de 100 ns; o comportamento de adiamento e os contadores estavam corretos.
+- Correção: comparar o instante na precisão de milissegundos, sem exigir precisão que o banco não armazena.
+- Reexecutar a suíte integral antes de aprovar AUD-21.
