@@ -1919,6 +1919,61 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
 
     [Fact]
+    public async Task HistoricoDeRodadaComAltaCardinalidadeUsaIndiceOrdenado()
+    {
+        var rodadaId = await CriarRodadaAsync("RASCUNHO");
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+
+        // Massa sintética isolada: 50 mil eventos em uma única rodada.
+        // O teste mede o plano real do PostgreSQL, sem depender de um limite
+        // de milissegundos sujeito à variação do executor de CI.
+        await using (var popular = new NpgsqlCommand(
+            """
+            INSERT INTO eventos_rodada
+                (id, rodada_id, sequencia, tipo_evento, estado_anterior,
+                 estado_novo, motivo, ator_referencia, ocorrido_em_utc)
+            SELECT
+                md5(@rodada::text || ':' || serie::text)::uuid,
+                @rodada,
+                serie,
+                'BENCHMARK',
+                NULL,
+                'RASCUNHO',
+                'Evento sintético de teste de desempenho',
+                'teste-desempenho',
+                TIMESTAMPTZ '2026-01-01 00:00:00+00' + serie * INTERVAL '1 millisecond'
+              FROM generate_series(1, 50000) AS serie
+            """, conexao))
+        {
+            popular.Parameters.AddWithValue("rodada", rodadaId);
+            Assert.Equal(50000, await popular.ExecuteNonQueryAsync());
+        }
+
+        await using (var analisar = new NpgsqlCommand(
+            "ANALYZE eventos_rodada", conexao))
+            await analisar.ExecuteNonQueryAsync();
+
+        await using var plano = new NpgsqlCommand(
+            """
+            EXPLAIN (ANALYZE, BUFFERS, COSTS, FORMAT TEXT)
+            SELECT id, sequencia, tipo_evento, ocorrido_em_utc
+              FROM eventos_rodada
+             WHERE rodada_id = @rodada
+             ORDER BY sequencia DESC
+             LIMIT 50
+            """, conexao);
+        plano.Parameters.AddWithValue("rodada", rodadaId);
+        var textoPlano = string.Join(
+            Environment.NewLine,
+            (await plano.ExecuteReaderAsync()).Cast<System.Data.Common.DbDataRecord>()
+                .Select(registro => registro.GetString(0)));
+
+        Assert.Contains("Index Scan", textoPlano, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("uq_eventos_rodada_sequencia", textoPlano, StringComparison.Ordinal);
+        Assert.Contains("Buffers:", textoPlano, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task IndicesDeAuditoriaCobremListagensPorRodadaEOrdemCronologica()
     {
         var esperados = new[]
