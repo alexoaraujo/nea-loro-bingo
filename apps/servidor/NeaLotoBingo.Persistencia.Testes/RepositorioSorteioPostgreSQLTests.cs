@@ -275,6 +275,44 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ReservaExpiradaPermiteRecuperacaoEImpedeConfirmacaoDoPublicadorAntigo()
+    {
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 65, Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow, CancellationToken.None);
+
+        var inicio = DateTimeOffset.UtcNow;
+        var primeiraReserva = await _outbox.ReservarLoteAsync(
+            "publicador-interrompido", 200, TimeSpan.FromSeconds(30),
+            inicio, CancellationToken.None);
+        var mensagem = Assert.Single(primeiraReserva, x => x.AgregadoId == rodadaId);
+        Assert.Equal(1, mensagem.Tentativas);
+
+        var antesDaExpiracao = await _outbox.ReservarLoteAsync(
+            "publicador-recuperacao", 200, TimeSpan.FromMinutes(1),
+            inicio.AddSeconds(29), CancellationToken.None);
+        Assert.DoesNotContain(antesDaExpiracao, x => x.Id == mensagem.Id);
+
+        var aposExpiracao = await _outbox.ReservarLoteAsync(
+            "publicador-recuperacao", 200, TimeSpan.FromMinutes(1),
+            inicio.AddSeconds(31), CancellationToken.None);
+        var recuperada = Assert.Single(aposExpiracao, x => x.Id == mensagem.Id);
+        Assert.Equal(2, recuperada.Tentativas);
+
+        Assert.False(await _outbox.MarcarPublicadaAsync(
+            mensagem.Id, "publicador-interrompido", inicio.AddSeconds(32), CancellationToken.None));
+        Assert.False(await _outbox.RegistrarFalhaAsync(
+            mensagem.Id, "publicador-interrompido", "tentativa obsoleta", CancellationToken.None));
+        Assert.True(await _outbox.MarcarPublicadaAsync(
+            mensagem.Id, "publicador-recuperacao", inicio.AddSeconds(33), CancellationToken.None));
+
+        var aposConfirmacao = await _outbox.ReservarLoteAsync(
+            "publicador-final", 200, TimeSpan.FromMinutes(1),
+            inicio.AddSeconds(34), CancellationToken.None);
+        Assert.DoesNotContain(aposConfirmacao, x => x.Id == mensagem.Id);
+    }
+
+    [Fact]
     public async Task TrilhaUnificadaRecuperaTransicoesEBolasEmSequencia()
     {
         var agora = DateTimeOffset.UtcNow;
