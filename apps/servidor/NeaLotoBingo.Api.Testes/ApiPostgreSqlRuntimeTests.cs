@@ -52,8 +52,9 @@ public sealed class ApiPostgreSqlRuntimeTests
                 $"CREATE ROLE {Q(papel)} LOGIN PASSWORD '{EscaparLiteral(senha)}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;");
             papelCriado = true;
 
+            // Sem OWNER explícito, PostgreSQL atribui o banco ao usuário que executa CREATE DATABASE.
             await ExecutarAsync(bootstrap,
-                $"CREATE DATABASE {Q(banco)} OWNER CURRENT_USER;");
+                $"CREATE DATABASE {Q(banco)};");
             bancoCriado = true;
 
             await ExecutarAsync(bootstrap,
