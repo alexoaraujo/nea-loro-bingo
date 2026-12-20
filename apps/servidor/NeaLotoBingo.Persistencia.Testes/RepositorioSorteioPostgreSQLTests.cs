@@ -190,6 +190,70 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task OutboxReservaMilMensagensEmDezPublicadoresSemDuplicidade()
+    {
+        const int quantidadeMensagens = 1000;
+        const int quantidadePublicadores = 10;
+        var agora = DateTimeOffset.UtcNow;
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        {
+            await using var popular = new NpgsqlCommand(
+                """
+                WITH rodadas_sinteticas AS (
+                    INSERT INTO rodadas (id, estado)
+                    SELECT md5('aud13-rodada-' || serie::text)::uuid, 'RASCUNHO'
+                      FROM generate_series(1, @quantidade) AS serie
+                    RETURNING id
+                )
+                INSERT INTO outbox_mensagens
+                    (id, agregado_id, tipo_evento, conteudo_json,
+                     criada_em_utc, publicada_em_utc, tentativas)
+                SELECT
+                    md5('aud13-outbox-' || row_number() OVER (ORDER BY id)::text)::uuid,
+                    id,
+                    'EVENTO_SINTETICO',
+                    jsonb_build_object('origem', 'teste-concorrencia'),
+                    @agora + row_number() OVER (ORDER BY id) * INTERVAL '1 millisecond',
+                    NULL,
+                    0
+                  FROM rodadas_sinteticas
+                """, conexao);
+            popular.Parameters.AddWithValue("quantidade", quantidadeMensagens);
+            popular.Parameters.AddWithValue("agora", agora);
+            Assert.Equal(quantidadeMensagens, await popular.ExecuteNonQueryAsync());
+        }
+
+        var reservas = await Task.WhenAll(
+            Enumerable.Range(1, quantidadePublicadores).Select(indice =>
+                _outbox.ReservarLoteAsync(
+                    $"publicador-aud13-{indice}",
+                    100,
+                    TimeSpan.FromMinutes(2),
+                    agora,
+                    CancellationToken.None)));
+
+        var mensagens = reservas.SelectMany(lote => lote).ToArray();
+        Assert.Equal(quantidadeMensagens, mensagens.Length);
+        Assert.Equal(quantidadeMensagens, mensagens.Select(mensagem => mensagem.Id).Distinct().Count());
+        Assert.All(reservas, lote => Assert.Equal(100, lote.Count));
+
+        await using var verificar = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT COUNT(*), COUNT(DISTINCT id),
+                   COUNT(*) FILTER (WHERE reservada_por IS NOT NULL)
+              FROM outbox_mensagens
+             WHERE tipo_evento = 'EVENTO_SINTETICO'
+            """, verificar);
+        await using var leitor = await comando.ExecuteReaderAsync();
+        Assert.True(await leitor.ReadAsync());
+        Assert.Equal(quantidadeMensagens, leitor.GetInt64(0));
+        Assert.Equal(quantidadeMensagens, leitor.GetInt64(1));
+        Assert.Equal(quantidadeMensagens, leitor.GetInt64(2));
+    }
+
+    [Fact]
     public async Task FalhaDePublicacaoLiberaMensagemParaNovaTentativa()
     {
         var rodadaId = await CriarRodadaAsync("ABERTA");
