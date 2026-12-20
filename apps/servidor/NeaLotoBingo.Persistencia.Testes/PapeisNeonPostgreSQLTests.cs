@@ -145,6 +145,9 @@ public sealed class PapeisNeonPostgreSQLTests
             Assert.True(await ScalarAsync<bool>(
                 conexaoExecucao,
                 "SELECT has_table_privilege('nea_loto_runtime', c.oid, 'UPDATE') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'agendamentos_rodada';"));
+            Assert.True(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT has_table_privilege('nea_loto_runtime', c.oid, 'UPDATE') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'configuracoes_premiacao_rodada';"));
             Assert.False(await ScalarAsync<bool>(
                 conexaoExecucao,
                 "SELECT has_table_privilege('nea_loto_runtime', c.oid, 'DELETE') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'agendamentos_rodada';"));
