@@ -97,6 +97,38 @@ public sealed class RepositorioOutboxPostgreSQL(NpgsqlDataSource fonteDados)
         return mensagens;
     }
 
+    public async Task<bool> AdiarSemDestinatariosAsync(
+        Guid mensagemId,
+        string identificadorPublicador,
+        DateTimeOffset agoraUtc,
+        TimeSpan atraso,
+        CancellationToken cancellationToken)
+    {
+        ValidarPublicador(identificadorPublicador);
+        if (mensagemId == Guid.Empty)
+            throw new ArgumentException("Identificador da mensagem inválido.", nameof(mensagemId));
+        if (atraso <= TimeSpan.Zero || atraso > TimeSpan.FromMinutes(10))
+            throw new ArgumentOutOfRangeException(nameof(atraso), "O adiamento deve ser positivo e limitado a 10 minutos.");
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var comando = new NpgsqlCommand("""
+            UPDATE outbox_mensagens
+               SET reservada_por = NULL,
+                   reservada_ate_utc = NULL,
+                   tentativas = GREATEST(tentativas - 1, 0),
+                   tentativas_ciclo = GREATEST(tentativas_ciclo - 1, 0),
+                   disponivel_em_utc = @disponivel
+             WHERE id = @id
+               AND reservada_por = @publicador
+               AND publicada_em_utc IS NULL
+               AND falha_permanente_em_utc IS NULL
+            """, conexao);
+        comando.Parameters.AddWithValue("id", mensagemId);
+        comando.Parameters.AddWithValue("publicador", identificadorPublicador);
+        comando.Parameters.AddWithValue("disponivel", agoraUtc.Add(atraso));
+        return await comando.ExecuteNonQueryAsync(cancellationToken) == 1;
+    }
+
     public async Task<bool> MarcarPublicadaAsync(
         Guid mensagemId,
         string identificadorPublicador,
