@@ -2682,7 +2682,7 @@ PR #6 integrado à `platform/online-foundation`, merge commit `bf9f8d25dd2d6383b
 
 ### Pendências atualizadas
 
-1. Testar recuperação da Consolação após reinício e idempotência da bola seguinte.
+1. Executar teste de reinício real do processo/contêiner, falha abrupta e recuperação com banco persistido; o teste atual usa nova instância de repositório.
 2. Integrar o painel público ao WebSocket; a atualização atual é periódica.
 3. Testar sincronização por cursor de eventos, desconexão e reconexão.
 4. Implementar livro-razão/histórico de saldo acumulado, somente após definição de saldo inicial e contribuições.
@@ -2691,3 +2691,17 @@ PR #6 integrado à `platform/online-foundation`, merge commit `bf9f8d25dd2d6383b
 7. Aplicar migrations 020/021 somente após pré-checagem, backup/restore e autorização explícita.
 
 **Estado:** elegibilidade do Acumulado persistida e exibida; nenhuma liquidação financeira. **PRODUCTION: HOLD.**
+
+
+## Atualização — PR #7 integrado; recuperação lógica e idempotência testadas (20/12/2026)
+
+- PR #7 integrado; merge commit `255fbc45da42cc138802dd56c8016820af7bd5bc`.
+- CI 404, run `50641421366`: persistência 64/64, domínio 42/42, HTTP 19/19; total 125/125, zero falhas/ignorados, builds sem warnings/errors e backup/restauração PostgreSQL 18 SUCCESS.
+- Nova instância do repositório retomou a Consolação depois do Bingo principal.
+- Reprocessamento da bola com a mesma chave não duplicou ganhadores.
+- Bingo principal na bola 90 encerrou Consolação como SEM_GANHADOR e preservou o Acumulado.
+- Jogador não autorizado recebeu 403 ao tentar configurar modalidades especiais.
+
+O teste de reinício usa nova instância de repositório no mesmo banco descartável. Ainda falta simular encerramento abrupto e reinício real do processo/contêiner, além de validar WebSocket e reconexão.
+
+**Pendências:** WebSocket do painel, cursor de eventos, desconexão/reconexão, livro-razão e política financeira, homologação integrada. **PRODUCTION: HOLD.**
