@@ -234,3 +234,8 @@ O CI `50683609672` encontrou falha nos 9 testes OIDC porque a fixture xUnit exig
 ### Segundo ajuste de fixture xUnit
 
 O CI `50683788821` falhou porque xUnit exige que a classe usada como class fixture tenha um único construtor público; a inclusão de sobrecarga parametrizada também não é aceita. Corrigido no commit `bf0f15a474260516737cc272b8993aeb1c5f191d`: a fixture mantém construtor implícito único e recebe o override LKG por propriedade definida antes de `CreateClient()`. Nova execução CI automática pendente.
+
+
+### Ajuste do teste de configuração antes do host
+
+O CI `50683981094` confirmou que xUnit não aceita múltiplos construtores públicos em class fixtures. A fixture voltou a ter somente construtor implícito sem parâmetros. O teste de configuração LKG agora define temporariamente a variável de ambiente antes de criar o `WebApplicationFactory`, garantindo que `WebApplication.CreateBuilder` a leia no momento correto; o valor anterior é restaurado em `finally`. Commit `9bc138d51fd90b9d1ca94db179ec672e688bfe41`; CI `50684234752` em execução.
