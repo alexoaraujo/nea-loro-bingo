@@ -1261,3 +1261,33 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 - Teste confirmou rejeição de número divergente na marcação aceita e de sequência divergente em etapa encerrada e ganhador.
 - AUD-08 (migrations 013–015) concluída quanto às correções implementadas e testes automatizados. Revisões adicionais de índices/consultas e privilégios continuam pendentes.
 - Nenhuma migration 013–015 aplicada ao Neon. Produção permanece BLOQUEADA.
+
+
+## 18. Continuação — imutabilidade das trilhas auditáveis (AUD-09)
+
+### 18.1 Migration 016
+- Criada `016_imutabilidade_registros_auditaveis.sql`.
+- Gatilhos bloqueiam UPDATE, DELETE e TRUNCATE em bolas sorteadas, chaves de idempotência, eventos de rodada, eventos de sala, ganhadores, solicitações de marcação manual, reivindicações e números de cartela.
+- SQLSTATE de bloqueio: 55000.
+- Etapas de premiação não podem ser excluídas; sua única transição de atualização permitida é ABERTA para ENCERRADA. Etapa encerrada não pode ser reaberta ou alterada.
+- A migração não altera registros existentes.
+
+### 18.2 Falhas e correções de testes
+- Runs 259–261 falharam porque um teste anterior da AUD-08 tentava excluir uma posição de cartela para simular movimentação. A nova regra bloqueou corretamente a exclusão.
+- A expectativa do teste foi atualizada: agora tenta movimentar diretamente uma posição e confirma SQLSTATE 55000, verificando que ambas as cartelas continuam com 15 posições.
+- A migration foi revisada e a execução final passou.
+
+### 18.3 Resultado final
+- Run 262 — ID `50557915456`, commit `d4dfb2faaa3e415121aae7c84385b250b37d065f`: **SUCCESS**.
+- Persistência PostgreSQL 41/41, domínio 36/36, API HTTP 7/7 — **84/84 testes**.
+- Zero avisos e zero erros de compilação.
+- Criado documento `AUDITORIA-IMUTABILIDADE-TRILHAS-AUDITAVEIS.md` e atualizado índice oficial pt-BR.
+
+### 18.4 Próximas atividades
+1. Revisar política de mutabilidade de metadados de cartelas, participantes, rodadas e salas.
+2. Concluir modelo de papéis PostgreSQL e grants mínimos.
+3. Provar runtime sem DDL/alteração de trilhas e auditor somente leitura.
+4. Preparar backup independente e teste de restauração.
+5. Homologar OIDC real, SignalR, E2E e navegadores/dispositivos.
+
+**Migration 016 não aplicada ao Neon. Bancos legados preservados. Produção BLOQUEADA.**
