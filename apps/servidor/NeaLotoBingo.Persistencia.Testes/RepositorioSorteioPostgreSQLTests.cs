@@ -1532,6 +1532,51 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 () => reivindicacao.ExecuteNonQueryAsync());
             Assert.Equal("23503", erro.SqlState);
         }
+
+        var bolaId = Guid.NewGuid();
+        await using (var bola = new NpgsqlCommand(
+            """
+            INSERT INTO bolas_sorteadas
+                (id, rodada_id, sequencia, numero, ocorrido_em_utc)
+            VALUES (@id, @rodada, 1, 1, @agora)
+            """, conexao))
+        {
+            bola.Parameters.AddWithValue("id", bolaId);
+            bola.Parameters.AddWithValue("rodada", rodadaId);
+            bola.Parameters.AddWithValue("agora", agora);
+            await bola.ExecuteNonQueryAsync();
+        }
+
+        await using (var etapa = new NpgsqlCommand(
+            """
+            INSERT INTO etapas_premiacao_rodada (rodada_id, etapa_codigo, ordem)
+            VALUES (@rodada, 'UMA_LINHA', 1)
+            """, conexao))
+        {
+            etapa.Parameters.AddWithValue("rodada", rodadaId);
+            await etapa.ExecuteNonQueryAsync();
+        }
+
+        await using (var ganhador = new NpgsqlCommand(
+            """
+            INSERT INTO ganhadores
+                (id, rodada_id, etapa_codigo, cartela_id, usuario_sub,
+                 bola_id, sequencia_bola, validado_em_utc)
+            VALUES
+                (@id, @rodada, 'UMA_LINHA', @cartela, @usuario,
+                 @bola, 1, @agora)
+            """, conexao))
+        {
+            ganhador.Parameters.AddWithValue("id", Guid.NewGuid());
+            ganhador.Parameters.AddWithValue("rodada", rodadaId);
+            ganhador.Parameters.AddWithValue("cartela", cartela.Id);
+            ganhador.Parameters.AddWithValue("usuario", intruso);
+            ganhador.Parameters.AddWithValue("bola", bolaId);
+            ganhador.Parameters.AddWithValue("agora", agora);
+            var erro = await Assert.ThrowsAsync<PostgresException>(
+                () => ganhador.ExecuteNonQueryAsync());
+            Assert.Equal("23503", erro.SqlState);
+        }
     }
 
     private async Task<Guid> CriarRodadaAsync(string estado)
