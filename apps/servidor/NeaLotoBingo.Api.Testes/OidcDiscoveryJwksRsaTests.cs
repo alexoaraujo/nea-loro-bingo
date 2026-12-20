@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -21,6 +22,13 @@ namespace NeaLotoBingo.Api.Testes;
 /// </summary>
 public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
 {
+    private readonly bool? _usarLkg;
+
+    public FabricaApiOidcRsaTeste(bool? usarLkg = null)
+    {
+        _usarLkg = usarLkg;
+    }
+
     public const string Emissor = "https://oidc-local.nea.invalid/";
     public const string Audiencia = "https://api-local.nea.invalid";
     public const string Kid = "nea-oidc-rsa-test-2026";
@@ -36,6 +44,14 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        if (_usarLkg.HasValue)
+        {
+            builder.ConfigureAppConfiguration((_, configuracao) =>
+                configuracao.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION"] = _usarLkg.Value.ToString()
+                }));
+        }
         builder.ConfigureTestServices(servicos =>
         {
             servicos.Configure<JwtBearerOptions>(
@@ -161,6 +177,20 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
     }
 
     [Fact]
+    public void LkgPermaneceHabilitadoPorPadraoQuandoNaoConfigurado()
+    {
+        using var fabrica = new FabricaApiOidcRsaTeste();
+        using var cliente = fabrica.CreateClient();
+        var opcoesJwt = fabrica.Services
+            .GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
+            .Get(JwtBearerDefaults.AuthenticationScheme);
+        var gerenciador = Assert.IsAssignableFrom<BaseConfigurationManager>(
+            opcoesJwt.ConfigurationManager);
+
+        Assert.True(gerenciador.UseLastKnownGoodConfiguration);
+    }
+
+    [Fact]
     public async Task DiscoveryEJwksRS256ValidamTokenEIdentidade()
     {
         using var requisicao = CriarRequisicao(
@@ -192,16 +222,16 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
     public async Task ChaveNovaForcaAtualizacaoDoJwksEValidaToken()
     {
         // Uma fábrica isolada garante que o cache de metadados/JWKS comece vazio.
-        using var fabricaIsolada = new FabricaApiOidcRsaTeste();
+        using var fabricaIsolada = new FabricaApiOidcRsaTeste(usarLkg: false);
         using var clienteIsolado = fabricaIsolada.CreateClient();
 
-        // O teste de retirada mede a política estrita, sem fallback LKG.
+        // A configuração real do Program deve aplicar a política estrita solicitada.
         var opcoesJwt = fabricaIsolada.Services
             .GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
             .Get(JwtBearerDefaults.AuthenticationScheme);
         var gerenciadorConfiguracao = Assert.IsAssignableFrom<BaseConfigurationManager>(
             opcoesJwt.ConfigurationManager);
-        gerenciadorConfiguracao.UseLastKnownGoodConfiguration = false;
+        Assert.False(gerenciadorConfiguracao.UseLastKnownGoodConfiguration);
 
         FabricaApiOidcRsaTeste.ReiniciarContagemJwks();
         FabricaApiOidcRsaTeste.PublicarSomenteChaveAtual = true;
