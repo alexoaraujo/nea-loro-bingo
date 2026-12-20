@@ -11,7 +11,8 @@ namespace NeaLotoBingo.Api.Premiacao;
 public sealed record ConfigurarPremiacaoRodadaRequest(
     bool QuadraHabilitada,
     bool DuplaLinhaHabilitada,
-    bool BingoConsolacaoHabilitado);
+    bool BingoConsolacaoHabilitado,
+    int LimiteAcumuladoEmBolas = 40);
 
 public static class RotasPremiacaoRodada
 {
@@ -40,7 +41,8 @@ public static class RotasPremiacaoRodada
                 var configuracao = new ConfiguracaoPremiacaoRodada(
                     requisicao.QuadraHabilitada,
                     requisicao.DuplaLinhaHabilitada,
-                    requisicao.BingoConsolacaoHabilitado);
+                    requisicao.BingoConsolacaoHabilitado,
+                    requisicao.LimiteAcumuladoEmBolas);
 
                 await rodadas.ConfigurarPremiacaoAsync(
                     rodadaId, configuracao, ator,

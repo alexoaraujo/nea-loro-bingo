@@ -36,7 +36,13 @@ internal static class ApuradorTradicionalPostgreSQL
         var cartelas = await ObterCartelasAtivasAsync(
             conexao, transacao, rodadaId, cancelamento);
         if (cartelas.Count == 0)
+        {
+            if (sequenciaBola == 90)
+                await RegistrarAcumuladoSemBingoAsync(
+                    conexao, transacao, rodadaId, bolaId, sequenciaBola,
+                    configuracao.LimiteAcumuladoEmBolas, ocorridoEmUtc, cancelamento);
             return;
+        }
 
         var numerosSorteados = await ObterNumerosSorteadosAsync(
             conexao, transacao, rodadaId, cancelamento);
@@ -96,6 +102,14 @@ internal static class ApuradorTradicionalPostgreSQL
                 conexao, transacao, rodadaId, etapaCodigo, vencedores,
                 bolaId, sequenciaBola, numeroBola, ocorridoEmUtc, cancelamento);
 
+            if (etapa == EtapaPremiacaoTradicional.CartelaCheia)
+            {
+                await RegistrarResultadoAcumuladoAsync(
+                    conexao, transacao, rodadaId, bolaId, sequenciaBola,
+                    configuracao.LimiteAcumuladoEmBolas, vencedores,
+                    ocorridoEmUtc, cancelamento);
+            }
+
             if (etapa == EtapaPremiacaoTradicional.CartelaCheia
                 && configuracao.BingoConsolacaoHabilitado)
             {
@@ -103,6 +117,13 @@ internal static class ApuradorTradicionalPostgreSQL
                     conexao, transacao, rodadaId, bolaId, sequenciaBola,
                     numeroBola, ocorridoEmUtc, cancelamento);
             }
+        }
+
+        if (sequenciaBola == 90)
+        {
+            await RegistrarAcumuladoSemBingoAsync(
+                conexao, transacao, rodadaId, bolaId, sequenciaBola,
+                configuracao.LimiteAcumuladoEmBolas, ocorridoEmUtc, cancelamento);
         }
 
         if (sequenciaReferenciaConsolacao.HasValue
@@ -145,10 +166,11 @@ internal static class ApuradorTradicionalPostgreSQL
         bool quadra;
         bool duplaLinha;
         bool consolacao;
+        int limiteAcumulado;
         await using (var comando = new NpgsqlCommand(
             """
             SELECT quadra_habilitada, dupla_linha_habilitada,
-                   bingo_consolacao_habilitado
+                   bingo_consolacao_habilitado, limite_acumulado_bolas
               FROM configuracoes_premiacao_rodada
              WHERE rodada_id = @rodada_id
              FOR UPDATE
@@ -161,12 +183,14 @@ internal static class ApuradorTradicionalPostgreSQL
             quadra = leitor.GetBoolean(0);
             duplaLinha = leitor.GetBoolean(1);
             consolacao = leitor.GetBoolean(2);
+            limiteAcumulado = leitor.GetInt16(3);
         }
 
         var configuracao = new ConfiguracaoPremiacaoRodada(
             quadraHabilitada: quadra,
             duplaLinhaHabilitada: duplaLinha,
-            bingoConsolacaoHabilitado: consolacao);
+            bingoConsolacaoHabilitado: consolacao,
+            limiteAcumuladoEmBolas: limiteAcumulado);
 
         await using (var comando = new NpgsqlCommand(
             """
@@ -368,6 +392,159 @@ internal static class ApuradorTradicionalPostgreSQL
         await RegistrarEventoEtapaAsync(
             conexao, transacao, rodadaId, "BINGO_CONSOLACAO", vencedores,
             bolaId, sequenciaBola, numeroBola, ocorridoEmUtc, cancelamento);
+    }
+
+    private static async Task RegistrarResultadoAcumuladoAsync(
+        NpgsqlConnection conexao,
+        NpgsqlTransaction transacao,
+        Guid rodadaId,
+        Guid bolaId,
+        int sequenciaBola,
+        int limiteBolas,
+        IReadOnlyList<GanhadorEtapa> vencedores,
+        DateTimeOffset ocorridoEmUtc,
+        CancellationToken cancelamento)
+    {
+        var codigo = sequenciaBola <= limiteBolas ? "ELEGIVEL" : "PRESERVADO";
+        var quantidadeCartelas = vencedores.Count;
+        var quantidadeJogadores = vencedores.Select(x => x.UsuarioSub).Distinct(StringComparer.Ordinal).Count();
+
+        await using var comando = new NpgsqlCommand(
+            """
+            INSERT INTO resultados_acumulado_rodada
+                (rodada_id, resultado_codigo, bola_id, sequencia_bola,
+                 limite_bolas, cartelas_vencedoras, jogadores_distintos, registrado_em_utc)
+            VALUES
+                (@rodada_id, @codigo, @bola_id, @sequencia_bola,
+                 @limite, @cartelas, @jogadores, @registrado)
+            ON CONFLICT (rodada_id) DO NOTHING
+            RETURNING rodada_id
+            """, conexao, transacao);
+        comando.Parameters.AddWithValue("rodada_id", rodadaId);
+        comando.Parameters.AddWithValue("codigo", codigo);
+        comando.Parameters.AddWithValue("bola_id", bolaId);
+        comando.Parameters.AddWithValue("sequencia_bola", checked((short)sequenciaBola));
+        comando.Parameters.AddWithValue("limite", checked((short)limiteBolas));
+        comando.Parameters.AddWithValue("cartelas", quantidadeCartelas);
+        comando.Parameters.AddWithValue("jogadores", quantidadeJogadores);
+        comando.Parameters.AddWithValue("registrado", ocorridoEmUtc);
+        if (await comando.ExecuteScalarAsync(cancelamento) is not Guid)
+            return;
+
+        await RegistrarEventoAcumuladoAsync(
+            conexao, transacao, rodadaId, codigo, bolaId, sequenciaBola,
+            limiteBolas, quantidadeCartelas, quantidadeJogadores,
+            ocorridoEmUtc, cancelamento);
+    }
+
+    private static async Task RegistrarAcumuladoSemBingoAsync(
+        NpgsqlConnection conexao,
+        NpgsqlTransaction transacao,
+        Guid rodadaId,
+        Guid bolaId,
+        int sequenciaBola,
+        int limiteBolas,
+        DateTimeOffset ocorridoEmUtc,
+        CancellationToken cancelamento)
+    {
+        await using var comando = new NpgsqlCommand(
+            """
+            INSERT INTO resultados_acumulado_rodada
+                (rodada_id, resultado_codigo, bola_id, sequencia_bola,
+                 limite_bolas, cartelas_vencedoras, jogadores_distintos, registrado_em_utc)
+            VALUES
+                (@rodada_id, 'SEM_BINGO', @bola_id, @sequencia_bola,
+                 @limite, 0, 0, @registrado)
+            ON CONFLICT (rodada_id) DO NOTHING
+            RETURNING rodada_id
+            """, conexao, transacao);
+        comando.Parameters.AddWithValue("rodada_id", rodadaId);
+        comando.Parameters.AddWithValue("bola_id", bolaId);
+        comando.Parameters.AddWithValue("sequencia_bola", checked((short)sequenciaBola));
+        comando.Parameters.AddWithValue("limite", checked((short)limiteBolas));
+        comando.Parameters.AddWithValue("registrado", ocorridoEmUtc);
+        if (await comando.ExecuteScalarAsync(cancelamento) is not Guid)
+            return;
+
+        await RegistrarEventoAcumuladoAsync(
+            conexao, transacao, rodadaId, "SEM_BINGO", bolaId,
+            sequenciaBola, limiteBolas, 0, 0, ocorridoEmUtc, cancelamento);
+    }
+
+    private static async Task RegistrarEventoAcumuladoAsync(
+        NpgsqlConnection conexao,
+        NpgsqlTransaction transacao,
+        Guid rodadaId,
+        string resultadoCodigo,
+        Guid bolaId,
+        int sequenciaBola,
+        int limiteBolas,
+        int quantidadeCartelas,
+        int quantidadeJogadores,
+        DateTimeOffset ocorridoEmUtc,
+        CancellationToken cancelamento)
+    {
+        var eventoId = Guid.NewGuid();
+        int sequenciaEvento;
+        await using (var comando = new NpgsqlCommand(
+            "SELECT COALESCE(MAX(sequencia), 0) + 1 FROM eventos_rodada WHERE rodada_id = @rodada_id",
+            conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            sequenciaEvento = Convert.ToInt32(await comando.ExecuteScalarAsync(cancelamento));
+        }
+
+        var motivo = resultadoCodigo switch
+        {
+            "ELEGIVEL" => $"Acumulado/Top Bola elegível: Bingo principal na bola {sequenciaBola}.",
+            "PRESERVADO" => $"Acumulado preservado: Bingo principal após o limite de {limiteBolas} bolas.",
+            _ => "Acumulado preservado: rodada encerrada sem Bingo principal."
+        };
+
+        await using (var comando = new NpgsqlCommand(
+            """
+            INSERT INTO eventos_rodada
+                (id, rodada_id, sequencia, tipo_evento, estado_anterior,
+                 estado_novo, motivo, ator_referencia, ocorrido_em_utc)
+            VALUES
+                (@id, @rodada_id, @sequencia, 'ACUMULADO_RESULTADO_APURADO',
+                 'SORTEANDO', 'SORTEANDO', @motivo, 'sistema:apuracao', @ocorrido)
+            """, conexao, transacao))
+        {
+            comando.Parameters.AddWithValue("id", eventoId);
+            comando.Parameters.AddWithValue("rodada_id", rodadaId);
+            comando.Parameters.AddWithValue("sequencia", sequenciaEvento);
+            comando.Parameters.AddWithValue("motivo", motivo);
+            comando.Parameters.AddWithValue("ocorrido", ocorridoEmUtc);
+            await comando.ExecuteNonQueryAsync(cancelamento);
+        }
+
+        var conteudo = JsonSerializer.Serialize(new
+        {
+            evento_id = eventoId,
+            rodada_id = rodadaId,
+            sequencia = sequenciaEvento,
+            tipo_evento = "ACUMULADO_RESULTADO_APURADO",
+            resultado_codigo = resultadoCodigo,
+            bola_id = bolaId,
+            sequencia_bola = sequenciaBola,
+            limite_bolas = limiteBolas,
+            cartelas_vencedoras = quantidadeCartelas,
+            jogadores_distintos = quantidadeJogadores
+        });
+
+        await using var comandoOutbox = new NpgsqlCommand(
+            """
+            INSERT INTO outbox_mensagens
+                (id, agregado_id, tipo_evento, conteudo_json, criada_em_utc)
+            VALUES
+                (@id, @rodada_id, 'ACUMULADO_RESULTADO_APURADO', @conteudo, @criada)
+            """, conexao, transacao);
+        comandoOutbox.Parameters.AddWithValue("id", Guid.NewGuid());
+        comandoOutbox.Parameters.AddWithValue("rodada_id", rodadaId);
+        comandoOutbox.Parameters.AddWithValue("conteudo", NpgsqlDbType.Jsonb, conteudo);
+        comandoOutbox.Parameters.AddWithValue("criada", ocorridoEmUtc.AddTicks(60));
+        await comandoOutbox.ExecuteNonQueryAsync(cancelamento);
     }
 
     private static async Task<List<CartelaDistribuida>> ObterCartelasAtivasAsync(

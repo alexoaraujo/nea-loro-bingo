@@ -1854,6 +1854,14 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             Assert.Equal(0L, Convert.ToInt64(await ganhadores.ExecuteScalarAsync()));
         }
 
+        await using (var acumulado = new NpgsqlCommand(
+            "SELECT resultado_codigo FROM resultados_acumulado_rodada WHERE rodada_id = @rodada",
+            conexao))
+        {
+            acumulado.Parameters.AddWithValue("rodada", rodadaId);
+            Assert.Equal("SEM_BINGO", (string?)await acumulado.ExecuteScalarAsync());
+        }
+
         await using (var etapas = new NpgsqlCommand(
             """
             SELECT COUNT(*)
@@ -1878,6 +1886,160 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 agora.AddMinutes(2), CancellationToken.None));
     }
 
+
+    [Theory]
+    [InlineData(39, 40, "ELEGIVEL")]
+    [InlineData(40, 40, "ELEGIVEL")]
+    [InlineData(41, 40, "PRESERVADO")]
+    [InlineData(41, 41, "ELEGIVEL")]
+    public async Task AcumuladoTopBolaRespeitaLimiteConfigurado(
+        int bolaAlvo,
+        int limiteConfigurado,
+        string resultadoEsperado)
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador-top-bola", agora, CancellationToken.None);
+        const string jogadorPrincipal = "oidc|jogador-top-bola-principal";
+        const string jogadorSecundario = "oidc|jogador-top-bola-secundario";
+        await _participacoes.AssociarAsync(rodadaId, jogadorPrincipal, "oidc|operador-top-bola", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(rodadaId, jogadorSecundario, "oidc|operador-top-bola", agora, CancellationToken.None);
+        await _jogadores.SalvarPerfilAsync(jogadorPrincipal, "Top Bola Principal", agora, CancellationToken.None);
+        await _jogadores.SalvarPerfilAsync(jogadorSecundario, "Top Bola Secundário", agora, CancellationToken.None);
+
+        var cartelaPrincipal = GeradorCartela15.GerarCartela90();
+        var cartelaSecundaria = GeradorCartela15.GerarCartela90();
+        await _cartelas.DistribuirAsync(
+            CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, jogadorPrincipal, 1, cartelaPrincipal, agora),
+            CancellationToken.None);
+        await _cartelas.DistribuirAsync(
+            CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, jogadorSecundario, 1, cartelaSecundaria, agora),
+            CancellationToken.None);
+
+        await _rodadas.ConfigurarPremiacaoAsync(
+            rodadaId,
+            new ConfiguracaoPremiacaoRodada(limiteAcumuladoEmBolas: limiteConfigurado),
+            "oidc|operador-top-bola", agora.AddMilliseconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador-top-bola", false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador-top-bola", false, agora.AddSeconds(2), CancellationToken.None);
+
+        var numerosPrincipal = cartelaPrincipal.Compacta3x5.Numeros;
+        var numerosSecundaria = cartelaSecundaria.Compacta3x5.Numeros.ToHashSet();
+        var complementares = Enumerable.Range(1, 90)
+            .Where(numero => !numerosPrincipal.Contains(numero)
+                && !numerosSecundaria.Contains(numero))
+            .Take(bolaAlvo - 15)
+            .ToArray();
+        Assert.Equal(bolaAlvo - 15, complementares.Length);
+
+        var sequencia = numerosPrincipal.Take(14)
+            .Concat(complementares)
+            .Append(numerosPrincipal[14])
+            .ToArray();
+        Assert.Equal(bolaAlvo, sequencia.Length);
+
+        for (var indice = 0; indice < sequencia.Length; indice++)
+        {
+            await _repositorio.PersistirProximaBolaAsync(
+                rodadaId, sequencia[indice], $"top-bola-{bolaAlvo}-{indice}",
+                agora.AddSeconds(3 + indice), CancellationToken.None);
+        }
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT resultado_codigo, sequencia_bola, limite_bolas,
+                   cartelas_vencedoras, jogadores_distintos
+              FROM resultados_acumulado_rodada
+             WHERE rodada_id = @rodada
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada", rodadaId);
+        await using var leitor = await comando.ExecuteReaderAsync();
+        Assert.True(await leitor.ReadAsync());
+        Assert.Equal(resultadoEsperado, leitor.GetString(0));
+        Assert.Equal(bolaAlvo, Convert.ToInt32(leitor.GetInt16(1)));
+        Assert.Equal(limiteConfigurado, Convert.ToInt32(leitor.GetInt16(2)));
+        Assert.Equal(1, leitor.GetInt32(3));
+        Assert.Equal(1, leitor.GetInt32(4));
+    }
+
+    [Fact]
+    public async Task EmpateNoBingoPrincipalRegistraTodasAsCartelasEJogadoresNoTopBola()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync("oidc|operador-top-bola-empate", agora, CancellationToken.None);
+        const string jogadorUm = "oidc|top-bola-empate-um";
+        const string jogadorDois = "oidc|top-bola-empate-dois";
+        await _participacoes.AssociarAsync(rodadaId, jogadorUm, "oidc|operador-top-bola-empate", agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(rodadaId, jogadorDois, "oidc|operador-top-bola-empate", agora, CancellationToken.None);
+        await _jogadores.SalvarPerfilAsync(jogadorUm, "Top Bola Empate Um", agora, CancellationToken.None);
+        await _jogadores.SalvarPerfilAsync(jogadorDois, "Top Bola Empate Dois", agora, CancellationToken.None);
+
+        Cartela90 cartelaUm;
+        Cartela90 cartelaDois;
+        int numeroFinal;
+        int[] numerosEmpatados;
+        for (var tentativa = 0; ; tentativa++)
+        {
+            if (tentativa >= 100)
+                throw new InvalidOperationException("Não foi possível gerar cartelas distintas com número comum.");
+            cartelaUm = GeradorCartela15.GerarCartela90();
+            cartelaDois = GeradorCartela15.GerarCartela90();
+            var comuns = cartelaUm.Compacta3x5.Numeros
+                .Intersect(cartelaDois.Compacta3x5.Numeros)
+                .ToArray();
+            if (comuns.Length is < 1 or >= 15)
+                continue;
+            numeroFinal = comuns[0];
+            numerosEmpatados = cartelaUm.Compacta3x5.Numeros
+                .Concat(cartelaDois.Compacta3x5.Numeros)
+                .Distinct()
+                .Where(numero => numero != numeroFinal)
+                .Order()
+                .Append(numeroFinal)
+                .ToArray();
+            break;
+        }
+
+        await _cartelas.DistribuirAsync(
+            CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, jogadorUm, 1, cartelaUm, agora),
+            CancellationToken.None);
+        await _cartelas.DistribuirAsync(
+            CartelaDistribuida.Criar(Guid.NewGuid(), rodadaId, jogadorDois, 1, cartelaDois, agora),
+            CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador-top-bola-empate", false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador-top-bola-empate", false, agora.AddSeconds(2), CancellationToken.None);
+
+        for (var indice = 0; indice < numerosEmpatados.Length; indice++)
+        {
+            await _repositorio.PersistirProximaBolaAsync(
+                rodadaId, numerosEmpatados[indice], $"top-bola-empate-{indice}",
+                agora.AddSeconds(3 + indice), CancellationToken.None);
+        }
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT resultado_codigo, sequencia_bola,
+                   cartelas_vencedoras, jogadores_distintos
+              FROM resultados_acumulado_rodada
+             WHERE rodada_id = @rodada
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada", rodadaId);
+        await using var leitor = await comando.ExecuteReaderAsync();
+        Assert.True(await leitor.ReadAsync());
+        Assert.Equal("ELEGIVEL", leitor.GetString(0));
+        Assert.Equal(numerosEmpatados.Length, Convert.ToInt32(leitor.GetInt16(1)));
+        Assert.Equal(2, leitor.GetInt32(2));
+        Assert.Equal(2, leitor.GetInt32(3));
+    }
 
     [Fact]
     public async Task ChaveDeIdempotenciaNaoPodeApontarParaBolaDeOutraRodada()
@@ -2679,6 +2841,24 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         {
             comando.Parameters.AddWithValue("rodada", rodadaId);
             Assert.Equal(jogadorConsolacao, (string)(await comando.ExecuteScalarAsync())!);
+        }
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT resultado_codigo, sequencia_bola,
+                   cartelas_vencedoras, jogadores_distintos
+              FROM resultados_acumulado_rodada
+             WHERE rodada_id = @rodada
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("rodada", rodadaId);
+            await using var leitor = await comando.ExecuteReaderAsync();
+            Assert.True(await leitor.ReadAsync());
+            Assert.Equal("ELEGIVEL", leitor.GetString(0));
+            Assert.Equal(15, Convert.ToInt32(leitor.GetInt16(1)));
+            Assert.Equal(1, leitor.GetInt32(2));
+            Assert.Equal(1, leitor.GetInt32(3));
         }
     }
 

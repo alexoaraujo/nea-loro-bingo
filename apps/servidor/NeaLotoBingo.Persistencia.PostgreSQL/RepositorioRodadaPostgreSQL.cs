@@ -137,13 +137,14 @@ public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
                  bingo_consolacao_habilitado, limite_acumulado_bolas,
                  configurada_por, configurada_em_utc)
             VALUES
-                (@rodada_id, 1, @quadra, @dupla_linha, @consolacao, 40,
+                (@rodada_id, 1, @quadra, @dupla_linha, @consolacao, @limite_acumulado,
                  @ator, @agora)
             ON CONFLICT (rodada_id) DO UPDATE
                SET versao = configuracoes_premiacao_rodada.versao + 1,
                    quadra_habilitada = EXCLUDED.quadra_habilitada,
                    dupla_linha_habilitada = EXCLUDED.dupla_linha_habilitada,
                    bingo_consolacao_habilitado = EXCLUDED.bingo_consolacao_habilitado,
+                   limite_acumulado_bolas = EXCLUDED.limite_acumulado_bolas,
                    configurada_por = EXCLUDED.configurada_por,
                    configurada_em_utc = EXCLUDED.configurada_em_utc
              WHERE configuracoes_premiacao_rodada.congelada_em_utc IS NULL
@@ -153,6 +154,7 @@ public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
             comando.Parameters.AddWithValue("quadra", configuracao.QuadraHabilitada);
             comando.Parameters.AddWithValue("dupla_linha", configuracao.DuplaLinhaHabilitada);
             comando.Parameters.AddWithValue("consolacao", configuracao.BingoConsolacaoHabilitado);
+            comando.Parameters.AddWithValue("limite_acumulado", checked((short)configuracao.LimiteAcumuladoEmBolas));
             comando.Parameters.AddWithValue("ator", atorReferencia);
             comando.Parameters.AddWithValue("agora", agoraUtc);
             if (await comando.ExecuteNonQueryAsync(cancellationToken) != 1)
