@@ -2194,3 +2194,58 @@ Nenhuma conexão foi aberta ao Neon e nenhum banco persistente foi alterado. O s
 4. Preservar divergência entre branches; nenhuma integração automática.
 
 **Conclusão:** CI 357 aprovado: **106/106 testes**, zero falhas e zero ignorados; teste de privilégios com administrador não-superusuário aprovado em PostgreSQL 18 descartável; backup/restauração sintéticos aprovados. **PRODUCTION: HOLD.**
+
+
+## 50. Resultado do CI 361 — bootstrap, migrations e grants com administrador não-superusuário — 2026-12-20
+
+### 50.1 Resultado final
+
+- Run: **361**, ID `50627713176`.
+- Branch: `platform/online-foundation`.
+- Commit testado: `186f5b7b33a88c0863043ef665d2ed70c6015b29`.
+- Resultado global: **SUCCESS**.
+- Job de compilação/testes: **SUCCESS**.
+- Job de backup/restauração PostgreSQL 18: **SUCCESS**.
+
+### 50.2 Testes e compilação
+
+| Suíte | Aprovados | Falhas | Ignorados |
+|---|---:|---:|---:|
+| Persistência / integração PostgreSQL 18 | 52 | 0 | 0 |
+| Domínio | 36 | 0 | 0 |
+| API HTTP | 18 | 0 | 0 |
+| **Total** | **106** | **0** | **0** |
+
+Compilações da persistência, API e projetos de testes: **0 warnings e 0 errors**.
+
+### 50.3 Fluxo completo de bootstrap validado
+
+O teste de segurança, em segundo cluster PostgreSQL 18 descartável, executou a sequência completa:
+
+1. Criou administrador de teste com `CREATEROLE`, sem `SUPERUSER`.
+2. Criou banco temporário pertencente ao administrador.
+3. Executou `00_bootstrap_proprietario_neon.sql` como administrador.
+4. Aplicou as migrations 001–019 na ordem numérica, usando a mesma identidade administrativa com `SET ROLE nea_loto_owner`.
+5. Executou `01_papeis_e_grants_neon.sql` como administrador, sem `SUPERUSER`.
+6. Conectou-se como runtime, audit_reader e migrator e confirmou os privilégios positivos e negativos, inclusive default privileges para tabela criada depois.
+7. Removeu banco e papéis temporários.
+
+O resultado confirma que o fluxo de bootstrap e migração não depende de aplicar as migrations como superusuário. Os testes negativos registraram mensagens esperadas de negação de escrita/criação; todas foram verificadas por asserções e a suíte concluiu aprovada.
+
+### 50.4 Artefatos
+
+- Testes: `testes-servidor-dotnet`, ID `17365989243`, SHA-256 `81140578a61f04ddb2c70bf777fdffb8819858aaaeb37462b32e559b25e0000d`.
+- Backup/restauração: `evidencia-backup-restauracao-postgresql`, ID `17366249390`, SHA-256 `fba7921860915451649d21d53fdb2ea486a67ddc5ce228dfc1e844468cf56007`.
+
+### 50.5 Limites
+
+A sequência completa está validada no PostgreSQL 18 descartável do CI, sob o modelo de permissões testado. Ainda não está comprovado que o papel administrativo real do Neon tenha exatamente as mesmas permissões para `CREATEROLE`, associação `ADMIN OPTION`, transferência do schema `public` e grants no banco. Nenhuma consulta de alteração foi executada no Neon e nenhum banco persistente foi modificado.
+
+### 50.6 Próximas ações
+
+1. Fazer pré-checagem somente leitura no Neon para identificar papel administrativo, propriedade do banco/schema e permissões disponíveis.
+2. Comparar o resultado com os pré-requisitos do guia `GUIA-BOOTSTRAP-E-PRIVILEGIOS-POSTGRESQL.md`.
+3. Preparar backup, restauração e plano de reversão específicos do Neon antes de qualquer DDL; aguardar autorização explícita.
+4. Continuar matriz funcional do legado e homologação dos fluxos de jogador/operador/administrador.
+
+**Conclusão:** CI 361 aprovado: **106/106 testes**, zero falhas e zero ignorados; bootstrap, migrations sob owner e grants sob administrador CREATEROLE não-superusuário validados em PostgreSQL 18 descartável; backup/restauração sintéticos aprovados. **PRODUCTION: HOLD.**
