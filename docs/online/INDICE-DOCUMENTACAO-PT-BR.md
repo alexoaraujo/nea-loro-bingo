@@ -222,3 +222,10 @@ CI `50686479995` (run 106), commit `6c0d8cd5d5c24eb17d6f8c494c1acb8286b659e3`: S
 ### Painel público — recuperação após reconexão SignalR
 
 A função de recuperação do painel foi extraída para `recuperarPainelPublicoAposReconexao`: reinscreve a rodada no grupo SignalR e, em seguida, chama o carregamento HTTP do estado público atual. Foram adicionados testes para garantir a ordem e para não marcar o painel como recuperado quando a reinscrição falha. Commit `85e06a7f5c82402c855f884aa94bffa238b9550a`; CI web `50686886099` (run 108) pendente. O E2E com servidor/API real ainda não foi implementado.
+
+
+### CI web 108 — recuperação do painel público
+
+CI `50686886099` (run 108), commit `85e06a7f5c82402c855f884aa94bffa238b9550a`: SUCCESS — Vitest 17/17, Playwright 3/3 e build. O helper `recuperarPainelPublicoAposReconexao` reinscreve a rodada no SignalR e só então consulta novamente o endpoint HTTP de estado; teste adicional confirma que falha de reinscrição não marca o painel como recuperado. Sem avisos de depreciação.
+
+Ainda pendente: E2E dedicado de reconexão com API/servidor real, reinício do servidor com estado persistido e recuperação de eventos Outbox pendentes.
