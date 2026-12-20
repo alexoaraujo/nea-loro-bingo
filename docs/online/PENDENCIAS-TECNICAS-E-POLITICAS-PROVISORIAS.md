@@ -1449,7 +1449,7 @@ Identificada ausência de intervalo progressivo e de limite de tentativas na Out
 
 Política padrão provisória: 5 segundos de atraso-base, teto de 1 hora e 10 tentativas. Ao atingir o limite, a mensagem é preservada, marcada como falha permanente e excluída da reserva automática. Não há exclusão de mensagens.
 
-**Estado:** implementação registrada; aguardando execução real do CI. Migration 018 não aplicada ao Neon. Painel, alertas, consulta/reativação operacional e trilha auditável de reprocessamento permanecem pendentes.
+**Resultado real:** run 50562888596 — SUCCESS. Persistência 48/48, domínio 36/36 e API HTTP 7/7 — total 91/91. Compilações sem avisos ou erros. Migration 018 validada no PostgreSQL 18 efêmero; não aplicada ao Neon. Painel, alertas, consulta/reativação operacional e trilha auditável de reprocessamento permanecem pendentes.
 
 
 ### 26.1 Causa raiz da primeira execução AUD-17 e correção
@@ -1457,4 +1457,4 @@ Política padrão provisória: 5 segundos de atraso-base, teto de 1 hora e 10 te
 - Runs 50562702953 e 50562706101 falharam porque DEFAULT CURRENT_TIMESTAMP em disponivel_em_utc podia ficar ligeiramente à frente do relógio lógico fornecido pelo chamador; a Outbox não disponibilizava imediatamente as mensagens recém-criadas.
 - A falha contaminou também os testes de reserva concorrente e de retentativa, pois mensagens sintéticas permaneceram pendentes na fila.
 - Correção: DEFAULT '-infinity' na migration 018. Mensagens novas ficam disponíveis imediatamente; somente o registro de falha programa uma data futura de retentativa.
-- Reexecutar a suíte integral e registrar o resultado. Não avançar para homologação enquanto a execução não passar.
+- Run 50562888596 — SUCCESS após a correção. A suíte integral passou com 91/91 testes; a migration 018 foi aplicada no PostgreSQL 18 efêmero. O Neon permanece intocado.
