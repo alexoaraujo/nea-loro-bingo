@@ -33,7 +33,7 @@ async function requisitar<T>(
 
   if (!resposta.ok) {
     const detalhe = await resposta.text();
-    throw new Error(detalhe || `Falha HTTP ${resposta.status}`);
+    throw new Error(`HTTP ${resposta.status}: ${detalhe || "Falha na requisição."}`);
   }
 
   if (resposta.status === 204) return undefined as T;
