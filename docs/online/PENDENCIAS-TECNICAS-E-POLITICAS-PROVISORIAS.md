@@ -1308,8 +1308,13 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 - Run 266 — ID `50558194658`: FAILURE por delimitador DO incorreto no script SQL (o bloco tinha `DO $` em vez de `DO $$`).
 - Causa: substituição textual interpretou `$$` como marcador especial.
 - Correção: restaurados delimitadores `DO $$ ... $$;`.
-- Run 267 — ID `50558327710`, commit `c18cc6e1aa7d656da5e98b878711f445361b7b47`: SUCCESS.
-- Persistência 42/42, domínio 36/36, API 7/7 — **85/85 testes**.
+- Run 267 — ID `50558327710`, commit `c18cc6e1aa7d656da5e98b878711f445361b7b47`: SUCCESS; 85/85 testes.
+- Endurecimento posterior: CONNECT/TEMPORARY de PUBLIC revogados; acesso ao schema e EXECUTE de funções revogados de PUBLIC; grants explícitas aos papéis.
+- Run 274 falhou por delimitador DO inválido após substituição textual; corrigido.
+- Run 276 falhou por escopo de variável no teste ACL; corrigido.
+- Run 277 — ID `50559074405`, commit `8ebe074b192b48bbf95197a60b2fb16c067f20a8`: SUCCESS.
+- Persistência 43/43, domínio 36/36, API 7/7 — **86/86 testes**.
+- O teste verifica ACLs de PUBLIC, runtime com SELECT/INSERT/UPDATE operacional permitido e negação de DDL/DELETE/alteração de bola, audit reader sem escrita e migrator somente após SET ROLE owner.
 - Zero avisos e zero erros de compilação.
 
 ### 19.3 Pendências para Neon
