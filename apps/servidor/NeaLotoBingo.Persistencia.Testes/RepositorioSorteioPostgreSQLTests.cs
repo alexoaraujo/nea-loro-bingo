@@ -119,6 +119,46 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PrimeiraBolaDiretaExigeDoisJogadoresAtivos()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync(
+            "oidc|operador-sorteio-minimo-direto", agora, CancellationToken.None);
+
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparar rodada.", "oidc|operador-sorteio-minimo-direto", false,
+            agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Abrir rodada.", "oidc|operador-sorteio-minimo-direto", false,
+            agora.AddSeconds(2), CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _repositorio.PersistirProximaBolaAsync(
+                rodadaId, 47, "sorteio-minimo-zero", agora.AddSeconds(3), CancellationToken.None));
+
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|sorteio-minimo-jogador-1",
+            "oidc|operador-sorteio-minimo-direto", agora.AddSeconds(4), CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _repositorio.PersistirProximaBolaAsync(
+                rodadaId, 47, "sorteio-minimo-um", agora.AddSeconds(5), CancellationToken.None));
+
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|sorteio-minimo-jogador-2",
+            "oidc|operador-sorteio-minimo-direto", agora.AddSeconds(6), CancellationToken.None);
+
+        var bola = await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 47, "sorteio-minimo-dois", agora.AddSeconds(7), CancellationToken.None);
+
+        Assert.Equal(1, bola.Sequencia);
+        Assert.Equal(47, bola.Numero);
+        Assert.Equal("SORTEANDO", await ObterEstadoAsync(rodadaId));
+    }
+
+    [Fact]
     public async Task PersistenciaGravaBolaEPermiteReplayIdempotente()
     {
         var rodadaId = await CriarRodadaAsync("ABERTA");
