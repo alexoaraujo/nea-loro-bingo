@@ -1681,6 +1681,127 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         }
     }
 
+
+    [Fact]
+    public async Task RegistrosDeSorteioEAuditoriaSaoImutaveis()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync(
+            "oidc|operador-aud016", agora, CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador-aud016", false,
+            agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador-aud016", false,
+            agora.AddSeconds(2), CancellationToken.None);
+
+        var bola = await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 37, "imutabilidade-bola-aud016",
+            agora.AddSeconds(3), CancellationToken.None);
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+
+        await using (var alterarBola = new NpgsqlCommand(
+            "UPDATE bolas_sorteadas SET numero = numero WHERE id = @id", conexao))
+        {
+            alterarBola.Parameters.AddWithValue("id", bola.EventoId);
+            var erro = await Assert.ThrowsAsync<PostgresException>(
+                () => alterarBola.ExecuteNonQueryAsync());
+            Assert.Equal("55000", erro.SqlState);
+        }
+
+        await using (var alterarEvento = new NpgsqlCommand(
+            "UPDATE eventos_rodada SET motivo = motivo WHERE id = @id", conexao))
+        {
+            alterarEvento.Parameters.AddWithValue("id", bola.EventoId);
+            var erro = await Assert.ThrowsAsync<PostgresException>(
+                () => alterarEvento.ExecuteNonQueryAsync());
+            Assert.Equal("55000", erro.SqlState);
+        }
+
+        await using (var excluirChave = new NpgsqlCommand(
+            "DELETE FROM chaves_idempotencia WHERE rodada_id = @rodada AND chave = @chave",
+            conexao))
+        {
+            excluirChave.Parameters.AddWithValue("rodada", rodadaId);
+            excluirChave.Parameters.AddWithValue("chave", "imutabilidade-bola-aud016");
+            var erro = await Assert.ThrowsAsync<PostgresException>(
+                () => excluirChave.ExecuteNonQueryAsync());
+            Assert.Equal("55000", erro.SqlState);
+        }
+    }
+
+    [Fact]
+    public async Task EtapaEncerradaNaoPodeSerReabertaNemAlterada()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync(
+            "oidc|operador-etapa-aud016", agora, CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", "oidc|operador-etapa-aud016", false,
+            agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", "oidc|operador-etapa-aud016", false,
+            agora.AddSeconds(2), CancellationToken.None);
+        var bola = await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 38, "imutabilidade-etapa-aud016",
+            agora.AddSeconds(3), CancellationToken.None);
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using (var encerrar = new NpgsqlCommand(
+            """
+            UPDATE etapas_premiacao_rodada
+               SET estado = 'ENCERRADA',
+                   bola_id = @bola,
+                   sequencia_bola = @sequencia,
+                   encerrada_em_utc = @agora
+             WHERE rodada_id = @rodada
+               AND etapa_codigo = 'UMA_LINHA'
+            """, conexao))
+        {
+            encerrar.Parameters.AddWithValue("bola", bola.EventoId);
+            encerrar.Parameters.AddWithValue("sequencia", bola.Sequencia);
+            encerrar.Parameters.AddWithValue("agora", agora.AddSeconds(4));
+            encerrar.Parameters.AddWithValue("rodada", rodadaId);
+            Assert.Equal(1, await encerrar.ExecuteNonQueryAsync());
+        }
+
+        await using (var reabrir = new NpgsqlCommand(
+            """
+            UPDATE etapas_premiacao_rodada
+               SET estado = 'ABERTA',
+                   bola_id = NULL,
+                   sequencia_bola = NULL,
+                   encerrada_em_utc = NULL
+             WHERE rodada_id = @rodada
+               AND etapa_codigo = 'UMA_LINHA'
+            """, conexao))
+        {
+            reabrir.Parameters.AddWithValue("rodada", rodadaId);
+            var erro = await Assert.ThrowsAsync<PostgresException>(
+                () => reabrir.ExecuteNonQueryAsync());
+            Assert.Equal("55000", erro.SqlState);
+        }
+
+        await using (var alterarFechamento = new NpgsqlCommand(
+            """
+            UPDATE etapas_premiacao_rodada
+               SET encerrada_em_utc = encerrada_em_utc + INTERVAL '1 second'
+             WHERE rodada_id = @rodada
+               AND etapa_codigo = 'UMA_LINHA'
+            """, conexao))
+        {
+            alterarFechamento.Parameters.AddWithValue("rodada", rodadaId);
+            var erro = await Assert.ThrowsAsync<PostgresException>(
+                () => alterarFechamento.ExecuteNonQueryAsync());
+            Assert.Equal("55000", erro.SqlState);
+        }
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
