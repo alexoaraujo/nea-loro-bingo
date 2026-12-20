@@ -3340,12 +3340,15 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         }
 
         var resultados = await Task.WhenAll(Reagendar(), Cancelar());
-        Assert.Single(resultados.Where(x => x != "BLOQUEADO"));
+        Assert.Contains("CANCELADO", resultados);
+        Assert.DoesNotContain("NAO_ENCONTRADO", resultados);
+        Assert.All(resultados, resultado => Assert.Contains(
+            resultado, new[] { "REAGENDADO", "CANCELADO", "BLOQUEADO" }));
 
         var final = await _agendamentos.ObterPorRodadaAsync(rodadaId, CancellationToken.None);
         Assert.NotNull(final);
-        Assert.Contains(final.Estado, new[] { "AGENDADO", "CANCELADO" });
-        if (final.Estado == "AGENDADO")
+        Assert.Equal("CANCELADO", final.Estado);
+        if (resultados.Contains("REAGENDADO"))
             Assert.Equal(agora.AddHours(2).ToUnixTimeSeconds(), final.ProgramadaParaUtc.ToUnixTimeSeconds());
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
@@ -3353,7 +3356,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             "SELECT COUNT(*) FROM eventos_agendamento_rodada WHERE agendamento_id = @id",
             conexao);
         comando.Parameters.AddWithValue("id", criado.Id);
-        Assert.Equal(2, Convert.ToInt32(await comando.ExecuteScalarAsync()));
+        var eventosEsperados = 1 + resultados.Count(x => x is "REAGENDADO" or "CANCELADO");
+        Assert.Equal(eventosEsperados, Convert.ToInt32(await comando.ExecuteScalarAsync()));
     }
 
     [Fact]
