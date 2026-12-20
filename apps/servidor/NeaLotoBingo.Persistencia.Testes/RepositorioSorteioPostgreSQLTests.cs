@@ -380,6 +380,64 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
 
     [Fact]
+    public async Task ReativacaoOutboxPreservaTentativasTotaisERegistraAuditoriaImutavel()
+    {
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        var agora = DateTimeOffset.UtcNow;
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 68, Guid.NewGuid().ToString("N"), agora, CancellationToken.None);
+
+        var lote = await _outbox.ReservarLoteAsync(
+            "publicador-aud19", 200, TimeSpan.FromMinutes(1), agora, CancellationToken.None);
+        var mensagem = Assert.Single(lote, item => item.AgregadoId == rodadaId);
+
+        Assert.True(await _outbox.RegistrarFalhaAsync(
+            mensagem.Id, "publicador-aud19", "falha que exige análise", CancellationToken.None,
+            agora, maxTentativas: 1, atrasoBase: TimeSpan.FromSeconds(1),
+            atrasoMaximo: TimeSpan.FromSeconds(2)));
+
+        Assert.True(await _outbox.ReativarFalhaPermanenteAsync(
+            mensagem.Id, "oidc|administrador-aud19",
+            "Correção da integração externa confirmada.", agora.AddSeconds(1),
+            CancellationToken.None));
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT tentativas, tentativas_ciclo, falha_permanente_em_utc IS NULL
+              FROM outbox_mensagens
+             WHERE id = @id
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("id", mensagem.Id);
+            await using var leitor = await comando.ExecuteReaderAsync();
+            Assert.True(await leitor.ReadAsync());
+            Assert.Equal(1, leitor.GetInt32(0));
+            Assert.Equal(0, leitor.GetInt32(1));
+            Assert.True(leitor.GetBoolean(2));
+        }
+
+        var registros = await _outbox.ListarReprocessamentosAsync(
+            mensagem.Id, CancellationToken.None);
+        var auditoria = Assert.Single(registros);
+        Assert.Equal("oidc|administrador-aud19", auditoria.AtorSub);
+        Assert.Equal("Correção da integração externa confirmada.", auditoria.Motivo);
+        Assert.Equal(1, auditoria.TentativasAnteriores);
+
+        var novaReserva = await _outbox.ReservarLoteAsync(
+            "publicador-aud19-retry", 200, TimeSpan.FromMinutes(1),
+            agora.AddSeconds(2), CancellationToken.None);
+        var recuperada = Assert.Single(novaReserva, item => item.Id == mensagem.Id);
+        Assert.Equal(2, recuperada.Tentativas);
+
+        Assert.False(await _outbox.ReativarFalhaPermanenteAsync(
+            mensagem.Id, "oidc|administrador-aud19",
+            "Tentativa repetida sem falha terminal.", agora.AddSeconds(3),
+            CancellationToken.None));
+    }
+
+
+    [Fact]
     public async Task ReservaExpiradaPermiteRecuperacaoEImpedeConfirmacaoDoPublicadorAntigo()
     {
         var rodadaId = await CriarRodadaAsync("ABERTA");
