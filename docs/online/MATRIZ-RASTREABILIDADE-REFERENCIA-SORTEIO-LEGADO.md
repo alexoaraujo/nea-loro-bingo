@@ -1,8 +1,8 @@
 # Matriz de rastreabilidade — referência funcional do Sorteio.exe
 
 **Referência de origem:** `Referencia_Tecnica_Completa_Sorteio_Bingo.docx`, versão 1.0, 19/12/2026.  
-**Código avaliado:** branch `platform/online-foundation`, commit `c138e88864355b5e54309fc4b1eb0cf7018be11a`.  
-**Última validação CI:** run 375 — 108/108 testes.  
+**Código avaliado:** branch `platform/online-foundation`, commit `4f1a8ad9c7176c02eb91e7ea23d6062eafbb2d87`.  
+**Última validação CI:** CI 426 — 140/140 testes.  
 **Idioma:** português do Brasil.  
 **Estado do produto:** desenvolvimento; Production HOLD.
 
@@ -20,7 +20,7 @@ A aprovação do CI 371 comprova as suítes executadas, não a homologação int
 
 | ID | Requisito da referência | Estado no NEA Loto Bingo | Evidência no código atual | Lacuna / decisão necessária |
 |---|---|---|---|---|
-| RF-01 | Programar sala e rodada, com ciclo de vida controlado | **Parcial — requisito confirmado** | Rotas de salas; `RepositorioRodadaPostgreSQL`; máquina de estados | Agendamento está aprovado. Falta persistência de data/hora programada, fuso de apresentação, idempotência do agendador, auditoria e testes de conflito/alteração/cancelamento. Recorrência não foi definida. |
+| RF-01 | Programar sala e rodada, com ciclo de vida controlado | **Requisito confirmado; implementação pendente** | `ESPECIFICACAO-AGENDAMENTO-DE-RODADAS.md`; rotas de salas; `RepositorioRodadaPostgreSQL`; máquina de estados | Agendamento pontual aprovado. Padrão técnico seguro: o horário abre a rodada para participação, sem sortear bola automaticamente; operador inicia o sorteio. Faltam migration, trabalhador persistente, lease, idempotência, API, interface e testes concorrentes/recuperação. Recorrência não definida. |
 | RF-02 | Cadastro, autenticação e identificação do jogador | **Parcial** | Rotas de jogadores; JWT/OIDC; políticas Jogador/Operador/Administrador | A API usa identidade autenticada e `sub`; falta homologação completa com provedor OIDC real e fluxo de perfil ponta a ponta. |
 | RF-03 | Participação do jogador na rodada | **Implementado e testado — mínimo de 2** | `participantes_rodada`; `RepositorioRodadaPostgreSQL`; `RepositorioParticipacaoRodadaPostgreSQL`; testes PostgreSQL do CI 375 | A transição para `SORTEANDO` exige dois usuários distintos e não revogados. Associação, revogação e início bloqueiam a mesma linha da rodada para serializar operações. Testes cobrem zero, um, dois e revogado. Falta ensaio concorrente distribuído específico e regra de entrada tardia. |
 | RF-04 | Compra, reserva e confirmação de cartelas | **Não implementado** | Existe distribuição operacional de cartelas, sem compra ou reserva | Não há estados completos de reserva/compra/confirmação, cobrança, expiração ou estorno. Não criar fluxo financeiro por inferência. |
