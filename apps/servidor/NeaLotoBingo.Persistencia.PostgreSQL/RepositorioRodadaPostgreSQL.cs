@@ -10,6 +10,14 @@ namespace NeaLotoBingo.Persistencia.PostgreSQL;
 /// Persiste a máquina de estados com bloqueio por rodada e trilha append-only.
 /// Todas as transições e a mensagem Outbox são confirmadas na mesma transação.
 /// </summary>
+public sealed record ConfiguracaoPremiacaoRodadaPersistida(
+    bool QuadraHabilitada,
+    bool DuplaLinhaHabilitada,
+    bool BingoConsolacaoHabilitado,
+    int LimiteAcumuladoEmBolas,
+    bool Congelada,
+    DateTimeOffset ConfiguradaEmUtc);
+
 public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
 {
     private readonly NpgsqlDataSource _fonteDados =
@@ -176,6 +184,41 @@ public sealed class RepositorioRodadaPostgreSQL(NpgsqlDataSource fonteDados)
             atorReferencia, agoraUtc, cancellationToken);
 
         await transacao.CommitAsync(cancellationToken);
+    }
+
+    public async Task<ConfiguracaoPremiacaoRodadaPersistida?> ObterConfiguracaoPremiacaoAsync(
+        Guid rodadaId,
+        CancellationToken cancellationToken)
+    {
+        if (rodadaId == Guid.Empty)
+            throw new ArgumentException("O identificador da rodada é obrigatório.", nameof(rodadaId));
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var comando = new NpgsqlCommand(
+            """
+            SELECT quadra_habilitada, dupla_linha_habilitada,
+                   bingo_consolacao_habilitado, limite_acumulado_bolas,
+                   congelada_em_utc, configurada_em_utc
+              FROM configuracoes_premiacao_rodada
+             WHERE rodada_id = @rodada_id
+            """, conexao);
+        comando.Parameters.AddWithValue("rodada_id", rodadaId);
+        await using var leitor = await comando.ExecuteReaderAsync(cancellationToken);
+        if (!await leitor.ReadAsync(cancellationToken))
+            return null;
+
+        var limite = leitor.GetInt16(3);
+        if (limite != 40)
+            throw new InvalidOperationException(
+                "A configuração persistida do Acumulado diverge da regra fixa de 40 bolas.");
+
+        return new ConfiguracaoPremiacaoRodadaPersistida(
+            leitor.GetBoolean(0),
+            leitor.GetBoolean(1),
+            leitor.GetBoolean(2),
+            limite,
+            !leitor.IsDBNull(4),
+            leitor.GetFieldValue<DateTimeOffset>(5));
     }
 
     public async Task<TransicaoRodada> TransicionarAsync(

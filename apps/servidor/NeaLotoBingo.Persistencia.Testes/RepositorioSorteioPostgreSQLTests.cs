@@ -2711,9 +2711,18 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await _rodadas.ConfigurarPremiacaoAsync(
             rodadaId, ConfiguracaoPremiacaoRodada.Padrao,
             "oidc|operador-config", agora, CancellationToken.None);
+        var antes = await _rodadas.ObterConfiguracaoPremiacaoAsync(rodadaId, CancellationToken.None);
+        Assert.NotNull(antes);
+        Assert.False(antes.Congelada);
+        Assert.Equal(40, antes.LimiteAcumuladoEmBolas);
+
         await _repositorio.PersistirProximaBolaAsync(
             rodadaId, 13, "config-congelada-primeira-bola", agora.AddSeconds(1),
             CancellationToken.None);
+
+        var depois = await _rodadas.ObterConfiguracaoPremiacaoAsync(rodadaId, CancellationToken.None);
+        Assert.NotNull(depois);
+        Assert.True(depois.Congelada);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _rodadas.ConfigurarPremiacaoAsync(

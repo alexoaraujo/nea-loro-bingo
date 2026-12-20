@@ -263,6 +263,18 @@ public sealed class AutorizacaoHttpTests : IClassFixture<FabricaApiTeste>
     }
 
     [Fact]
+    public async Task JogadorNaoPodeConsultarConfiguracaoDePremiacoesEspeciais()
+    {
+        using var requisicao = new HttpRequestMessage(
+            HttpMethod.Get, $"/api/v1/rodadas/{Guid.NewGuid()}/premiacao");
+        requisicao.Headers.Add("X-Test-Role", "jogador");
+
+        var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
+    }
+
+    [Fact]
     public async Task JogadorNaoPodeConfigurarPremiacoesEspeciaisDaRodada()
     {
         using var requisicao = new HttpRequestMessage(
