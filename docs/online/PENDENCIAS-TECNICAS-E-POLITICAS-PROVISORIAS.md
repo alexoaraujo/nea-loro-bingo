@@ -1983,3 +1983,38 @@ Foi lido o documento `Referencia_Tecnica_Completa_Sorteio_Bingo.docx` (versão 1
 6. Manter branches divergentes sem integração automática e bancos persistentes intocados.
 
 **Estado:** teste de privilégios criado e aguardando CI; conciliação funcional registrada. **PRODUCTION: HOLD.**
+
+
+## 44. Incidente CI 347 e correção do fluxo de privilégios — 2026-12-20
+
+### 44.1 Evidência da falha
+
+- Run **50626744323** (347), commit `52ab3c0418c1161a260b2b861db96fb2e3ba2190`.
+- Compilação da persistência, API e projeto de testes: sucesso.
+- Testes PostgreSQL: **52 aprovados, 1 reprovado**.
+- Falha: `42501: permission denied for table bolas_sorteadas`, durante a execução do script de papéis com administrador não-superusuário.
+- Backup/restauração sintéticos: job concluído com sucesso.
+
+A falha foi real e não foi mascarada. O administrador de teste era membro do papel proprietário com `SET TRUE`, mas `INHERIT FALSE`; as concessões/revogações de privilégios dos objetos foram executadas sem assumir explicitamente o papel que possui as tabelas.
+
+### 44.2 Correção aplicada
+
+Na branch `platform/online-foundation`:
+
+- Commit `77551bdd30bcac98cdd6323cf708e6c6d9bda632`: ajustou o vínculo do administrador com o papel proprietário para habilitar `SET ROLE`.
+- Commit `98c138fa293150b5df35a8b7bab2d1d2420019e6`: reescreveu o teste para reproduzir o bootstrap mais fielmente: o administrador CREATEROLE cria o papel owner e recebe a associação automática do PostgreSQL; migrations são executadas como owner em banco descartável; o script é executado como administrador não-superusuário.
+- Commit `60b1450421e53832de26ce41834aae9ad193898e`: moveu revogações e concessões de schema/tabelas/funções para um bloco explícito `SET ROLE nea_loto_owner` / `RESET ROLE`. As permissões de conexão no banco permanecem fora desse bloco, executadas pelo proprietário do banco.
+- A execução do script passa a ajustar a associação do executor ao papel owner para `SET TRUE`, mantendo `INHERIT FALSE`; isso evita herança permanente de privilégios do owner.
+
+### 44.3 Execução de validação em andamento
+
+- Run **50626838932** (348): disparada para validar a primeira correção do script; no momento do registro, ainda estava em execução e usa uma versão anterior do teste final.
+- Run **50626901049** (350): disparada sobre o commit `60b1450421e53832de26ce41834aae9ad193898e`, que contém a correção do script e o teste refeito. Resultado ainda pendente.
+
+Não declarar o script aprovado até a run 350 (ou execução posterior com o mesmo código) concluir sem falhas e demonstrar os privilégios efetivos e os privilégios padrão em objetos criados depois.
+
+### 44.4 Segurança e escopo
+
+O teste usa somente o PostgreSQL 18 descartável do GitHub Actions. O bootstrap superusuário é usado para criar e remover a infraestrutura temporária e executar as migrations como owner; a execução do script de privilégios ocorre com papel CREATEROLE sem SUPERUSER. Nenhuma credencial ou banco Neon é utilizado.
+
+**Estado:** falha 347 registrada; correção funcional submetida; CI 350 pendente. **PRODUCTION: HOLD.**
