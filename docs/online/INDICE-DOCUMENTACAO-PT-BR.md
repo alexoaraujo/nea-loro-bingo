@@ -65,3 +65,12 @@ Os nomes originais de bibliotecas, controles, classes VB6, procedures, protocolo
 
 - [Aplicação Web React/PWA](../../apps/web/README.md)
 - [Servidor .NET 10](../../apps/servidor/README.md)
+
+
+## Atualização de continuidade — 20/12/2026
+
+A branch `platform/online-foundation` está no commit `4f1a8ad9c7176c02eb91e7ea23d6062eafbb2d87`. CI 426 (run `50645795936`) aprovou 65 testes de persistência, 42 de domínio e 33 HTTP: **140/140**, sem falhas/ignorados, builds sem warnings/errors e backup/restauração PostgreSQL 18 descartável aprovados. O teste integrado também validou reconexão SignalR após reinício do host.
+
+O agendamento de rodadas foi confirmado como requisito e possui especificação própria. Sua implementação ainda não existe no servidor; não confundir a decisão aprovada com funcionalidade entregue. A documentação de agendamento e rastreabilidade está atualizada nesta branch.
+
+As branches `development` e `platform/online-foundation` continuam separadas. Não houve integração automática. Neon persistente não foi alterado. **PRODUCTION: HOLD.**
