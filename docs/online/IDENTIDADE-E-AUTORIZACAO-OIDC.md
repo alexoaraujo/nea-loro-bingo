@@ -65,9 +65,10 @@ O cadastro e a atribuição de papéis devem ser feitos no provedor OIDC ou por 
 
 - A configuração real do tenant/provedor e a emissão de tokens de teste ainda não foram ligadas ao ambiente de homologação.
 - Os nomes e a origem exata dos claims de papéis precisam ser confirmados no token real do tenant antes de liberar operações.
-- Ainda faltam testes automatizados de 401/403, emissor/audiência incorretos, token expirado, assinatura inválida, Hub e handshake.
-- A autorização por propriedade de cartela ainda será aplicada nos serviços/consultas.
-- A migration 005 ainda não foi aplicada ao Neon; o CI utiliza PostgreSQL descartável.
-- O publicador SignalR, consulta dinâmica de destinatários e endpoint de replay foram implementados; CI da versão final e testes de transporte/reconexão ainda precisam ser concluídos.
+- A suíte HTTP atual contém testes de acesso anônimo (401), separação de papéis (403) e negociação SignalR anônima/autenticada (401/200). A execução integral 50564224188 aprovou 13/13 testes HTTP. Ainda faltam testes negativos com tokens reais de emissor/audiência incorretos, expiração, assinatura inválida, rotação JWKS e tenant efetivo.
+- A consulta de cartelas próprias exige participação do usuário na rodada; a solicitação de marcação manual é vinculada ao `sub` autenticado e o repositório valida propriedade, cartela e bola já sorteada. A distribuição exige participante ativo e papel Operador/Administrador.
+- As migrations 001–019 e o script de papéis mínimos ainda não foram aplicados ao Neon novo. A validação ocorreu em PostgreSQL 18 descartável no CI.
+- O publicador SignalR, a consulta dinâmica de destinatários e o endpoint de replay foram implementados. Permanecem pendentes testes de transporte real, reconexão automática, perda de rede e deduplicação no navegador.
+- Execução 50564393967 (run 322): os jobs de testes do servidor e backup/restauração descartável terminaram com sucesso. A contagem detalhada 101/101 foi registrada na execução 50564224188 (52 PostgreSQL, 36 domínio e 13 HTTP).
 
-**Estado: implementação inicial; homologação de identidade, banco e transporte pendente. Produção: HOLD.**
+**Estado: implementação funcional no repositório; homologação de identidade real, banco e transporte pendente. Produção: HOLD.**
