@@ -24,9 +24,13 @@ INSERT INTO configuracoes_premiacao_rodada
     (rodada_id, versao, quadra_habilitada, dupla_linha_habilitada,
      bingo_consolacao_habilitado, limite_acumulado_bolas,
      configurada_por, configurada_em_utc)
-SELECT id, 1, FALSE, FALSE, FALSE, 40,
-       'sistema:migracao-012', COALESCE(criada_em_utc, NOW())
-  FROM rodadas
+SELECT r.id, 1, FALSE,
+       EXISTS (
+           SELECT 1 FROM etapas_premiacao_rodada e
+            WHERE e.rodada_id = r.id AND e.etapa_codigo = 'DUAS_LINHAS'
+       ),
+       FALSE, 40, 'sistema:migracao-012', COALESCE(r.criada_em_utc, NOW())
+  FROM rodadas r
 ON CONFLICT (rodada_id) DO NOTHING;
 
 -- Aumenta o catálogo de etapas sem reescrever os registros existentes.
