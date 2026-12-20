@@ -114,9 +114,16 @@ Arquivos implementados:
 
 - A abertura da rodada e a marcação final do agendamento ocorrem em transações separadas; lease + recuperação tornam a operação repetível, mas requerem testes adicionais de queda exatamente entre essas operações.
 - Ainda falta teste de recuperação de lease expirado, reagendamento/cancelamento concorrente com reserva, falha transitória e corrida em duas instâncias com a mesma rodada.
-- Não há tela de operador nesta entrega inicial; apenas API.
-- A lista de agendamentos por período/estado e paginação ainda não foi criada.
+- O painel do operador já permite criar, consultar, reagendar e cancelar o agendamento; o CI Web 50657035048 aprovou 8/8 testes e build Vite.
+- A lista geral de agendamentos por período/estado e paginação ainda não foi criada; faltam testes E2E de navegador para os controles.
 - O agendamento pontual é por rodada existente; não há recorrência/calendário.
 - A abertura programada não inicia o sorteio automaticamente.
 
 **Neon persistente não foi modificado. A migration 022 foi executada somente nos bancos PostgreSQL descartáveis do CI.**
+
+
+## 10. Interface do operador
+
+A tela `PainelOperador` recebeu os controles de agendamento no cartão de cada rodada. O campo `datetime-local` usa o fuso local do navegador e converte o instante para ISO 8601 UTC antes de chamar a API. Ao consultar um agendamento existente, o instante UTC é convertido novamente para o horário local para preencher o campo.
+
+A interface permite criar e reagendar enquanto o estado está `AGENDADO), cancelar com confirmação e visualizar horário/estado. O sorteio permanece uma ação explícita do operador. A validação automatizada web (run `50657035048`, commit `944fd0fe92eeb7e54bda80fb6b880ce568f229f8`) aprovou 8/8 testes existentes e o build de produção Vite. Ainda faltam testes E2E de navegador específicos para agendamento e homologação de fusos/horário de verão.
