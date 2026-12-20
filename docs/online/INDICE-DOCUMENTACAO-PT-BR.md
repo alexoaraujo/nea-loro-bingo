@@ -166,3 +166,14 @@ A documentação de auditoria e a lista de pendências foram atualizadas em `dev
 A validação da rotação mostrou que, mesmo após uma nova leitura do JWKS, um token assinado pela chave antiga continuou aceito. A causa identificada é o fallback Last Known Good (LKG) do IdentityModel, habilitado por padrão e com validade padrão de uma hora. Esse mecanismo preserva a última configuração que validou um token e favorece disponibilidade durante falhas transitórias do provedor.
 
 O teste de revogação estrita agora desabilita LKG explicitamente, sem alterar ainda a configuração de produção. Commit `1a250a3cadd8bdba31185b8231fef5bb86f33841`; CI `50683379436` em execução. A decisão de produção permanece pendente: manter LKG para resiliência ou desabilitar para revogação imediata. Fontes técnicas e impactos registrados em `AUDITORIA-SEGURANCA-OIDC-E-PRIVILEGIOS-NEON.md`.
+
+
+## Atualização de continuidade — configuração operacional de LKG
+
+Implementada na API a variável `NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION`:
+- não definida: `true` (compatível com o padrão IdentityModel);
+- `true`: mantém fallback LKG;
+- `false`: desabilita LKG para revogação estrita;
+- valor inválido: inicialização falha explicitamente.
+
+A aplicação aplica a opção no `PostConfigure<JwtBearerOptions>`. Commit `8b96592236ca06dc22e965f9bfcc753fd9df39ba`; testes para default e override no commit `7a48ee16399ebdb6b268266e0024b1ef0cdddab1`. CI `50683609672` está em execução. A variável não foi aplicada a ambientes persistentes. Valor final deve ser decidido para cada ambiente antes da homologação. **PRODUCTION: HOLD**.
