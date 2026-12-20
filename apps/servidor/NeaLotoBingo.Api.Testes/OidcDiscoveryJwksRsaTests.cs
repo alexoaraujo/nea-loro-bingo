@@ -22,7 +22,6 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
     public const string Audiencia = "https://api-local.nea.invalid";
     public const string Kid = "nea-oidc-rsa-test-2026";
     public static readonly RSA ChavePrivada = RSA.Create(2048);
-    public static readonly RsaSecurityKey ChavePublica = CriarChavePublica();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -52,15 +51,6 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
                     };
                 });
         });
-    }
-
-    private static RsaSecurityKey CriarChavePublica()
-    {
-        var parametros = ChavePrivada.ExportParameters(false);
-        return new RsaSecurityKey(ChavePrivada)
-        {
-            KeyId = Kid
-        };
     }
 
     public static string CriarToken(
