@@ -658,3 +658,25 @@ O resultado do Acumulado/Top Bola passou a ser consultável pelo jogador e pelo 
 - Workflow Web React run 65, ID `50641057602`: testes e compilação SUCCESS.
 
 **Limite:** o painel público ainda atualiza por consulta periódica; a sincronização WebSocket e a homologação de recuperação/reconexão permanecem pendentes. A implementação não habilita pagamentos. **PRODUCTION: HOLD.**
+
+
+## 21. Recuperação e idempotência da Consolação — testes integrados (20/12/2026)
+
+PR #7 integrado à branch `platform/online-foundation`, merge commit `255fbc45da42cc138802dd56c8016820af7bd5bc`.
+
+Cenários executados:
+- Após o Bingo principal, uma nova instância de `RepositorioSorteioPostgreSQL` retoma a rodada a partir do estado persistido e processa a bola seguinte da Consolação.
+- Reprocessar a mesma bola com a mesma chave idempotente não duplica ganhadores da Consolação.
+- Bingo principal na bola 90: a Consolação é persistida como `SEM_GANHADOR`, sem exigir bola 91, e a rodada é concluída.
+- Bingo principal na bola 90 deixa o Acumulado como `PRESERVADO`.
+- Jogador recebe HTTP 403 ao tentar configurar modalidades especiais, reservadas ao operador.
+
+**CI 404**, run `50641421366`:
+- Persistência PostgreSQL: 64/64.
+- Domínio: 42/42.
+- API HTTP: 19/19.
+- Total: **125/125**, zero falhas/ignorados.
+- Builds: 0 warnings/0 errors.
+- Backup/restauração PostgreSQL 18: SUCCESS.
+
+A validação simula recuperação por nova instância de repositório sobre o mesmo banco de testes; ainda não substitui teste de reinício real do processo/contêiner, falha abrupta e reconexão WebSocket em ambiente de homologação. **PRODUCTION: HOLD.**
