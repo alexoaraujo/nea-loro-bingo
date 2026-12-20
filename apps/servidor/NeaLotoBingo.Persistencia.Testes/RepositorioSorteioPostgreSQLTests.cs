@@ -789,7 +789,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     [Fact]
     public async Task ParticipanteAssociadoPodeEntrarNaRodada()
     {
-        var rodadaId = await CriarRodadaAsync("ABERTA");
+        var rodadaId = await CriarRodadaAsync("ABERTA", incluirDoisJogadores: false);
         const string jogadorSub = "oidc|jogador-teste";
         const string operadorSub = "oidc|operador-teste";
 
@@ -806,7 +806,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     [Fact]
     public async Task ParticipacaoRevogadaNaoAutorizaMaisAEntrada()
     {
-        var rodadaId = await CriarRodadaAsync("ABERTA");
+        var rodadaId = await CriarRodadaAsync("ABERTA", incluirDoisJogadores: false);
         const string jogadorSub = "oidc|jogador-revogado";
         const string operadorSub = "oidc|operador-teste";
         var agora = DateTimeOffset.UtcNow;
@@ -826,7 +826,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     [Fact]
     public async Task ListaDeDestinatariosExcluiParticipantesRevogados()
     {
-        var rodadaId = await CriarRodadaAsync("ABERTA");
+        var rodadaId = await CriarRodadaAsync("ABERTA", incluirDoisJogadores: false);
         var agora = DateTimeOffset.UtcNow;
 
         await _participacoes.AssociarAsync(
@@ -3357,7 +3357,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal("EXECUTADO", agendamento.Estado);
     }
 
-    private async Task<Guid> CriarRodadaAsync(string estado)
+    private async Task<Guid> CriarRodadaAsync(string estado, bool incluirDoisJogadores = true)
     {
         var id = Guid.NewGuid();
         await using var conexao = await _fonteDados.OpenConnectionAsync();
@@ -3366,17 +3366,20 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         comando.Parameters.AddWithValue("id", id);
         comando.Parameters.AddWithValue("estado", estado);
         await comando.ExecuteNonQueryAsync();
-        await using (var participantes = new NpgsqlCommand(
-            """
-            INSERT INTO participantes_rodada
-                (rodada_id, usuario_sub, associado_por, associado_em_utc)
-            VALUES
-                (@rodada, 'oidc|teste-jogador-1', 'oidc|teste-fixture', NOW()),
-                (@rodada, 'oidc|teste-jogador-2', 'oidc|teste-fixture', NOW())
-            """, conexao))
+        if (incluirDoisJogadores)
         {
-            participantes.Parameters.AddWithValue("rodada", id);
-            await participantes.ExecuteNonQueryAsync();
+            await using (var participantes = new NpgsqlCommand(
+                """
+                INSERT INTO participantes_rodada
+                    (rodada_id, usuario_sub, associado_por, associado_em_utc)
+                VALUES
+                    (@rodada, 'oidc|teste-jogador-1', 'oidc|teste-fixture', NOW()),
+                    (@rodada, 'oidc|teste-jogador-2', 'oidc|teste-fixture', NOW())
+                """, conexao))
+            {
+                participantes.Parameters.AddWithValue("rodada", id);
+                await participantes.ExecuteNonQueryAsync();
+            }
         }
         return id;
     }
