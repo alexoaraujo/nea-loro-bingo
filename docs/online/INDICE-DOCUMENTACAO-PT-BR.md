@@ -32,6 +32,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 22. [Especificação técnica — agendamento de rodadas](ESPECIFICACAO-AGENDAMENTO-DE-RODADAS.md)
 23. [Especificação do livro-razão do prêmio acumulado](ESPECIFICACAO-LIVRO-RAZAO-ACUMULADO.md)
 24. [Auditoria de segurança, OIDC e privilégios Neon](AUDITORIA-SEGURANCA-OIDC-E-PRIVILEGIOS-NEON.md)
+25. [Auditoria de papéis e privilégios mínimos PostgreSQL](AUDITORIA-PAPEIS-E-PRIVILEGIOS-POSTGRESQL.md)
 
 ## Regras de idioma e nomenclatura
 
@@ -111,3 +112,10 @@ As branches `development` e `platform/online-foundation` permanecem separadas; N
 A branch `platform/online-foundation` está no commit `04b12aa3ea267a6620d94ae971c885fd789c2184`. CI servidor `50672958070` SUCCESS: PostgreSQL 73/73, domínio 42/42 e HTTP 40/40 — **155/155**, sem falhas/ignorados; builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável aprovado. Foram adicionados sete testes que exercitam o middleware JwtBearer real com tokens assinados por chave exclusiva de teste, verificando validade, emissor, audiência, expiração, assinatura e autorização por papel.
 
 A camada JWT está automatizada, mas OIDC remoto, descoberta/JWKS, rotação de chaves, MFA e tenant efetivo permanecem pendentes. A branch `development` recebeu a documentação da evidência; branches continuam separadas, sem merge. Neon persistente sem alterações. **PRODUCTION: HOLD.**
+
+
+## Atualização de continuidade — 20/12/2026 (privilégios de runtime)
+
+A auditoria estática dos comandos SQL da persistência identificou que o papel runtime precisava de UPDATE em `agendamentos_rodada` e `configuracoes_premiacao_rodada`, ausentes no grant original. O script `01_papeis_e_grants_neon.sql` foi corrigido e o teste `ScriptDePapeisFuncionaComAdministradorNaoSuperusuario` ampliado para verificar o uso do agendador e a imutabilidade do histórico.
+
+CI servidor `50673396095`, commit `46fa6de402c3e2cf939d6042c822d84577422984`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40 (**155/155**), sem falhas/ignorados, builds sem warnings/errors e backup/restauração PostgreSQL 18 descartável aprovado. Nenhum grant foi aplicado ao Neon persistente. Branches continuam separadas. **PRODUCTION: HOLD.**
