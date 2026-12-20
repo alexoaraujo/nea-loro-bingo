@@ -2443,3 +2443,59 @@ Principais lacunas confirmadas por inspeção estática:
 A matriz diferencia o que está implementado/testado do que está parcial, não implementado, fora de escopo ou pendente de confirmação. Não converter automaticamente regras históricas em requisitos online sem evidência do legado ou decisão formal.
 
 **Estado:** matriz criada; lacunas priorizadas para próxima fase. **PRODUCTION: HOLD.**
+
+
+
+## 57. Regras funcionais confirmadas pelo responsável — 2026-12-20
+
+As regras abaixo foram definidas expressamente para o NEA Loto Bingo e substituem as hipóteses anteriores. São requisitos aprovados para implementação; ainda não significam que o código esteja pronto ou homologado.
+
+### 57.1 Participação mínima
+
+- Cada rodada exige **no mínimo 2 jogadores distintos e ativos**.
+- A validação deve ocorrer no servidor, dentro da transição que abre/inicia a rodada, sob bloqueio transacional da rodada, para impedir corrida entre associação/revogação e início.
+- Com zero ou um participante ativo, a rodada não pode passar para o estado de início/sorteio.
+- A validação deve contar participantes distintos, não quantidade de cartelas.
+- Testar 0, 1, 2 e múltiplas participações; duas cartelas do mesmo usuário continuam contando como um jogador.
+- O bloqueio deve ser aplicado no banco e no domínio/API, sem confiar no cliente.
+
+### 57.2 Agendamento
+
+- **Agendamento de rodadas: habilitado.**
+- A implementação deverá persistir data/hora programada em UTC, preservar o fuso informado para apresentação, validar conflitos e registrar criação/alteração/cancelamento em eventos auditáveis.
+- A execução agendada deverá ser idempotente e não poderá iniciar rodada com menos de dois jogadores ativos.
+- Não foi definida recorrência automática; não presumir repetição diária/semanal.
+- O agendador não poderá publicar bola antes da transição autorizada e persistida da rodada.
+
+### 57.3 Premiação aprovada
+
+- **Linha:** prêmio para quem completar primeiro uma linha horizontal inteira.
+- **Bingo:** prêmio principal para quem preencher toda a cartela.
+- **Acumulado:** prêmio extra devido exclusivamente quando o Bingo ocorrer até a 40ª bola, inclusive.
+- Se o Bingo ocorrer a partir da 41ª bola, o acumulado não será pago naquela rodada e deverá permanecer registrado como saldo acumulado para a rodada seguinte.
+- A apuração do corte deve usar a sequência persistida da bola que completou o padrão, nunca relógio do cliente.
+- A regra anterior de duas linhas não foi confirmada como prêmio separado; não apresentá-la como prêmio oficial sem nova decisão.
+
+### 57.4 Empates e rateio
+
+- Se dois ou mais jogadores completarem Linha, Bingo ou a condição de Acumulado na mesma bola, todos serão vencedores daquela categoria.
+- O valor correspondente à categoria será dividido em partes iguais pelo número de vencedores elegíveis no mesmo corte.
+- O rateio deve ser calculado e persistido de forma atômica, com precisão decimal definida, sem arredondamento silencioso e com registro de eventual resíduo técnico.
+- Um empate em uma categoria não altera a apuração independente das demais categorias.
+- Impedir duplicidade de pagamento/lançamento por reprocessamento, usando chave idempotente por rodada, categoria e vencedor.
+
+### 57.5 Limites ainda abertos
+
+A regra de premiação está definida quanto à elegibilidade e ao empate, mas ainda não define:
+- valores nominais ou pontuação de Linha e Bingo;
+- valor inicial do acumulado e forma de incremento entre rodadas;
+- política de arredondamento/unidade mínima e destino de eventual resíduo;
+- se o prêmio é pontuação simbólica, crédito interno sem conversão ou outro benefício não monetário.
+
+Até decisão específica, implementar contratos e apuração de elegibilidade desacoplados de liquidação. Não criar carteira, saque, cobrança, pagamento ou dinheiro real. Qualquer valor persistido deverá ser claramente tipado e configurável, nunca inferido de dados do legado.
+
+### 57.6 Estado da implementação
+
+Na revisão do código da branch `platform/online-foundation` no commit `c138e88864355b5e54309fc4b1eb0cf7018be11a`, foram identificados estágios `UMA_LINHA`, `DUAS_LINHAS` e `CARTELA_CHEIA`; não foi identificada a aplicação das regras confirmadas de mínimo de dois participantes, agendamento completo ou acumulado até a 40ª bola com rateio. Portanto, estes itens permanecem **aprovados como requisito e pendentes de implementação/teste**.
+
+**Próxima execução:** implementar primeiro a regra de mínimo de participantes com teste concorrente; em seguida, persistência/agendador idempotente; depois, revisão do modelo de premiações para Linha, Bingo e Acumulado. Executar CI após cada conjunto e registrar resultados reais. Não aplicar migrations no Neon persistente sem autorização específica. **PRODUCTION: HOLD.**
