@@ -3089,7 +3089,6 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 """, conexaoVerificacao);
             publicada.Parameters.AddWithValue("rodada", rodadaId);
             Assert.True((bool)(await publicada.ExecuteScalarAsync() ?? false));
-        }
 
             // Simula o pior caso de isolamento: o cliente público é inserido
             // diretamente no grupo com nome da rodada privada. O publicador
@@ -3147,7 +3146,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             Assert.DoesNotContain(
                 notificacoes,
                 item => item.GetProperty("rodadaId").GetGuid() == rodadaPrivadaId);
-
+        }
         finally
         {
             await publicador.StopAsync(CancellationToken.None);
