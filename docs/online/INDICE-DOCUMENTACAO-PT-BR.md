@@ -159,3 +159,10 @@ No commit `9dd7cbbd3ffa646e3d29562d6320727a555abfb9`, foi implementado provedor 
 Depois, adicionou-se a verificação de rejeição de token assinado pela chave retirada, no commit `ddd3d5f486705b43b6f9d1208bc11ebefe040e09`; CI **50682740580** está em execução. A conclusão dessa segunda verificação não deve ser presumida.
 
 A documentação de auditoria e a lista de pendências foram atualizadas em `development`. Nenhum tenant externo foi configurado, o Neon persistente permanece sem alterações e **PRODUCTION: HOLD**.
+
+
+## Atualização de continuidade — política LKG no OIDC
+
+A validação da rotação mostrou que, mesmo após uma nova leitura do JWKS, um token assinado pela chave antiga continuou aceito. A causa identificada é o fallback Last Known Good (LKG) do IdentityModel, habilitado por padrão e com validade padrão de uma hora. Esse mecanismo preserva a última configuração que validou um token e favorece disponibilidade durante falhas transitórias do provedor.
+
+O teste de revogação estrita agora desabilita LKG explicitamente, sem alterar ainda a configuração de produção. Commit `1a250a3cadd8bdba31185b8231fef5bb86f33841`; CI `50683379436` em execução. A decisão de produção permanece pendente: manter LKG para resiliência ou desabilitar para revogação imediata. Fontes técnicas e impactos registrados em `AUDITORIA-SEGURANCA-OIDC-E-PRIVILEGIOS-NEON.md`.
