@@ -229,3 +229,8 @@ A configuração não foi aplicada em nenhum ambiente persistente. Antes de homo
 ### Ajuste de fixture xUnit na configuração LKG
 
 O CI `50683609672` encontrou falha nos 9 testes OIDC porque a fixture xUnit exige construtor sem parâmetros; o construtor opcional `bool? usarLkg = null` não satisfaz a descoberta da fixture. Corrigido adicionando construtor público sem parâmetros que delega ao construtor parametrizado. Commit `27280fea3c7d0dc94aae13054e53867a1e546083`; nova execução CI automática pendente.
+
+
+### Segundo ajuste de fixture xUnit
+
+O CI `50683788821` falhou porque xUnit exige que a classe usada como class fixture tenha um único construtor público; a inclusão de sobrecarga parametrizada também não é aceita. Corrigido no commit `bf0f15a474260516737cc272b8993aeb1c5f191d`: a fixture mantém construtor implícito único e recebe o override LKG por propriedade definida antes de `CreateClient()`. Nova execução CI automática pendente.
