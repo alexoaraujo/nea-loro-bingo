@@ -175,3 +175,18 @@ Neon persistente não foi alterado. **PRODUCTION: HOLD.**
 
 
 A revisão posterior do run 471 confirmou que os seis cenários OIDC adicionais executaram dentro dos 46 testes HTTP: token RS256 válido via discovery/JWKS, assinatura de chave alternativa, chave não publicada com `kid` desconhecido, emissor incorreto, audiência incorreta e token expirado. O teste corrigido para `kid` desconhecido usa uma chave privada não publicada, evitando classificar como falha um comportamento válido do resolvedor que tenta chaves JWKS disponíveis.
+
+
+## 14. JWKS com sobreposição de chaves durante rotação — validado localmente
+
+A suíte foi ampliada para publicar simultaneamente duas chaves RSA no JWKS: chave atual e chave seguinte, cada uma com seu próprio identificador kid. O novo teste assina um token RS256 com a chave seguinte e exige que o middleware valide o token durante a janela em que ambas as chaves estão publicadas.
+
+Histórico:
+- Run 50676078336 (run 472): falha de compilação no teste novo, causada pelo delimitador incorreto de string raw interpolada no JSON JWKS.
+- Correção: uso de string raw interpolada com dois sinais de dólar, preservando as chaves JSON literais e interpolando somente os objetos JWK.
+- Commit corrigido:  a4630652d42044efa64eee9addad007914564a23.
+- Run 50676208536 (run 473): SUCCESS — PostgreSQL 73/73, domínio 42/42, API HTTP 47/47, total 162/162, sem falhas/ignorados. Compilações concluídas com Build succeeded; backup/restauração PostgreSQL 18 descartável aprovado; artefato evidencia-backup-restauracao-postgresql, ID 17385977432.
+
+**Escopo comprovado:** o middleware aceita uma chave seguinte já publicada em JWKS durante sobreposição. Isso não comprova sozinho o refresh automático após rotação, remoção da chave antiga, expiração de cache ou rotação feita por provedor externo. Esses cenários permanecem pendentes, assim como homologação de tenant real.
+
+Neon persistente sem alterações. **PRODUCTION: HOLD.**
