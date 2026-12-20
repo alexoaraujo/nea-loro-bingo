@@ -465,6 +465,13 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await _repositorio.PersistirProximaBolaAsync(
             rodadaId, 69, Guid.NewGuid().ToString("N"), agora, CancellationToken.None);
 
+        await _participacoes.RevogarAsync(
+            rodadaId, "oidc|teste-jogador-1", "oidc|teste-fixture",
+            agora.AddMilliseconds(1), CancellationToken.None);
+        await _participacoes.RevogarAsync(
+            rodadaId, "oidc|teste-jogador-2", "oidc|teste-fixture",
+            agora.AddMilliseconds(2), CancellationToken.None);
+
         var lote = await _outbox.ReservarLoteAsync(
             "publicador-aud21", 200, TimeSpan.FromMinutes(1), agora, CancellationToken.None);
         var mensagem = Assert.Single(lote, item => item.AgregadoId == rodadaId);
