@@ -2862,8 +2862,16 @@ Pendências da implementação:
 3. Testar reagendamento e cancelamento concorrentes com reserva do trabalhador.
 4. Testar execução concorrente em múltiplas instâncias e falha transitória.
 5. Criar listagem paginada de agendamentos por intervalo/estado.
-6. Criar interface do operador.
+6. Concluir a listagem geral de agendamentos por período/estado e paginação; adicionar testes E2E de navegador e homologar os controles já incluídos no PainelOperador.
 7. Homologar fusos/horário de verão e UX em navegadores/dispositivos.
 8. Rever política de permissões da migration 022 no banco-alvo antes de qualquer aplicação persistente.
 
 Neon persistente sem alterações; migration 022 somente em PostgreSQL descartável do CI. Branches não integradas. **PRODUCTION: HOLD.**
+
+
+### Atualização da interface do operador — 20/12/2026
+
+- O PainelOperador já permite criar, consultar, reagendar e cancelar agendamentos por rodada.
+- Horário digitado localmente é convertido para ISO 8601 UTC; agendamento consultado é exibido e preenchido no fuso local do navegador.
+- CI Web `50657035048`, commit `944fd0fe92eeb7e54bda80fb6b880ce568f229f8`: 8/8 testes web aprovados e build Vite aprovado.
+- Pendente: E2E de navegador para criar/reagendar/cancelar, validação de fuso/horário de verão e listagem geral paginada.
