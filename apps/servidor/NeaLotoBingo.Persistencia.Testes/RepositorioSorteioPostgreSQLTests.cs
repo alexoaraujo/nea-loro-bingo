@@ -350,6 +350,36 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task OutboxResumoEConsultaOperacionalExibemFalhaPermanente()
+    {
+        var rodadaId = await CriarRodadaAsync("ABERTA");
+        var agora = DateTimeOffset.UtcNow;
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, 67, Guid.NewGuid().ToString("N"), agora, CancellationToken.None);
+
+        var lote = await _outbox.ReservarLoteAsync(
+            "publicador-aud18", 200, TimeSpan.FromMinutes(1), agora, CancellationToken.None);
+        var mensagem = Assert.Single(lote, item => item.AgregadoId == rodadaId);
+
+        Assert.True(await _outbox.RegistrarFalhaAsync(
+            mensagem.Id, "publicador-aud18", "falha terminal de teste", CancellationToken.None,
+            agora, maxTentativas: 1, atrasoBase: TimeSpan.FromSeconds(1),
+            atrasoMaximo: TimeSpan.FromSeconds(2)));
+
+        var resumo = await _outbox.ObterResumoOperacionalAsync(
+            agora.AddSeconds(1), CancellationToken.None);
+        Assert.True(resumo.FalhasPermanentes >= 1);
+
+        var falhas = await _outbox.ListarFalhasPermanentesAsync(100, CancellationToken.None);
+        var falha = Assert.Single(falhas, item => item.Id == mensagem.Id);
+        Assert.Equal(rodadaId, falha.AgregadoId);
+        Assert.Equal("BOLA_SORTEADA", falha.TipoEvento);
+        Assert.Equal(1, falha.Tentativas);
+        Assert.Equal("falha terminal de teste", falha.UltimoErro);
+    }
+
+
+    [Fact]
     public async Task ReservaExpiradaPermiteRecuperacaoEImpedeConfirmacaoDoPublicadorAntigo()
     {
         var rodadaId = await CriarRodadaAsync("ABERTA");
