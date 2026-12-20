@@ -34,6 +34,8 @@ A API valida tokens JWT por OIDC com validação de emissor, audiência, assinat
 - `GET /api/v1/painel-publico/rodadas/{rodadaId}`: painel anônimo de sala pública, sem `sub`, IDs de usuários ou referências de operador.
 - `GET /api/v1/auditoria/rodadas/{rodadaId}/marcacoes-manuais`: consulta restrita a Auditor/Administrador, com até 500 solicitações e sem chaves de idempotência.
 - `GET /api/v1/auditoria/rodadas/{rodadaId}/reivindicacoes`: consulta restrita das reivindicações confirmadas/rejeitadas.
+- `GET /api/v1/operacao/outbox/resumo` e `/api/v1/operacao/outbox/falhas-permanentes`: consulta operacional somente leitura, restrita a Administrador.
+- `POST` e `GET /api/v1/operacao/outbox/{mensagemId}/reativacoes`: reativação com justificativa e consulta da trilha imutável, restritas a Administrador.
 - `POST /api/v1/rodadas/{rodadaId}/cartelas/{cartelaId}/marcacoes`: registra solicitação manual; o servidor valida propriedade, participação, número da cartela e bola já sorteada.
 - `POST /api/v1/rodadas/{rodadaId}/cartelas/{cartelaId}/reivindicacoes`: confirma somente ganhador já registrado pela apuração automática; reivindicações não criam ganhadores.
 - `POST /api/v1/salas`, `GET /api/v1/salas`, `GET /api/v1/salas/{salaId}/rodadas`: criação e listagem de salas/rodadas por visibilidade.
@@ -43,7 +45,7 @@ A API valida tokens JWT por OIDC com validação de emissor, audiência, assinat
 - `POST /api/v1/rodadas/{rodadaId}/sorteio/proxima`: operador solicita próxima bola, persistida e apurada antes da resposta.
 - `GET /api/v1/rodadas/{rodadaId}/eventos?aposSequencia=0&limite=100`: recupera a trilha persistida após a sequência informada; respeita participação e papéis privilegiados.
 
-A trilha `eventos_rodada` registra em sequência única transições e bolas sorteadas. O endpoint de recuperação permite buscar eventos perdidos por cursor após reconexão. O publicador da Outbox consulta participantes ativos no PostgreSQL e entrega eventos com `Clients.Users`, sem grupo público de rodada. A capacidade da sala é aplicada transacionalmente ao associar jogadores. A apuração tradicional (uma linha, duas linhas e cartela cheia) ocorre na mesma transação da bola. A rodada é concluída automaticamente após CARTELA_CHEIA ou após 90 bolas sem ganhador. Todos os cartões vencedores no mesmo corte são persistidos e publicados pela Outbox antes da confirmação de entrega. A revogação impede novas entregas consultadas após sua gravação; uma mensagem já em trânsito pode completar. Quando não há participantes, a mensagem permanece pendente e é tentada novamente. As marcações das cartelas são calculadas no servidor por junção entre as posições da cartela e as bolas persistidas da mesma rodada; não são aceitas marcações enviadas pelo navegador. A entrega é pelo menos uma vez; clientes devem deduplicar pelo identificador do evento e reconciliar sequências. O tenant OIDC real e os testes com tokens reais ainda permanecem pendentes. Consulte [Identidade, autorização e comunicação em tempo real](../../docs/online/IDENTIDADE-E-AUTORIZACAO-OIDC.md).
+A trilha `eventos_rodada` registra em sequência única transições e bolas sorteadas. O endpoint de recuperação permite buscar eventos perdidos por cursor após reconexão. O publicador da Outbox consulta participantes ativos no PostgreSQL e entrega eventos com `Clients.Users`, sem grupo público de rodada. A capacidade da sala é aplicada transacionalmente ao associar jogadores. A apuração tradicional (uma linha, duas linhas e cartela cheia) ocorre na mesma transação da bola. A rodada é concluída automaticamente após CARTELA_CHEIA ou após 90 bolas sem ganhador. Todos os cartões vencedores no mesmo corte são persistidos e publicados pela Outbox antes da confirmação de entrega. A revogação impede novas entregas consultadas após sua gravação; uma mensagem já em trânsito pode completar. Quando não há participantes, o publicador libera a reserva sem consumir tentativas e agenda nova disponibilidade em cinco segundos. As marcações das cartelas são calculadas no servidor por junção entre as posições da cartela e as bolas persistidas da mesma rodada; não são aceitas marcações enviadas pelo navegador. A entrega é pelo menos uma vez; clientes devem deduplicar pelo identificador do evento e reconciliar sequências. O tenant OIDC real e os testes com tokens reais ainda permanecem pendentes. Consulte [Identidade, autorização e comunicação em tempo real](../../docs/online/IDENTIDADE-E-AUTORIZACAO-OIDC.md).
 
 ## Migrações
 
@@ -57,8 +59,17 @@ A trilha `eventos_rodada` registra em sequência única transições e bolas sor
 - `008_salas.sql`: salas públicas/privadas e vínculo com rodadas.
 - `009_marcacao_manual_auditavel.sql`: auditoria idempotente de solicitações de marcação manual.
 - `010_reivindicacoes_ganhador.sql`: auditoria de reivindicações sem permitir forjar ganhadores.
+- `011_auditoria_salas.sql`: trilha de alterações de estado das salas.
+- `012_integridade_marcacao_manual.sql`: bola da marcação vinculada à mesma rodada.
+- `013_integridade_rodada_idempotencia_cartela.sql`: chave idempotente vinculada à bola da mesma rodada e revalidação de cartelas.
+- `014_integridade_proprietario_cartela.sql`: propriedade da cartela exigida em marcações, reivindicações e ganhadores.
+- `015_integridade_bola_sequencia_resultado.sql`: número e sequência vinculados à bola persistida.
+- `016_imutabilidade_registros_auditaveis.sql`: trilhas append-only e proteção das etapas encerradas.
+- `017_indices_consultas_auditoria.sql`: remove índice redundante e otimiza listagens cronológicas de auditoria.
+- `018_politica_retentativa_outbox.sql`: adiciona backoff exponencial, disponibilidade futura e estado terminal de falha permanente.
+- `019_reprocessamento_auditavel_outbox.sql`: adiciona reativação administrativa, contador de tentativas por ciclo e trilha imutável.
 
-As migrations ainda não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
+O script de papéis e privilégios está em `NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/01_papeis_e_grants_neon.sql`; foi testado no CI, mas ainda não aplicado ao Neon. As migrations 001–019 também não foram aplicadas ao Neon. Os testes usam exclusivamente um PostgreSQL 18 descartável do pipeline. Não conectar ao SQL Server legado, ao Neon do projeto `sorteio` ou ao clone `dbbingo`.
 
 ## Testes
 
@@ -70,13 +81,17 @@ NEA_TEST_DATABASE_URL="Host=localhost;Database=nea_loto_bingo_teste;Username=pos
 dotnet test apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj
 ```
 
-O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: 33 PostgreSQL + 25 domínio + 6 HTTP = 64/64.
+O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: CI 50571578373 (run 324) — 52 PostgreSQL + 36 domínio + 14 HTTP = **102/102**, sem avisos ou erros de compilação. Foram aprovados os testes de recuperação de reserva expirada, carga concorrente de 20 jogadores, retentativa exponencial, consulta operacional, reativação auditável da Outbox, recuperação paginada de eventos, negociação autenticada do SignalR, adiamento sem consumo de tentativas quando não há destinatários e resposta HTTP 503 quando o banco está indisponível. O job independente de backup/restauração PostgreSQL 18 também passou.
+
+## Backup e restauração
+
+O workflow possui um job isolado de validação básica de pg_dump -Fc e pg_restore em PostgreSQL 18 descartável. O job registra SHA-256 e confere os dados sintéticos após restaurar em outro banco. A validação ainda não substitui política operacional de backup do Neon, definição de RPO/RTO, retenção externa ou ensaio autorizado no provedor. Consulte AUD-14 — Auditoria de backup e restauração PostgreSQL em ../../docs/online/AUDITORIA-BACKUP-E-RESTAURACAO-POSTGRESQL.md.
 
 ## Limites atuais
 
 - OIDC/JWT e RBAC estão implementados e seis testes HTTP verificam 401/403 e acesso anônimo/autenticado. Ainda não há tenant OIDC real, login/callback/logout E2E ou validação com tokens reais.
 - O Hub SignalR está autenticado; a Outbox publica bolas e etapas aos participantes ativos. Testes reais de transporte, reconexão, perda de rede e deduplicação no navegador permanecem pendentes; ainda não há grupos por sala.
-- Outbox transacional, reserva, tentativas e backoff limitado estão implementados. Dead-letter, métricas, alertas e operação em falhas prolongadas ainda faltam.
+- Outbox transacional, reserva, backoff exponencial e limite de tentativas com estado de falha permanente estão implementados na branch de desenvolvimento. A migration 018 ainda não foi aplicada ao Neon. A consulta administrativa de falhas permanentes, resumo e reativação com justificativa/trilha imutável estão implementados na branch; painel visual, métricas exportadas, alertas e aprovação em dupla ainda faltam.
 - As migrations 001–010 foram testadas no PostgreSQL descartável, mas ainda não foram aplicadas ao Neon novo. Os papéis mínimos do Neon ainda não foram criados.
 - A cartela 3x9 e sua projeção 3x5 estão implementadas; a equivalência visual com o legado não foi certificada e exige teste em dispositivos reais.
 - Distribuição, consulta e marcação automática estão implementadas. Solicitação manual é auditada e validada pelo servidor; reivindicação de prêmio só confirma ganhador já apurado automaticamente.
