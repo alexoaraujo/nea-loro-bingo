@@ -198,3 +198,10 @@ Escopo ainda limitado à rota de prontidão e aos privilégios básicos do papel
 CI `50685285219`, commit `95db63bd4837630399a0da9d56eb28af2ed91082`: SUCCESS — PostgreSQL 73/73, domínio 42/42, API HTTP 51/51 (**166/166**), zero falhas/ignorados e zero warnings. O teste aplica migrations sob `nea_loto_schema_owner`, configura grants, inicia API com `nea_loto_runtime`, cria sala via POST autenticado de operador, lista via GET autenticado de jogador e confirma que DELETE é negado. Backup/restauração PostgreSQL 18 descartável aprovado. Artefatos: testes `17390087417`; backup/restore `17390395055`.
 
 O escopo comprovado cobre prontidão e duas rotas de salas. Outras rotas e o papel `nea_loto_audit_reader` permanecem pendentes; Neon persistente sem alterações. **PRODUCTION: HOLD**.
+
+
+### CI 491 — API com runtime e audit_reader
+
+CI `50685520791`, commit `fd819532fba75a85bf3605a3dfe1418ecbc75b4d`: SUCCESS — PostgreSQL 73/73, domínio 42/42, API HTTP 51/51 (**166/166**), zero falhas/ignorados e zero warnings. Além das rotas de sala com `nea_loto_runtime`, a API consultou eventos pela rota `/api/v1/auditoria/salas/{id}/eventos` usando `nea_loto_audit_reader`; UPDATE foi negado. Backup/restauração PostgreSQL 18 descartável aprovado. Artefatos: testes `17389004978`; backup/restore `17390480348`.
+
+O escopo permanece restrito a essas rotas e a banco PostgreSQL descartável. Outras rotas, tenant externo e homologação integrada continuam pendentes. Neon persistente sem alterações; **PRODUCTION: HOLD**.
