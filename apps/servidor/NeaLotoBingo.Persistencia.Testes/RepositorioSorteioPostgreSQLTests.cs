@@ -5,6 +5,13 @@ using NeaLotoBingo.Persistencia.PostgreSQL;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 using Npgsql;
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
+using NeaLotoBingo.Api.Servicos;
+using NeaLotoBingo.Api.TempoReal;
 
 namespace NeaLotoBingo.Persistencia.Testes;
 
@@ -2972,6 +2979,113 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             Assert.True(await leitor.ReadAsync());
             Assert.Equal("PRESERVADO", leitor.GetString(0));
             Assert.Equal(90, Convert.ToInt32(leitor.GetInt16(1)));
+        }
+    }
+
+    [Fact]
+    public async Task OutboxPublicaBolaSorteadaNoGrupoSignalRDaRodadaPublica()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        const string operador = "oidc|operador-outbox-e2e";
+        const string jogadorUm = "oidc|jogador-outbox-e2e-um";
+        const string jogadorDois = "oidc|jogador-outbox-e2e-dois";
+
+        var sala = await _salas.CriarAsync(
+            "Sala pública Outbox E2E", null, "PUBLICA", 10,
+            operador, agora, CancellationToken.None);
+        var rodadaId = await _rodadas.CriarNaSalaAsync(
+            sala.Id, operador, agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(rodadaId, jogadorUm, operador, agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(rodadaId, jogadorDois, operador, agora, CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", operador, false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", operador, false, agora.AddSeconds(2), CancellationToken.None);
+
+        // O banco é descartável. Limpa somente a fila de testes anterior para
+        // que a mensagem criada por este cenário seja processada sem backlog.
+        await using (var conexaoLimpeza = await _fonteDados.OpenConnectionAsync())
+        await using (var limpar = new NpgsqlCommand(
+            """
+            UPDATE outbox_mensagens
+               SET publicada_em_utc = @agora,
+                   reservada_por = NULL,
+                   reservada_ate_utc = NULL
+             WHERE publicada_em_utc IS NULL
+            """, conexaoLimpeza))
+        {
+            limpar.Parameters.AddWithValue("agora", agora);
+            await limpar.ExecuteNonQueryAsync();
+        }
+
+        var construtor = WebApplication.CreateBuilder();
+        construtor.WebHost.UseUrls("http://127.0.0.1:0");
+        construtor.Services.AddSignalR();
+        construtor.Services.AddSingleton(_fonteDados);
+        construtor.Services.AddSingleton<RepositorioParticipacaoRodadaPostgreSQL>();
+        construtor.Services.AddSingleton<RepositorioApuracaoPostgreSQL>();
+        construtor.Services.AddSingleton<RepositorioPainelPublicoPostgreSQL>();
+        construtor.Services.AddSingleton<IValidadorRodadaPublica, ValidadorRodadaPublica>();
+        construtor.Services.AddSingleton<PublicadorOutboxSignalR>();
+
+        await using var aplicacao = construtor.Build();
+        aplicacao.MapHub<HubPainelPublico>("/hubs/painel-publico").AllowAnonymous();
+        await aplicacao.StartAsync();
+
+        var publicador = aplicacao.Services.GetRequiredService<PublicadorOutboxSignalR>();
+        await publicador.StartAsync(CancellationToken.None);
+
+        try
+        {
+            var servidor = aplicacao.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.Server.IServer>();
+            var endereco = servidor.Features
+                .Get<Microsoft.AspNetCore.Hosting.Server.Features.IServerAddressesFeature>()!
+                .Addresses.Single();
+
+            await using var conexaoSignalR = new HubConnectionBuilder()
+                .WithUrl($"{endereco}/hubs/painel-publico", opcoes =>
+                {
+                    opcoes.Transports = HttpTransportType.WebSockets;
+                })
+                .Build();
+
+            var recebido = new TaskCompletionSource<JsonElement>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            conexaoSignalR.On<JsonElement>("PainelAtualizado", payload =>
+            {
+                recebido.TrySetResult(payload);
+            });
+
+            await conexaoSignalR.StartAsync();
+            await conexaoSignalR.InvokeAsync("InscreverRodada", rodadaId);
+
+            await _repositorio.PersistirProximaBolaAsync(
+                rodadaId, 47, "outbox-signalr-e2e-bola",
+                agora.AddSeconds(3), CancellationToken.None);
+
+            var notificacao = await recebido.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            Assert.Equal(rodadaId, notificacao.GetProperty("rodadaId").GetGuid());
+            Assert.Equal("BOLA_SORTEADA", notificacao.GetProperty("tipoEvento").GetString());
+            Assert.False(notificacao.TryGetProperty("usuarioSub", out _));
+            Assert.False(notificacao.TryGetProperty("conteudo", out _));
+
+            await using var conexaoVerificacao = await _fonteDados.OpenConnectionAsync();
+            await using var publicada = new NpgsqlCommand(
+                """
+                SELECT publicada_em_utc IS NOT NULL
+                  FROM outbox_mensagens
+                 WHERE agregado_id = @rodada
+                   AND tipo_evento = 'BOLA_SORTEADA'
+                """, conexaoVerificacao);
+            publicada.Parameters.AddWithValue("rodada", rodadaId);
+            Assert.True((bool)(await publicada.ExecuteScalarAsync() ?? false));
+        }
+        finally
+        {
+            await publicador.StopAsync(CancellationToken.None);
+            await aplicacao.StopAsync();
         }
     }
 
