@@ -130,3 +130,12 @@ O fluxo HTTP previsto:
 4. runtime deve receber `insufficient_privilege` ao tentar `DELETE FROM salas`.
 
 Arquivos SQL de migrations e segurança foram incluídos na saída dos testes. Commit `9f39f65e9c2a0507358c9d9679a78d9a5baf571e`; CI **50685099098** (run 489) concluiu com **SUCCESS**: PostgreSQL 73/73, domínio 42/42, API HTTP 51/51; total **166/166**, sem falhas/ignorados. O fluxo criou sala via API com papel operador e consultou a lista via API com papel jogador, ambos usando `nea_loto_runtime` e schema migrado; DELETE em `salas` foi negado. Backup/restauração PostgreSQL 18 descartável aprovado. Artefatos: testes `17389298354`; backup/restore `17388844462`. A compilação dos testes apresentou warning CS8625 por atribuições redundantes de null em `MetadataAddress`/`ConfigurationManager`; removidas no commit `95db63bd4837630399a0da9d56eb28af2ed91082`, com novo CI em execução. Nenhuma alteração é feita no Neon persistente.
+
+
+### CI 490 — rotas de negócio com papel runtime, sem warnings
+
+CI **50685285219** (run 490), commit `95db63bd4837630399a0da9d56eb28af2ed91082`: **SUCCESS** — PostgreSQL **73/73**, domínio **42/42**, API HTTP **51/51**; total **166/166**, sem falhas/ignorados. Quatro compilações concluídas com `Build succeeded`, zero erros e **zero warnings**. Backup/restauração PostgreSQL 18 descartável aprovado.
+
+O cenário completo executou migrations sob `nea_loto_schema_owner`, aplicou grants, iniciou a API com conexão de `nea_loto_runtime`, criou sala pública pela rota HTTP autenticada de operador, listou-a pela rota HTTP autenticada de jogador e confirmou que `DELETE FROM salas` é negado ao runtime. Artefatos: testes `17390087417`; backup/restore `17390395055`.
+
+**Limite:** a API foi exercitada em duas rotas de sala com credencial runtime e schema migrado. Não representa homologação de todas as rotas, do papel `nea_loto_audit_reader` nem do Neon persistente.
