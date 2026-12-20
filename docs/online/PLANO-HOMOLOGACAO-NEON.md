@@ -74,4 +74,4 @@ Nenhuma dessas strings deve ser commitada. Segredos devem ser adicionados direta
 
 ## Estado
 
-**APLICAÇÃO NO NEON: PENDENTE.** O banco permanece vazio e isolado. A implementação e os testes (CI 267: 85/85) continuam no PostgreSQL 18 efêmero; o script de papéis também foi testado, mas não aplicado ao Neon. **PRODUCTION: HOLD.**
+**APLICAÇÃO NO NEON: PENDENTE.** O banco permanece vazio e isolado. A implementação e os testes (CI 277: 86/86) continuam no PostgreSQL 18 efêmero; o script de papéis também foi testado, mas não aplicado ao Neon. **PRODUCTION: HOLD.**
