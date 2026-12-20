@@ -1,8 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
+import { HubConnectionBuilder, LogLevel, type HubConnection } from "@microsoft/signalr";
 import { obterPainelPublico } from "./api/cliente";
 import type { PainelPublicoApi } from "./modelos";
 import { obterMensagemSituacaoEtapa, obterSituacaoEtapaExibicao, obterTextoSituacaoEtapa } from "./utilitarios/etapa";
+
+export async function recuperarPainelPublicoAposReconexao(
+  conexao: Pick<HubConnection, "invoke">,
+  rodadaId: string,
+  carregar: () => Promise<void>
+): Promise<void> {
+  await conexao.invoke("InscreverRodada", rodadaId);
+  await carregar();
+}
 
 const nomesEtapas: Record<string, string> = {
   UMA_LINHA: "Uma linha",
@@ -50,8 +59,7 @@ export function PainelPublico({ rodadaId }: { rodadaId: string }) {
     conexao.on("PainelAtualizado", aoAtualizar);
     conexao.onreconnected(async () => {
       try {
-        await conexao.invoke("InscreverRodada", rodadaId);
-        await carregar();
+        await recuperarPainelPublicoAposReconexao(conexao, rodadaId, carregar);
       } catch {
         // O polling HTTP continua como contingência se a inscrição falhar.
       }
