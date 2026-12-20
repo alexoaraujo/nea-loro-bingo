@@ -3100,7 +3100,7 @@ A evidência comprova a recuperação no teste de integração, não um ensaio d
 
 O commit `04b12aa3ea267a6620d94ae971c885fd789c2184` executou o middleware JwtBearer real com chave HMAC local de teste. Sete cenários negativos/positivos foram adicionados. CI SUCCESS: PostgreSQL 73/73, domínio 42/42 e HTTP 40/40 = **155/155**, sem falhas/ignorados; compilações sem warnings/errors; backup/restauração PostgreSQL 18 descartável aprovado. A evidência não substitui OIDC remoto nem valida JWKS/rotação ou tenant real. Neon persistente sem alterações; Production HOLD.
 
-| PEND-018 | Privilégios PostgreSQL de runtime e auditoria | Grants mínimos testados em PostgreSQL 18 descartável; CI `50673396095` confirmou acesso de atualização do agendador e configuração de premiação, sem DELETE/UPDATE no histórico de agendamento | Aplicação no Neon, login real com cada connection string, verificação de permissões no ambiente do provedor e homologação da API exclusivamente com `nea_loto_runtime`; não aplicar sem autorização |
+| PEND-018 | Privilégios PostgreSQL de runtime e auditoria | Grants mínimos e ciclo real do repositório de agendamento testados com credencial `nea_loto_runtime` em PostgreSQL 18 descartável; CI `50673732807` aprovado | Aplicação no Neon, login real com connection strings separadas, homologação integral da API com runtime e consultas com audit reader; não aplicar sem autorização |
 
 
 ### Evidência de privilégios mínimos — CI 50673396095
@@ -3110,3 +3110,10 @@ O teste `ScriptDePapeisFuncionaComAdministradorNaoSuperusuario` executou os scri
 O teste confirmou UPDATE real em `agendamentos_rodada`, permissão de UPDATE em `configuracoes_premiacao_rodada`, ausência de DELETE em agendamentos e ausência de UPDATE/DELETE no histórico `eventos_agendamento_rodada`; o leitor de auditoria mantém SELECT sem INSERT. CI `50673396095`, commit `46fa6de402c3e2cf939d6042c822d84577422984`: SUCCESS, PostgreSQL 73/73, domínio 42/42, HTTP 40/40 — total **155/155**, zero falhas/ignorados, builds sem warnings/errors e backup/restauração PostgreSQL 18 descartável aprovado.
 
 Neon persistente não foi alterado. **Production HOLD.**
+
+
+### Complemento — execução real do repositório com runtime
+
+O teste de privilégios agora não se limita a consultar ACLs ou executar UPDATE manual: conecta com `nea_loto_runtime` e chama `RepositorioAgendamentoRodadaPostgreSQL` para reagendar, reservar um agendamento vencido, concluir o lease e reler o estado `EXECUTADO`. A operação confirma os grants necessários a UPDATE/INSERT/SELECT no fluxo real do agendador.
+
+CI `50673732807`, commit `7b662f039c71401f9a803cb2a9a610861debb09b`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40 (**155/155**), zero falhas/ignorados; builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável aprovado. O teste continua isolado; Neon persistente sem alterações.
