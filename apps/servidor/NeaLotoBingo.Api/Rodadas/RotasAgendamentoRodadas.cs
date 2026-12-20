@@ -39,6 +39,46 @@ public static class RotasAgendamentoRodadas
         .WithTags("Agendamento")
         .WithSummary("Agenda abertura pontual da rodada; não inicia o sorteio automaticamente.");
 
+        rotas.MapGet("/api/v1/agendamentos", async (
+            string? estado,
+            string? de,
+            string? ate,
+            int? pagina,
+            int? tamanho,
+            [FromServices] RepositorioAgendamentoRodadaPostgreSQL repositorio,
+            CancellationToken cancelamento) =>
+        {
+            DateTimeOffset? inicio = null;
+            DateTimeOffset? fim = null;
+            if (de is not null)
+            {
+                if (!TentarLerDataComFuso(de, out var dataInicio))
+                    return Results.BadRequest(new { mensagem = "O filtro 'de' deve usar ISO 8601 com fuso explícito." });
+                inicio = dataInicio;
+            }
+            if (ate is not null)
+            {
+                if (!TentarLerDataComFuso(ate, out var dataFim))
+                    return Results.BadRequest(new { mensagem = "O filtro 'ate' deve usar ISO 8601 com fuso explícito." });
+                fim = dataFim;
+            }
+
+            try
+            {
+                var resultado = await repositorio.ListarAsync(
+                    estado, inicio, fim, pagina ?? 1, tamanho ?? 20, cancelamento);
+                return Results.Ok(resultado);
+            }
+            catch (ArgumentException erro)
+            {
+                return Results.BadRequest(new { mensagem = erro.Message });
+            }
+        })
+        .RequireAuthorization("Operador")
+        .WithName("ListarAgendamentos")
+        .WithTags("Agendamento")
+        .WithSummary("Lista agendamentos com filtros por estado e período e paginação.");
+
         rotas.MapGet("/api/v1/rodadas/{rodadaId:guid}/agendamento", async (
             Guid rodadaId,
             [FromServices] RepositorioAgendamentoRodadaPostgreSQL repositorio,
