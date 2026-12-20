@@ -83,6 +83,8 @@ Na revisão foram corrigidas duas lacunas relacionadas à indisponibilidade Post
 
 O primeiro ensaio do cenário sem configuração, run **50571809337** (run 326), aprovou PostgreSQL 52/52 e domínio 36/36, mas falhou em 4/18 testes HTTP. Causa raiz: parâmetros de repositório sem registro de serviço impediam o ASP.NET Core de construir o catálogo de endpoints antes da execução do middleware. Correção: atributos `[FromServices]` explícitos nos parâmetros de serviço/repositório das dez áreas de rotas. A falha e a correção estão registradas na pendência AUD-23.
 
+As execuções intermediárias 327–335 também falharam porque cada commit continha somente parte das anotações de serviço. A causa foi a mesma: outras rotas ainda não tinham `[FromServices]` explícito. O snapshot completo foi validado somente no run 336, depois de anotar os 20 parâmetros nas dez áreas de rotas.
+
 Testes de configuração ausente adicionados:
 - rota de negócio: 503;
 - identidade autenticada: 200;
