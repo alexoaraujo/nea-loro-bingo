@@ -1227,7 +1227,7 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 - Causa registrada e teste corrigido: a falha de constraint no COMMIT já reverte a transação; a chamada adicional foi removida.
 - Run 254 — ID `50557299146`, commit `f36ee247b51a7d98a1de6f38d5c56127162d23df`: SUCCESS.
 - Run 254: persistência 38/38, domínio 36/36, API 7/7 — **81/81**; zero avisos e zero erros de compilação.
-- Run 255 — ID `50557438188`, commit `bcb9ab59f10bf5f1fe3999a72bc377c6ab43d077`: teste complementar para rejeitar ganhador cuja cartela pertence a outro jogador; aguardar resultado antes de declarar aprovado.
+- Run 255 — ID `50557438188`, commit `bcb9ab59f10bf5f1fe3999a72bc377c6ab43d077`: SUCCESS; teste complementar confirmou rejeição de ganhador cuja cartela pertence a outro jogador. Suíte 81/81.
 
 ### 17.4 Pendências que permanecem
 1. Confirmar o resultado do CI 255.
@@ -1239,3 +1239,14 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 7. Somente após revisão, backup e autorização, planejar homologação das migrations no Neon dedicado.
 
 **Nenhuma migration 013 ou 014 foi aplicada ao Neon. Banco legado e dbBingo preservados. Produção permanece BLOQUEADA.**
+
+
+### 17.5 Migration 015 — integridade do número e sequência da bola
+- Identificada lacuna residual: a FK de rodada e bola não garantia que número e sequência gravados na marcação manual, no ganhador ou no fechamento da etapa fossem os mesmos da bola persistida.
+- Criada migration aditiva `015_integridade_bola_sequencia_resultado.sql`.
+- Adicionadas FKs compostas para marcações aceitas (rodada, bola, número e sequência), ganhadores (rodada, bola e sequência) e etapas encerradas (rodada, bola e sequência).
+- A pré-validação bloqueia dados divergentes; não corrige nem exclui registros.
+- Teste `RegistrosDeApuracaoExigemNumeroESequenciaExatosDaBola` verifica rejeição de número e sequência divergentes em marcação, etapa e ganhador.
+- CI 256 e 257 foram iniciados para commits intermediários; CI 258, ID `50557563111`, commit `3f619e955ac42df1f5d0d95bcc22c433facd94c1`, é a execução de referência do teste corrigido. Aguardar SUCCESS antes de fechar a migration 015.
+
+**Importante:** migrations 013, 014 e 015 permanecem sem aplicação no Neon. Banco legado preservado. Produção BLOQUEADA.
