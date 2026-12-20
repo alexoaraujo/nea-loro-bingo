@@ -2423,3 +2423,23 @@ Resultado:
 Isso confirma que o trabalho de engenharia e os testes foram feitos no GitHub Actions/cluster PostgreSQL descartável, sem aplicar DDL ou DML ao Neon persistente.
 
 **Estado:** Neon inalterado; próximo passo permitido é apenas planejamento e pré-checagem. Aplicação dos scripts continua bloqueada até autorização explícita. **PRODUCTION: HOLD.**
+
+
+## 56. Matriz de rastreabilidade da referência funcional criada — 2026-12-20
+
+Foi criado `docs/online/MATRIZ-RASTREABILIDADE-REFERENCIA-SORTEIO-LEGADO.md`, indexado no índice PT-BR. A matriz relaciona 22 requisitos funcionais da referência DOCX com arquivos, migrations e testes da branch online.
+
+Principais lacunas confirmadas por inspeção estática:
+- agendamento completo de rodadas por data/hora;
+- regra de mínimo de dois jogadores;
+- compra/reserva/expiração/estorno de cartelas;
+- catálogo histórico de 24.000 cartelas;
+- modalidades especiais e acumulados;
+- cálculo de valores/rateio de prêmios;
+- carteira, créditos, saque e pagamento (fora do escopo atual sem autorização);
+- homologação E2E multiplataforma;
+- backup/restauração do schema completo e RPO/RTO.
+
+A matriz diferencia o que está implementado/testado do que está parcial, não implementado, fora de escopo ou pendente de confirmação. Não converter automaticamente regras históricas em requisitos online sem evidência do legado ou decisão formal.
+
+**Estado:** matriz criada; lacunas priorizadas para próxima fase. **PRODUCTION: HOLD.**
