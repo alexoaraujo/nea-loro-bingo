@@ -542,3 +542,47 @@ A cartela somente conquista Quadra quando os quatro números estiverem marcados 
 | PR-043 | Consolação habilitada | Continua o sorteio após o Bingo principal para apurar a etapa especial |
 
 **Estado:** regra de configuração por rodada e geometria da Quadra aprovadas funcionalmente. Implementação, migrations compatíveis e execução dos testes PR-035 a PR-043 permanecem pendentes até evidência real. PRODUCTION: HOLD.
+
+
+## 18. Implementação validada — configuração por rodada, Quadra e Consolação (20/12/2026)
+
+A implementação foi integrada à branch `platform/online-foundation` pelo PR #3, commit `ce611669ce4c4bceeeeb0132d421a910963fe35d`. A branch documental `development` registra a evidência e o estado real.
+
+### 18.1 Implementado
+
+- Configuração de premiações criada junto da rodada, com versão, ator e instante UTC.
+- Linha e Bingo principal permanecem etapas padrão; Acumulado permanece modalidade padrão com limite de referência de 40 bolas.
+- Quadra, Dupla-Linha e Bingo Consolação podem ser selecionadas antes do sorteio.
+- A configuração fica congelada na primeira bola; alteração posterior é recusada pelo repositório e protegida no PostgreSQL.
+- Etapas normais persistidas conforme configuração: `UMA_LINHA`, `CARTELA_CHEIA` e, quando habilitadas, `QUADRA` e `DUAS_LINHAS`.
+- Quadra usa as posições lógicas 0, 4, 10 e 14 da visão compacta 3×5, equivalentes ao primeiro/último número ocupado das linhas 1 e 3 da matriz 3×9.
+- Bingo Consolação, quando habilitado, aguarda a bola imediatamente posterior ao corte do Bingo principal; exclui todas as cartelas vencedoras do Bingo principal, mas não as demais cartelas do mesmo jogador.
+- A Consolação encerra com todos os vencedores simultâneos do corte seguinte ou sem vencedor. Se o Bingo principal ocorrer na 90ª bola, a Consolação encerra sem vencedor.
+- A rodada só é concluída depois da Consolação, quando habilitada.
+- Endpoint operador: `PUT /api/v1/rodadas/{rodadaId}/premiacao`.
+
+### 18.2 Persistência e compatibilidade
+
+- Migration nova: `020_configuracao_premiacao_rodada.sql`.
+- Migration 007 e demais migrations históricas não foram editadas.
+- Configurações existentes recebem backfill padrão; rodadas que já possuíam `DUAS_LINHAS` preservam essa etapa no backfill.
+- As constraints novas aceitam o catálogo expandido e preservam ordens históricas, sem reescrever etapas ou ganhadores.
+- O teste de migrations aplica cada arquivo uma única vez por banco descartável, com histórico e advisory lock, evitando reexecução concorrente de DDL.
+- Nenhum DDL/DML foi aplicado ao Neon persistente ou a bancos legados.
+
+### 18.3 Evidência de CI
+
+- PR: #3 — integrado em `platform/online-foundation`.
+- CI: run **392**, ID `50639003796`, commit testado `9cb7b2593d3d23171b909f9ff3fe9ce54498800d`.
+- Persistência PostgreSQL: **59 aprovados, 0 falhas, 0 ignorados**.
+- Domínio: **41 aprovados, 0 falhas, 0 ignorados**.
+- API HTTP: **18 aprovados, 0 falhas, 0 ignorados**.
+- Total: **118/118**, sem falhas ou testes ignorados.
+- Compilações: **0 warnings e 0 errors**.
+- Backup e restauração PostgreSQL 18: **SUCCESS**.
+
+### 18.4 Limites ainda não homologados
+
+A implementação acima não representa liquidação financeira. O resultado de Acumulado/Top Bola ainda precisa de persistência explícita de elegibilidade por rodada, histórico de saldo transportado, política de contribuição, rateio monetário por jogador distinto e regra determinística de resíduos. Nenhum valor, crédito ou pagamento foi inventado. Essas atividades permanecem pendentes.
+
+**Estado:** camada de configuração, Quadra, Dupla-Linha e fluxo de Consolação implementados e validados pelo CI 392. Acumulado/Top Bola e liquidação permanecem em evolução. **PRODUCTION: HOLD.**
