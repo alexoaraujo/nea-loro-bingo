@@ -8,7 +8,7 @@ public sealed class PapeisNeonPostgreSQLTests
     public async Task ScriptDePapeisFuncionaComAdministradorNaoSuperusuario()
     {
         var connectionString = Environment.GetEnvironmentVariable("NEA_SECURITY_TEST_DATABASE_URL")
-            ?? throw new InvalidOperationException("Defina NEA_TEST_DATABASE_URL para executar o teste de privilégios.");
+            ?? throw new InvalidOperationException("Defina NEA_SECURITY_TEST_DATABASE_URL para executar o teste de privilégios.");
 
         var superusuario = new NpgsqlConnectionStringBuilder(connectionString)
         {
@@ -60,25 +60,18 @@ public sealed class PapeisNeonPostgreSQLTests
             await using (var conexaoAdmin = new NpgsqlConnection(adminCs.ConnectionString))
             {
                 await conexaoAdmin.OpenAsync();
-
-                // O próprio administrador CREATEROLE cria o owner. No PostgreSQL 18,
-                // essa associação automática tem ADMIN TRUE, mas SET FALSE.
-                await ExecuteAsync(conexaoAdmin, $"CREATE ROLE {Q(proprietario)} NOLOGIN;");
-                criadosPapeis.Add(proprietario);
                 await ExecuteAsync(conexaoAdmin, "ALTER SCHEMA public OWNER TO nea_loto_test_admin;");
-                await ExecuteAsync(conexaoAdmin, "GRANT CREATE ON SCHEMA public TO nea_loto_owner;");
-                await ExecuteAsync(conexaoAdmin,
-                    "GRANT CREATE ON DATABASE " + Q(banco) + " TO nea_loto_owner;");
+
+                var bootstrapPath = Path.Combine(
+                    AppContext.BaseDirectory, "Seguranca", "00_bootstrap_proprietario_neon.sql");
+                Assert.True(File.Exists(bootstrapPath), "O bootstrap do papel proprietário precisa estar publicado na saída dos testes.");
+                await ExecuteAsync(conexaoAdmin, await File.ReadAllTextAsync(bootstrapPath), timeoutSeconds: 90);
+                criadosPapeis.Add(proprietario);
             }
 
-            // O bootstrap usa SET ROLE somente para simular a execução das migrations
-            // como proprietário. O script de privilégios será executado abaixo pelo
-            // administrador CREATEROLE, sem SUPERUSER.
-            var migrationCs = new NpgsqlConnectionStringBuilder(superusuario.ConnectionString)
-            {
-                Database = banco
-            };
-            await using (var conexaoMigracoes = new NpgsqlConnection(migrationCs.ConnectionString))
+            // O mesmo administrador CREATEROLE, sem SUPERUSER, assume o papel owner
+            // e aplica as migrations antes de configurar os papéis de aplicação.
+            await using (var conexaoMigracoes = new NpgsqlConnection(adminCs.ConnectionString))
             {
                 await conexaoMigracoes.OpenAsync();
                 await ExecuteAsync(conexaoMigracoes, "SET ROLE nea_loto_owner;");
@@ -93,6 +86,8 @@ public sealed class PapeisNeonPostgreSQLTests
                     var sql = await File.ReadAllTextAsync(migrationPath);
                     await ExecuteAsync(conexaoMigracoes, sql, timeoutSeconds: 90);
                 }
+
+                await ExecuteAsync(conexaoMigracoes, "RESET ROLE;");
             }
 
             await using var conexaoExecucao = new NpgsqlConnection(adminCs.ConnectionString);
