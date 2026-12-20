@@ -583,6 +583,58 @@ A implementação foi integrada à branch `platform/online-foundation` pelo PR #
 
 ### 18.4 Limites ainda não homologados
 
-A implementação acima não representa liquidação financeira. O resultado de Acumulado/Top Bola ainda precisa de persistência explícita de elegibilidade por rodada, histórico de saldo transportado, política de contribuição, rateio monetário por jogador distinto e regra determinística de resíduos. Nenhum valor, crédito ou pagamento foi inventado. Essas atividades permanecem pendentes.
+A implementação acima não representa liquidação financeira. A elegibilidade do Acumulado/Top Bola já está persistida por rodada, com os estados ELEGIVEL, PRESERVADO e SEM_BINGO, contagem de cartelas vencedoras e jogadores distintos, evento de auditoria e outbox. O limite é fixo em 40 bolas inclusive e não pode ser alterado pelo operador. Permanecem pendentes o histórico de saldo transportado, política de contribuição, rateio monetário por jogador distinto e regra determinística de resíduos. Nenhum valor, crédito ou pagamento foi inventado.
 
 **Estado:** camada de configuração, Quadra, Dupla-Linha e fluxo de Consolação implementados e validados pelo CI 392. Acumulado/Top Bola e liquidação permanecem em evolução. **PRODUCTION: HOLD.**
+
+
+## 19. Implementação validada — Acumulado/Top Bola auditável (20/12/2026)
+
+### 19.1 Regra de negócio preservada
+
+O Acumulado é padrão em todas as rodadas e está vinculado exclusivamente ao Bingo principal. O limite permanece **fixo em 40 bolas, inclusive**. A configuração de Quadra, Dupla-Linha e Bingo Consolação por rodada não altera esse limite. O operador não recebe campo para modificar o limite.
+
+### 19.2 Persistência
+
+A migration `021_resultado_acumulado_rodada.sql` cria registro único e imutável por rodada com:
+- resultado: `ELEGIVEL`, `PRESERVADO` ou `SEM_BINGO`;
+- bola e sequência determinantes;
+- limite aplicado (40);
+- quantidade de cartelas vencedoras;
+- quantidade de jogadores distintos;
+- instante UTC;
+- referência à bola persistida.
+
+O registro é derivado somente dos ganhadores da etapa `CARTELA_CHEIA` principal. O Bingo Consolação não pode criar nem alterar o resultado do Acumulado. Empates são registrados integralmente; múltiplas cartelas de um mesmo jogador são contadas separadamente como cartelas, mas o quantitativo de jogadores é distinto.
+
+### 19.3 Estados
+
+| Condição | Resultado | Efeito |
+|---|---|---|
+| Bingo principal até a bola 40 | ELEGIVEL | Ganhadores principais elegíveis ao Acumulado/Top Bola |
+| Bingo principal da bola 41 em diante | PRESERVADO | Acumulado não é liberado nesta rodada |
+| 90 bolas sem Bingo principal | SEM_BINGO | Acumulado permanece preservado |
+
+A gravação do resultado, evento de auditoria e outbox ocorre na mesma transação da apuração. A inserção é idempotente por rodada. O backfill recupera apenas resultados reconstruíveis dos ganhadores já persistidos; não inventa saldo.
+
+### 19.4 Correção de escopo — limite fixo
+
+A implementação inicial chegou a expor o limite como configurável. Essa possibilidade foi removida antes da integração final. A regra vigente é fixa em 40 bolas, conforme a regra de negócio aprovada. O domínio valida o valor persistido e a API não permite alterá-lo.
+
+### 19.5 Evidências de CI
+
+**PR #4 — Acumulado/Top Bola**
+- Merge commit: `2a3b73cd0e20b16d976755bd331c608fd232d4d6`.
+- CI 398, run `50640194459`.
+- Persistência: 64/64; domínio: 42/42; API HTTP: 18/18.
+- Total: 124/124; zero falhas/ignorados; builds 0 warnings/0 errors; backup/restauração PostgreSQL 18 SUCCESS.
+
+**PR #5 — limite fixo em 40**
+- Merge commit: `472dcb392a9b43fb8603b8971e6d7d868d19f95a`.
+- CI 400, run `50640527178`.
+- Persistência: 63/63; domínio: 42/42; API HTTP: 18/18.
+- Total: 123/123; zero falhas/ignorados; builds 0 warnings/0 errors; backup/restauração PostgreSQL 18 SUCCESS.
+
+### 19.6 Limites restantes
+
+Ainda não há saldo monetário, contribuição por rodada, carteira, crédito, pagamento, rateio de valor ou distribuição de resíduos. O registro atual prova elegibilidade e preservação, não liquidação. O painel ainda precisa expor esse resultado. A migration 021 foi validada em PostgreSQL 18 descartável; não foi aplicada ao Neon persistente. **PRODUCTION: HOLD.**
