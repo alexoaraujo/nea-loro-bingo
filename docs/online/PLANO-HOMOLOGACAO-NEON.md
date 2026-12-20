@@ -39,6 +39,7 @@ A aplicação nova deve conectar exclusivamente ao projeto NEA Loto Bingo. São 
 14. 014_integridade_proprietario_cartela.sql
 15. 015_integridade_bola_sequencia_resultado.sql
 16. 016_imutabilidade_registros_auditaveis.sql
+17. 017_indices_consultas_auditoria.sql
 
 As migrations devem ser executadas na ordem acima, com registro do checksum SHA-256, versão PostgreSQL, resultado de cada script e consulta de verificação pós-aplicação. Não copiar o schema do legado.
 
@@ -49,7 +50,7 @@ As migrations devem ser executadas na ordem acima, com registro do checksum SHA-
 - nea_loto_runtime: privilégios mínimos para a API e workers.
 - nea_loto_audit_reader: leitura de eventos, resultados e relatórios, sem escrita.
 
-Os papéis ainda não existem no Neon. O modelo e o script de privilégios foram implementados e testados no PostgreSQL 18 efêmero (CI 267, 85/85), mas não foram aplicados ao Neon. Revisar a propriedade do schema e os privilégios do provedor antes de qualquer aplicação. O runtime não deve receber CREATE/ALTER/DROP nem poder alterar a trilha de auditoria.
+Os papéis ainda não existem no Neon. O modelo e o script de privilégios foram implementados e testados no PostgreSQL 18 efêmero (CI 270, 86/86), mas não foram aplicados ao Neon. Revisar a propriedade do schema e os privilégios do provedor antes de qualquer aplicação. O runtime não deve receber CREATE/ALTER/DROP nem poder alterar a trilha de auditoria.
 
 ## Configuração de aplicação
 
@@ -62,7 +63,7 @@ Nenhuma dessas strings deve ser commitada. Segredos devem ser adicionados direta
 
 ## Critérios antes de aplicar no Neon
 
-- CI das migrations 001–016 verde em PostgreSQL 18 descartável.
+- CI das migrations 001–017 verde em PostgreSQL 18 descartável.
 - Revisão de constraints, triggers, chaves estrangeiras e privilégios.
 - Backup/branch de recuperação e procedimento de rollback documentado.
 - Papéis separados criados com grants mínimas e credenciais provisionadas no cofre.
