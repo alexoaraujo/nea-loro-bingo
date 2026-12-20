@@ -15,6 +15,22 @@ namespace NeaLotoBingo.Api.Testes;
 
 public sealed class HubPainelPublicoWebSocketTests
 {
+    [Theory]
+    [InlineData("BOLA_SORTEADA", true)]
+    [InlineData("ETAPA_PREMIACAO_CONCLUIDA", true)]
+    [InlineData("ACUMULADO_RESULTADO_APURADO", true)]
+    [InlineData("ESTADO_RODADA_ALTERADO", true)]
+    [InlineData("RODADA_CONCLUIDA", true)]
+    [InlineData("MARCACAO_MANUAL_SOLICITADA", false)]
+    [InlineData("USUARIO_AUTENTICADO", false)]
+    [InlineData("AUDITORIA_ADMINISTRATIVA", false)]
+    public void WhitelistDaOutboxPublicaSomenteEventosPermitidos(
+        string tipoEvento,
+        bool esperado)
+    {
+        Assert.Equal(esperado, HubPainelPublico.EventoVisivelNoPainel(tipoEvento));
+    }
+
     [Fact]
     public async Task HubEntregaNotificacaoPorTransporteWebSocketReal()
     {
