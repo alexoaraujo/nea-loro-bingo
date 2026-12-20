@@ -126,6 +126,8 @@ FOR EACH ROW EXECUTE FUNCTION proteger_configuracao_premiacao_rodada();
 ALTER TABLE reivindicacoes_ganhador
     DROP CONSTRAINT IF EXISTS reivindicacoes_ganhador_etapa_codigo_check;
 ALTER TABLE reivindicacoes_ganhador
+    DROP CONSTRAINT IF EXISTS ck_reivindicacao_etapa_codigo;
+ALTER TABLE reivindicacoes_ganhador
     ADD CONSTRAINT ck_reivindicacao_etapa_codigo
     CHECK (etapa_codigo IN (
         'UMA_LINHA', 'DUAS_LINHAS', 'CARTELA_CHEIA',
