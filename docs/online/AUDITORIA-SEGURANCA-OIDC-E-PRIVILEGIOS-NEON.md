@@ -224,3 +224,8 @@ O servidor passou a ler `NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION`:
 A aplicação configura o `BaseConfigurationManager.UseLastKnownGoodConfiguration` via `PostConfigure<JwtBearerOptions>`. Commit de implementação `8b96592236ca06dc22e965f9bfcc753fd9df39ba`; testes de default e configuração estrita no commit `7a48ee16399ebdb6b268266e0024b1ef0cdddab1`. CI **50683609672** está em execução para validar implementação e testes.
 
 A configuração não foi aplicada em nenhum ambiente persistente. Antes de homologação/implantação, o valor deve ser definido deliberadamente conforme a política de disponibilidade versus revogação. **PRODUCTION: HOLD.**
+
+
+### Ajuste de fixture xUnit na configuração LKG
+
+O CI `50683609672` encontrou falha nos 9 testes OIDC porque a fixture xUnit exige construtor sem parâmetros; o construtor opcional `bool? usarLkg = null` não satisfaz a descoberta da fixture. Corrigido adicionando construtor público sem parâmetros que delega ao construtor parametrizado. Commit `27280fea3c7d0dc94aae13054e53867a1e546083`; nova execução CI automática pendente.
