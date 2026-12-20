@@ -34,6 +34,7 @@ A API valida tokens JWT por OIDC com validação de emissor, audiência, assinat
 - `GET /api/v1/painel-publico/rodadas/{rodadaId}`: painel anônimo de sala pública, sem `sub`, IDs de usuários ou referências de operador.
 - `GET /api/v1/auditoria/rodadas/{rodadaId}/marcacoes-manuais`: consulta restrita a Auditor/Administrador, com até 500 solicitações e sem chaves de idempotência.
 - `GET /api/v1/auditoria/rodadas/{rodadaId}/reivindicacoes`: consulta restrita das reivindicações confirmadas/rejeitadas.
+- `GET /api/v1/operacao/outbox/resumo` e `/api/v1/operacao/outbox/falhas-permanentes`: consulta operacional somente leitura, restrita a Administrador.
 - `POST /api/v1/rodadas/{rodadaId}/cartelas/{cartelaId}/marcacoes`: registra solicitação manual; o servidor valida propriedade, participação, número da cartela e bola já sorteada.
 - `POST /api/v1/rodadas/{rodadaId}/cartelas/{cartelaId}/reivindicacoes`: confirma somente ganhador já registrado pela apuração automática; reivindicações não criam ganhadores.
 - `POST /api/v1/salas`, `GET /api/v1/salas`, `GET /api/v1/salas/{salaId}/rodadas`: criação e listagem de salas/rodadas por visibilidade.
@@ -88,7 +89,7 @@ O workflow possui um job isolado de validação básica de pg_dump -Fc e pg_rest
 
 - OIDC/JWT e RBAC estão implementados e seis testes HTTP verificam 401/403 e acesso anônimo/autenticado. Ainda não há tenant OIDC real, login/callback/logout E2E ou validação com tokens reais.
 - O Hub SignalR está autenticado; a Outbox publica bolas e etapas aos participantes ativos. Testes reais de transporte, reconexão, perda de rede e deduplicação no navegador permanecem pendentes; ainda não há grupos por sala.
-- Outbox transacional, reserva, backoff exponencial e limite de tentativas com estado de falha permanente estão implementados na branch de desenvolvimento. A migration 018 ainda não foi aplicada ao Neon. Painel de falhas permanentes, métricas, alertas e reprocessamento manual auditável ainda faltam.
+- Outbox transacional, reserva, backoff exponencial e limite de tentativas com estado de falha permanente estão implementados na branch de desenvolvimento. A migration 018 ainda não foi aplicada ao Neon. A consulta administrativa de falhas permanentes e do resumo já está implementada; painel visual, métricas exportadas, alertas e reprocessamento manual auditável ainda faltam.
 - As migrations 001–010 foram testadas no PostgreSQL descartável, mas ainda não foram aplicadas ao Neon novo. Os papéis mínimos do Neon ainda não foram criados.
 - A cartela 3x9 e sua projeção 3x5 estão implementadas; a equivalência visual com o legado não foi certificada e exige teste em dispositivos reais.
 - Distribuição, consulta e marcação automática estão implementadas. Solicitação manual é auditada e validada pelo servidor; reivindicação de prêmio só confirma ganhador já apurado automaticamente.
