@@ -535,7 +535,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
 
         const int tamanhoPagina = 7;
         var cursor = 0;
-        var recuperados = new List<dynamic>();
+        var recuperados = new List<EventoRodadaConsulta>();
         while (true)
         {
             var pagina = await _eventos.ObterAposAsync(
