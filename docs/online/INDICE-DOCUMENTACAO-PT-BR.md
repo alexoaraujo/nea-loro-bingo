@@ -119,3 +119,10 @@ A camada JWT está automatizada, mas OIDC remoto, descoberta/JWKS, rotação de 
 A auditoria estática dos comandos SQL da persistência identificou que o papel runtime precisava de UPDATE em `agendamentos_rodada` e `configuracoes_premiacao_rodada`, ausentes no grant original. O script `01_papeis_e_grants_neon.sql` foi corrigido e o teste `ScriptDePapeisFuncionaComAdministradorNaoSuperusuario` ampliado para verificar o uso do agendador e a imutabilidade do histórico.
 
 CI servidor `50673396095`, commit `46fa6de402c3e2cf939d6042c822d84577422984`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40 (**155/155**), sem falhas/ignorados, builds sem warnings/errors e backup/restauração PostgreSQL 18 descartável aprovado. Nenhum grant foi aplicado ao Neon persistente. Branches continuam separadas. **PRODUCTION: HOLD.**
+
+
+## Atualização de continuidade — 20/12/2026 (ciclo do agendador sob runtime)
+
+A suíte de privilégios foi ampliada para usar a credencial `nea_loto_runtime` no repositório real `RepositorioAgendamentoRodadaPostgreSQL`: reagendamento, reserva de agendamento vencido por lease, conclusão e consulta do estado final. Isso valida a operação efetiva, não apenas a existência do grant. O runtime continua sem DELETE e sem UPDATE/DELETE no histórico de agendamento; o audit reader permanece somente leitura.
+
+CI servidor `50673732807`, commit `7b662f039c71401f9a803cb2a9a610861debb09b`: SUCCESS — PostgreSQL 73/73, domínio 42/42 e HTTP 40/40 (**155/155**), sem falhas/ignorados, builds sem warnings/errors e backup/restauração PostgreSQL 18 descartável aprovado. Neon persistente sem alterações; Production HOLD.
