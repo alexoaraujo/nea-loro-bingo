@@ -224,4 +224,17 @@ public sealed class AutorizacaoHttpTests : IClassFixture<FabricaApiTeste>
         var resposta = await _cliente.SendAsync(requisicao);
         Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
     }
+    [Fact]
+    public async Task BancoIndisponivelRetorna503EmRotaDeNegocio()
+    {
+        using var requisicao = new HttpRequestMessage(
+            HttpMethod.Get, $"/api/v1/rodadas/{Guid.NewGuid()}/minhas-cartelas");
+        requisicao.Headers.Add("X-Test-Role", "jogador");
+        requisicao.Headers.Add("X-Test-Sub", "oidc|jogador-banco-indisponivel");
+
+        var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.Equal(System.Net.HttpStatusCode.ServiceUnavailable, resposta.StatusCode);
+    }
+
 }
