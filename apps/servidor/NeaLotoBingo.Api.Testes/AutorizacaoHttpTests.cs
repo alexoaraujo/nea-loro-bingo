@@ -55,6 +55,25 @@ public sealed class FabricaApiTeste : WebApplicationFactory<Program>
     }
 }
 
+public sealed class FabricaApiSemBanco : WebApplicationFactory<Program>
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.ConfigureTestServices(servicos =>
+        {
+            servicos.AddAuthentication(opcoes =>
+            {
+                opcoes.DefaultAuthenticateScheme = "Teste";
+                opcoes.DefaultChallengeScheme = "Teste";
+                opcoes.DefaultForbidScheme = "Teste";
+            })
+            .AddScheme<AuthenticationSchemeOptions, AutenticacaoTesteHandler>(
+                "Teste", _ => { });
+        });
+    }
+}
+
 public sealed class AutenticacaoTesteHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> opcoes,
     ILoggerFactory logger,
@@ -237,4 +256,55 @@ public sealed class AutorizacaoHttpTests : IClassFixture<FabricaApiTeste>
         Assert.Equal(System.Net.HttpStatusCode.ServiceUnavailable, resposta.StatusCode);
     }
 
+}
+
+public sealed class BancoSemConfiguracaoHttpTests : IClassFixture<FabricaApiSemBanco>
+{
+    private readonly HttpClient _cliente;
+
+    public BancoSemConfiguracaoHttpTests(FabricaApiSemBanco fabrica)
+    {
+        _cliente = fabrica.CreateClient();
+    }
+
+    [Fact]
+    public async Task RotaDeNegocioRetorna503QuandoConfiguracaoDoBancoEstaAusente()
+    {
+        using var requisicao = new HttpRequestMessage(
+            HttpMethod.Get, $"/api/v1/rodadas/{Guid.NewGuid()}/minhas-cartelas");
+        requisicao.Headers.Add("X-Test-Role", "jogador");
+        requisicao.Headers.Add("X-Test-Sub", "oidc|jogador-sem-banco");
+
+        var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.Equal(System.Net.HttpStatusCode.ServiceUnavailable, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task IdentidadeContinuaDisponivelSemBanco()
+    {
+        using var requisicao = new HttpRequestMessage(HttpMethod.Get, "/api/v1/identidade");
+        requisicao.Headers.Add("X-Test-Role", "jogador");
+        requisicao.Headers.Add("X-Test-Sub", "oidc|identidade-sem-banco");
+
+        var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task SaudeContinuaPublicaSemBanco()
+    {
+        var resposta = await _cliente.GetAsync("/api/v1/saude");
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task ProntidaoRetorna503SemBanco()
+    {
+        var resposta = await _cliente.GetAsync("/api/v1/prontidao");
+
+        Assert.Equal(System.Net.HttpStatusCode.ServiceUnavailable, resposta.StatusCode);
+    }
 }
