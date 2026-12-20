@@ -34,6 +34,12 @@ const proximosEstados: Record<string, string[]> = {
   CANCELADA: []
 };
 
+function paraDataHoraLocal(valorUtc: string): string {
+  const data = new Date(valorUtc);
+  const deslocamento = data.getTimezoneOffset() * 60_000;
+  return new Date(data.getTime() - deslocamento).toISOString().slice(0, 16);
+}
+
 export function PainelOperador({ token, aoAbrirRodada }: PropriedadesPainelOperador) {
   const [salas, setSalas] = useState<SalaApi[]>([]);
   const [rodadas, setRodadas] = useState<Record<string, RodadaSalaApi[]>>({});
@@ -235,7 +241,11 @@ function CartaoRodadaOperador({
     let ativo = true;
     setAgendamento(null);
     void obterAgendamentoRodada(token, rodada.id)
-      .then((resultado) => { if (ativo) setAgendamento(resultado); })
+      .then((resultado) => {
+        if (!ativo) return;
+        setAgendamento(resultado);
+        setDataHoraAgendada(paraDataHoraLocal(resultado.programadaParaUtc));
+      })
       .catch((falha: unknown) => {
         if (!ativo) return;
         if (falha instanceof Error && falha.message.includes("HTTP 404")) {
