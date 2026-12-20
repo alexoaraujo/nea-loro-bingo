@@ -64,6 +64,32 @@ export async function obterPremiacoes(token: string, rodadaId: string): Promise<
   return resposta.etapas;
 }
 
+export function obterConfiguracaoPremiacaoRodada(
+  token: string,
+  rodadaId: string
+): Promise<ConfiguracaoPremiacaoRodadaApi> {
+  return requisitar(
+    `/api/v1/rodadas/${encodeURIComponent(rodadaId)}/premiacao`,
+    token
+  );
+}
+
+export function configurarPremiacaoRodada(
+  token: string,
+  rodadaId: string,
+  configuracao: Pick<ConfiguracaoPremiacaoRodadaApi,
+    "quadraHabilitada" | "duplaLinhaHabilitada" | "bingoConsolacaoHabilitado">
+): Promise<void> {
+  return requisitar(
+    `/api/v1/rodadas/${encodeURIComponent(rodadaId)}/premiacao`,
+    token,
+    {
+      method: "PUT",
+      body: JSON.stringify(configuracao)
+    }
+  );
+}
+
 export function obterEventos(
   token: string,
   rodadaId: string,
