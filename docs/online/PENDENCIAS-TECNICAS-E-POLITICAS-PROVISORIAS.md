@@ -1385,3 +1385,23 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 5. Executar teste de recuperação de backup antes da homologação.
 
 **Nenhum dado persistente real foi criado ou alterado. O ensaio ocorreu exclusivamente no PostgreSQL descartável do CI. Neon e bases legadas permanecem intocados. Produção BLOQUEADA.**
+
+
+## 22. Continuação — concorrência da Outbox (AUD-13)
+
+### 22.1 Ensaio implementado
+- Teste `OutboxReservaMilMensagensEmDezPublicadoresSemDuplicidade`.
+- 1.000 mensagens sintéticas e dez publicadores concorrentes.
+- Cada publicador reserva um lote de 100.
+- Verificação de 1.000 IDs distintos e 1.000 mensagens efetivamente reservadas.
+
+### 22.2 Primeira execução e correção
+- Run `50560774139`: falhou; 44 testes passaram e 1 falhou.
+- Resultado esperado: 1.000 mensagens sintéticas reservadas; observado: 970.
+- Causa: 30 mensagens pendentes de testes anteriores eram mais antigas e foram selecionadas primeiro pela consulta global da Outbox.
+- Não foi identificado defeito em `SKIP LOCKED`; a falha era isolamento inadequado da massa sintética.
+- Correção: data de criação sintética fixada em 2000-01-01, mantendo o relógio de reserva atual. Nenhuma mensagem anterior é apagada ou atualizada.
+- Commit corretivo: `9d72cc1a5638ff2d27de6f484eed5afc2a1dd3ff`.
+- Nova execução CI pendente; AUD-13 não será considerada aprovada antes do resultado verde.
+
+**A falha foi registrada e corrigida antes de avançar. Nenhum dado real foi alterado.**
