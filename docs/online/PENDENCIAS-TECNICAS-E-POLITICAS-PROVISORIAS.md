@@ -2018,3 +2018,29 @@ Não declarar o script aprovado até a run 350 (ou execução posterior com o me
 O teste usa somente o PostgreSQL 18 descartável do GitHub Actions. O bootstrap superusuário é usado para criar e remover a infraestrutura temporária e executar as migrations como owner; a execução do script de privilégios ocorre com papel CREATEROLE sem SUPERUSER. Nenhuma credencial ou banco Neon é utilizado.
 
 **Estado:** falha 347 registrada; correção funcional submetida; CI 350 pendente. **PRODUCTION: HOLD.**
+
+
+## 45. Correções adicionais no teste de papéis e execução subsequente — 2026-12-20
+
+### 45.1 Falha da run 348
+
+- Run **50626838932** (348): compilação concluída; backup/restauração sintéticos aprovados.
+- Testes PostgreSQL: **51 aprovados, 2 reprovados**.
+- Erro: `42601: syntax error at or near "BEGIN"` ao executar o script de privilégios. A inspeção do arquivo mostrou delimitadores dollar-quoted inconsistentes nos blocos `DO` (`$` em vez do delimitador de fechamento completo), introduzidos durante a edição.
+- Correção: commit `3627aa0ff2dc52de859703e6f9bd05cb70b4dc76`, que usa delimitadores nomeados `$role_setup$` e `$database_grants$` para eliminar ambiguidade e validar a abertura/fechamento dos blocos.
+
+### 45.2 Falha de compilação da run 350
+
+- Run **50626901049** (350), commit `60b1450421e53832de26ce41834aae9ad193898e`.
+- Compilações de persistência e API: sucesso.
+- Compilação do projeto de testes: falha por uso de construtor inexistente `NpgsqlConnectionStringBuilder(NpgsqlConnectionStringBuilder)`.
+- Correção: commit `9be58ec6d1cc4eac803ed6d2cfb6615a5e2a0fa1`, usando a propriedade `ConnectionString` para clonar as configurações de conexão.
+
+### 45.3 Validações disparadas
+
+- Run **50626986182** (351), commit `9be58ec6d1cc4eac803ed6d2cfb6615a5e2a0fa1`: execução em andamento no momento desta atualização; utiliza a versão anterior dos delimitadores SQL.
+- Run **50627020691** (352), commit `3627aa0ff2dc52de859703e6f9bd05cb70b4dc76`: execução enfileirada para validar o script com delimitadores corrigidos e o teste C# com construtor corrigido.
+
+Nenhuma dessas falhas foi ocultada. O script permanece **não homologado** até uma execução final do commit que contém simultaneamente o teste C# corrigido e os delimitadores SQL nomeados concluir com todos os testes aprovados.
+
+**Estado:** correções submetidas; CI 352 é a validação de referência. **PRODUCTION: HOLD.**
