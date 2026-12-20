@@ -2996,3 +2996,12 @@ Pendências funcionais e de homologação permanecem: E2E de navegador para agen
 - Artefato de backup/restauração `17380713911`, SHA-256 `b4bd0d5baa9f312667373e49c54f2176674f6db1e6f2b2000bb2276ea1c02f86`.
 - A primeira bola direta, iniciada a partir de ABERTA, agora exige dois participantes distintos e ativos na mesma transação. Teste cobre zero/um/dois jogadores. Fixtures corrigidas preservam cenários sem destinatários, revogação e isolamento.
 - A regra está validada no PostgreSQL descartável do CI; Neon persistente não recebeu alterações. Homologação integrada e Produção continuam pendentes/HOLD.
+
+
+### E2E de navegador para agendamentos — implementação criada
+
+- Commit `8a34b0a297cc1506ba5276fcca84b8bc02fe5c59` adiciona harness isolado `apps/web/e2e/operador.html`/`operador.tsx`, configuração Playwright e cenários Chromium.
+- Cenários: carregamento automático da lista, paginação e conversão de filtros `datetime-local` no fuso `America/Sao_Paulo` para UTC, com verificação dos parâmetros enviados à API.
+- O workflow web foi ampliado para instalar Playwright/Chromium, iniciar Vite e executar os E2E após testes unitários e build.
+- CI Web `50664740571` ainda pendente na última consulta. A evidência só será considerada aprovada após execução completa.
+- Limite deliberado: os E2E isolam a interface com respostas HTTP controladas; não substituem E2E de OIDC real nem homologação integrada contra PostgreSQL/Neon.
