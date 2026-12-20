@@ -2,6 +2,22 @@ using Npgsql;
 
 namespace NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 
+public sealed record ResumoOutboxOperacional(
+    long Pendentes,
+    long ReservadasAtivas,
+    long DisponiveisParaPublicacao,
+    long FalhasPermanentes,
+    DateTimeOffset? MensagemPendenteMaisAntigaUtc);
+
+public sealed record FalhaPermanenteOutbox(
+    Guid Id,
+    Guid AgregadoId,
+    string TipoEvento,
+    DateTimeOffset CriadaEmUtc,
+    int Tentativas,
+    string? UltimoErro,
+    DateTimeOffset FalhaPermanenteEmUtc);
+
 /// <summary>
 /// Reserva mensagens com SKIP LOCKED para permitir múltiplos publicadores.
 /// A entrega é pelo menos uma vez: consumidores devem deduplicar pelo Id.
@@ -146,6 +162,79 @@ public sealed class RepositorioOutboxPostgreSQL(NpgsqlDataSource fonteDados)
         comando.Parameters.AddWithValue("atraso_base", baseSegundos);
         comando.Parameters.AddWithValue("atraso_maximo", maximoSegundos);
         return await comando.ExecuteNonQueryAsync(cancellationToken) == 1;
+    }
+
+    public async Task<ResumoOutboxOperacional> ObterResumoOperacionalAsync(
+        DateTimeOffset agoraUtc,
+        CancellationToken cancellationToken)
+    {
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var comando = new NpgsqlCommand("""
+            SELECT
+                COUNT(*) FILTER (
+                    WHERE publicada_em_utc IS NULL
+                      AND falha_permanente_em_utc IS NULL),
+                COUNT(*) FILTER (
+                    WHERE publicada_em_utc IS NULL
+                      AND falha_permanente_em_utc IS NULL
+                      AND reservada_por IS NOT NULL
+                      AND reservada_ate_utc > @agora),
+                COUNT(*) FILTER (
+                    WHERE publicada_em_utc IS NULL
+                      AND falha_permanente_em_utc IS NULL
+                      AND disponivel_em_utc <= @agora
+                      AND (reservada_ate_utc IS NULL OR reservada_ate_utc <= @agora)),
+                COUNT(*) FILTER (WHERE falha_permanente_em_utc IS NOT NULL),
+                MIN(criada_em_utc) FILTER (
+                    WHERE publicada_em_utc IS NULL
+                      AND falha_permanente_em_utc IS NULL)
+            FROM outbox_mensagens
+            """, conexao);
+        comando.Parameters.AddWithValue("agora", agoraUtc);
+        await using var leitor = await comando.ExecuteReaderAsync(cancellationToken);
+        if (!await leitor.ReadAsync(cancellationToken))
+            throw new InvalidOperationException("Não foi possível obter o resumo da Outbox.");
+
+        return new ResumoOutboxOperacional(
+            leitor.GetInt64(0),
+            leitor.GetInt64(1),
+            leitor.GetInt64(2),
+            leitor.GetInt64(3),
+            leitor.IsDBNull(4) ? null : leitor.GetFieldValue<DateTimeOffset>(4));
+    }
+
+    public async Task<IReadOnlyList<FalhaPermanenteOutbox>> ListarFalhasPermanentesAsync(
+        int limite = 100,
+        CancellationToken cancellationToken = default)
+    {
+        if (limite is < 1 or > 500)
+            throw new ArgumentOutOfRangeException(nameof(limite));
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
+        await using var comando = new NpgsqlCommand("""
+            SELECT id, agregado_id, tipo_evento, criada_em_utc,
+                   tentativas, ultimo_erro, falha_permanente_em_utc
+              FROM outbox_mensagens
+             WHERE falha_permanente_em_utc IS NOT NULL
+             ORDER BY falha_permanente_em_utc DESC, id
+             LIMIT @limite
+            """, conexao);
+        comando.Parameters.AddWithValue("limite", limite);
+
+        var falhas = new List<FalhaPermanenteOutbox>();
+        await using var leitor = await comando.ExecuteReaderAsync(cancellationToken);
+        while (await leitor.ReadAsync(cancellationToken))
+        {
+            falhas.Add(new FalhaPermanenteOutbox(
+                leitor.GetGuid(0),
+                leitor.GetGuid(1),
+                leitor.GetString(2),
+                leitor.GetFieldValue<DateTimeOffset>(3),
+                leitor.GetInt32(4),
+                leitor.IsDBNull(5) ? null : leitor.GetString(5),
+                leitor.GetFieldValue<DateTimeOffset>(6)));
+        }
+        return falhas;
     }
 
     private static void ValidarPublicador(string identificador)
