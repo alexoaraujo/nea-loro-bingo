@@ -760,3 +760,18 @@ O endpoint GET autenticado devolve a configuração e o indicador de congelament
 - Workflow Web React run 70, ID `50643761863`: testes e build SUCCESS.
 
 A entrega implementa a configuração e a interface. Ainda é necessária homologação funcional com operador real, ciclo completo de criação/agendamento/início da rodada e verificação de congelamento no ambiente de homologação. **PRODUCTION: HOLD.**
+
+
+## 25. Whitelist de eventos para o painel público — testes (20/12/2026)
+
+PR #12 integrado à branch `platform/online-foundation`, merge commit `6706afd4b7c5b5cfdff21241f72a56ae8a866217`.
+
+A lista de eventos permitidos foi centralizada em `HubPainelPublico.EventoVisivelNoPainel` e reutilizada pelo publicador da Outbox.
+
+**Permitidos:** `BOLA_SORTEADA`, `ETAPA_PREMIACAO_CONCLUIDA`, `ACUMULADO_RESULTADO_APURADO`, `ESTADO_RODADA_ALTERADO`, `RODADA_CONCLUIDA`.
+
+**Bloqueados nos painéis públicos:** eventos de marcação manual, autenticação e auditoria administrativa. O painel recebe somente notificação mínima, sem payload da Outbox e sem dados pessoais.
+
+**CI 417**, run `50643994138`: persistência 64/64, domínio 42/42, API HTTP 32/32; **138/138**, zero falhas/ignorados, builds 0 warnings/0 errors, backup/restauração PostgreSQL 18 SUCCESS.
+
+**Limite:** testes unitários validam a whitelist e testes SignalR validam o grupo; o ciclo real de leitura da Outbox, seleção de destinatários, filtro de sala pública e publicação ainda requer teste integrado completo. **PRODUCTION: HOLD.**
