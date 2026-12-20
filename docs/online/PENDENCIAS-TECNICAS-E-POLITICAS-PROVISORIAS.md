@@ -2623,8 +2623,8 @@ Implementado:
 1. Implementar histórico de saldo acumulado transportado entre rodadas, sem presumir valor inicial ou contribuição.
 2. Definir e implementar rateio financeiro por jogador distinto, mantendo todas as cartelas vencedoras como evidência.
 3. Definir regra determinística de centavos/resíduos e reconciliação.
-4. Expor no painel administrativo e público o resultado ELEGIVEL/PRESERVADO/SEM_BINGO, bola determinante e quantitativos de cartelas/jogadores.
-5. Completar testes temporais da Consolação, incluindo recuperação após reinício e idempotência do processamento da bola seguinte.
+4. Completar testes temporais da Consolação, incluindo recuperação após reinício e idempotência do processamento da bola seguinte.
+5. Integrar o painel público ao WebSocket e validar reconexão/cursor de eventos (atualmente a tela consulta periodicamente).
 6. Executar homologação integrada com Neon novo, WebSocket, reconexão, segurança e recuperação.
 7. Não aplicar as migrations 020 e 021 ao Neon persistente até pré-checagem, backup/restore e autorização explícita.
 
@@ -2661,3 +2661,33 @@ São persistidos bola/sequência, limite fixo 40, cartelas vencedoras e jogadore
 8. Pré-checagem, backup/restore e autorização explícita antes de aplicar migrations 020/021 no Neon persistente.
 
 **Não implementado:** saldo monetário, carteira, crédito, pagamento, compra ou saque. Nenhum valor financeiro foi inferido. Banco legado permanece intocado. **PRODUCTION: HOLD.**
+
+
+## Atualização — PR #6 integrado; painéis exibem Acumulado/Top Bola (20/12/2026)
+
+### Entrega validada
+
+PR #6 integrado à `platform/online-foundation`, merge commit `bf9f8d25dd2d6383b160f0482a156f7682a8b15d`.
+
+- Consulta autenticada de premiações retorna etapas e resultado do Acumulado.
+- Painel público apresenta o Acumulado como prêmio padrão antes da apuração e exibe o resultado após sua persistência.
+- Estados ELEGIVEL/PRESERVADO/SEM_BINGO, bola, limite fixo 40, quantidade de cartelas e jogadores distintos.
+- Nenhum nome, identificador ou dado pessoal é exposto pelo resultado do Acumulado.
+- Quadra e Bingo Consolação aparecem com rótulos de apresentação.
+
+### Evidências
+
+- CI servidor run 402, ID `50641057580`: 63/63 persistência, 42/42 domínio, 18/18 API; 123/123; zero falhas/ignorados; builds sem warnings/errors; backup/restauração SUCCESS.
+- Web React run 65, ID `50641057602`: testes e build SUCCESS.
+
+### Pendências atualizadas
+
+1. Testar recuperação da Consolação após reinício e idempotência da bola seguinte.
+2. Integrar o painel público ao WebSocket; a atualização atual é periódica.
+3. Testar sincronização por cursor de eventos, desconexão e reconexão.
+4. Implementar livro-razão/histórico de saldo acumulado, somente após definição de saldo inicial e contribuições.
+5. Definir rateio financeiro por jogador distinto e política determinística de centavos/resíduos.
+6. Homologação integrada no Neon novo, segurança, backup/restore e multiplataforma.
+7. Aplicar migrations 020/021 somente após pré-checagem, backup/restore e autorização explícita.
+
+**Estado:** elegibilidade do Acumulado persistida e exibida; nenhuma liquidação financeira. **PRODUCTION: HOLD.**
