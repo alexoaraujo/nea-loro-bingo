@@ -1481,3 +1481,8 @@ Endpoints administrativos: POST e GET /api/v1/operacao/outbox/{mensagemId}/reati
 Adicionados testes para recuperar a trilha persistida em páginas de sete eventos, com cursor monotônico e verificação de sequência/IDs sem lacunas ou duplicidades. Adicionados testes HTTP da negociação do Hub SignalR: anônimo deve receber 401 e usuário autenticado deve receber 200.
 
 **Estado:** implementação de testes adicionada; aguardando execução real do CI. Perda de rede real, reconexão automática no navegador, WebSocket em dispositivos móveis e E2E multiplataforma continuam pendentes.
+
+
+### 29.1 Causa raiz da primeira execução AUD-20 e correção
+
+Run 50563753621: persistência e domínio passaram, mas a suíte HTTP ficou em 12/13. O teste de negociação SignalR usava GET; o protocolo exige POST, por isso recebeu 405. Corrigido o método HTTP nos testes anônimo e autenticado. Reexecutar o CI integral antes de declarar AUD-20 aprovada.
