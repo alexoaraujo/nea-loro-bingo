@@ -202,6 +202,6 @@ O provedor OIDC local foi ampliado para responder dinamicamente com:
 
 O novo teste envia primeiro token válido com a chave atual; em seguida altera a resposta JWKS e envia token assinado pela chave seguinte. O resultado esperado é que o middleware solicite atualização dos metadados/JWKS ao encontrar a chave de assinatura desconhecida e aceite o token após o refresh.
 
-A execução CI **50682319938** foi iniciada para esse commit; ainda não há resultado final. Não declarar refresh automático aprovado antes de a execução terminar. Se falhar, corrigir o teste/implementação e repetir o CI.
+A execução CI **50682319938** falhou antes dos testes HTTP por erro de compilação na interpolação do JSON JWKS (CS1056, chave literal no raw string). A implementação foi corrigida para construir os objetos JWK tipados e serializar o documento com `System.Text.Json`, commit `9dd7cbbd3ffa646e3d29562d6320727a555abfb9`. CI **50682540489** está em execução para validar a correção. Não declarar refresh automático aprovado até a conclusão com sucesso.
 
 A retirada da chave antiga será validada separadamente após confirmação de que a atualização para a chave seguinte foi efetivamente aplicada. O provedor é local e efêmero; não representa integração Auth0/IdP externa. Neon persistente permanece intocado. **PRODUCTION: HOLD.**
