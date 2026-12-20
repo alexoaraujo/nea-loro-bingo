@@ -1958,7 +1958,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await using var leitor = await comando.ExecuteReaderAsync();
         Assert.True(await leitor.ReadAsync());
         Assert.Equal(resultadoEsperado, leitor.GetString(0));
-        Assert.Equal(bolaAlvo, leitor.GetInt16(1));
+        Assert.Equal(bolaAlvo, Convert.ToInt32(leitor.GetInt16(1)));
         Assert.Equal(1, leitor.GetInt32(2));
         Assert.Equal(1, leitor.GetInt32(3));
     }
@@ -2033,7 +2033,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await using var leitor = await comando.ExecuteReaderAsync();
         Assert.True(await leitor.ReadAsync());
         Assert.Equal("ELEGIVEL", leitor.GetString(0));
-        Assert.Equal(numerosEmpatados.Length, leitor.GetInt16(1));
+        Assert.Equal(numerosEmpatados.Length, Convert.ToInt32(leitor.GetInt16(1)));
         Assert.Equal(2, leitor.GetInt32(2));
         Assert.Equal(2, leitor.GetInt32(3));
     }
