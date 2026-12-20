@@ -41,4 +41,21 @@ CREATE TABLE IF NOT EXISTS eventos_agendamento_rodada (
 CREATE INDEX IF NOT EXISTS ix_eventos_agendamento_rodada
     ON eventos_agendamento_rodada (agendamento_id, ocorrido_em_utc, id);
 
+CREATE OR REPLACE FUNCTION impedir_alteracao_evento_agendamento_rodada()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $
+BEGIN
+    RAISE EXCEPTION 'Eventos de agendamento são imutáveis.'
+        USING ERRCODE = '55000';
+END;
+$;
+
+DROP TRIGGER IF EXISTS trg_eventos_agendamento_rodada_imutaveis
+    ON eventos_agendamento_rodada;
+
+CREATE TRIGGER trg_eventos_agendamento_rodada_imutaveis
+    BEFORE UPDATE OR DELETE ON eventos_agendamento_rodada
+    FOR EACH ROW EXECUTE FUNCTION impedir_alteracao_evento_agendamento_rodada();
+
 COMMIT;
