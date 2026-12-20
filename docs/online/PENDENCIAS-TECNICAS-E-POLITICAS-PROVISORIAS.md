@@ -2705,3 +2705,24 @@ PR #6 integrado à `platform/online-foundation`, merge commit `bf9f8d25dd2d6383b
 O teste de reinício usa nova instância de repositório no mesmo banco descartável. Ainda falta simular encerramento abrupto e reinício real do processo/contêiner, além de validar WebSocket e reconexão.
 
 **Pendências:** WebSocket do painel, cursor de eventos, desconexão/reconexão, livro-razão e política financeira, homologação integrada. **PRODUCTION: HOLD.**
+
+
+## Atualização — PR #8 integrado; Hub público SignalR (20/12/2026)
+
+PR #8 integrado à `platform/online-foundation`, merge commit `d26ef1fdd14845f253771e16ea42cf06a99fb896`.
+
+Implementado:
+- Hub anônimo dedicado `/hubs/painel-publico`.
+- Inscrição autorizada pelo servidor somente para rodadas em salas PUBLICA.
+- Notificações filtradas por whitelist e sem conteúdo de jogador/PII.
+- Painel React com reconexão automática, reinscrição e recarga HTTP do estado.
+- Polling HTTP de contingência reduzido para 15 segundos.
+- Hub privado continua autenticado.
+
+Evidências:
+- CI 406, run `50642048559`: 64 persistência + 42 domínio + 20 HTTP = 126/126; zero falhas/ignorados, builds sem warnings/errors e backup/restauração PostgreSQL 18 SUCCESS.
+- Web React run 67, ID `50642048576`: testes e build SUCCESS.
+
+**Ainda não homologado:** entrega SignalR E2E com cliente real, autorização negativa para sala privada, deduplicação de notificações, cursor, desconexão/reconexão e reinício abrupto. O teste de negociação anônima não substitui esses cenários.
+
+**Pendências restantes:** E2E SignalR; livro-razão e política financeira; homologação Neon novo; segurança, backup/restore e multiplataforma. **PRODUCTION: HOLD.**
