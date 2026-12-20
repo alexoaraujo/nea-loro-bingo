@@ -90,7 +90,7 @@ As migrations 001–019 revisadas não criam sequences `SERIAL`, `IDENTITY` ou `
 
 O workflow `.github/workflows/servidor-dotnet.yml` mantém um segundo serviço PostgreSQL 18 descartável, separado do banco de integração principal, para evitar colisões entre papéis globais do cluster.
 
-O CI 357 validou a versão anterior do script; o CI 361 validou a sequência completa com o nome anterior do papel proprietário. Após a pré-checagem somente leitura do Neon, foi confirmado que `nea_loto_owner` já existe como administrador/login proprietário do banco. O código foi ajustado para preservar esse papel e usar `nea_loto_schema_owner` como proprietário NOLOGIN dos objetos. Essa versão foi aprovada no CI 368, commit `7ae6503f2e8ec18d0c238c4b4e85f9ccdfa5c1b2`.
+O CI 357 validou a versão anterior do script; o CI 361 validou a sequência completa com o nome anterior do papel proprietário. Após a pré-checagem somente leitura do Neon, foi confirmado que `nea_loto_owner` já existe como administrador/login proprietário do banco. O código foi ajustado para preservar esse papel e usar `nea_loto_schema_owner` como proprietário NOLOGIN dos objetos. Essa versão foi aprovada no CI 368, commit `7ae6503f2e8ec18d0c238c4b4e85f9ccdfa5c1b2`, e revalidada no CI 371, commit `c138e88864355b5e54309fc4b1eb0cf7018be11a`, que também confirmou que runtime, audit_reader e migrator não recebem associação ao administrador `nea_loto_owner` e que o administrador permanece LOGIN/CREATEROLE sem SUPERUSER.
 - criou administrador CREATEROLE não-superusuário;
 - executou `00_bootstrap_proprietario_neon.sql`;
 - aplicou migrations 001–019 com a mesma identidade administrativa sob `SET ROLE nea_loto_schema_owner`;
