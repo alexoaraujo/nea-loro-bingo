@@ -36,6 +36,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | PEND-014 | Premiação e acumulado | Linha, Bingo, limite do Acumulado (até a 40ª bola) e empate com divisão igualitária foram confirmados; implementação do acumulado e rateio pendente | Valores nominais, valor inicial e incremento do acumulado, precisão/unidade mínima e destino de resíduo; Duplo-Loto e TOP BOLA não foram aprovados |
 | PEND-015 | Reservas e prazos | Compra, venda e reservas fora do MVP de entretenimento | A referência histórica descreve direcionamento de reservas após prazo para rodada seguinte e tratamento de rodadas especiais em falhas técnicas/comunicação; não implementar sem decisão explícita |
 | PEND-016 | Catálogo histórico de cartelas | Gerador atual cria cartelas sob demanda; não reproduz catálogo legado fixo | A referência cita uma série de 24.000 cartelas distintas; confirmar se era catálogo fechado, conjunto de combinações ou limite de distribuição, sem inferir algoritmo |
+| PEND-017 | Agendamento de rodadas | **Aprovado como requisito; não implementado** | Criar agendamento de data/hora única, execução idempotente e auditoria. Recorrência não foi definida; início do sorteio continua sujeito ao mínimo de dois jogadores. |
 
 ## 3. Pendências técnicas de implementação
 
@@ -53,6 +54,7 @@ As pendências abaixo não impedem a implementação de código que possa ser co
 | TEC-010 | Testes integrados | CI PostgreSQL 52/52, domínio 36/36 e HTTP 18/18: 106/106 aprovados; backup/restauração em PostgreSQL 18 descartável passou | E2E de navegador, transporte WebSocket, recuperação de rede, segurança OIDC real e homologação integrada |
 | TEC-011 | Observabilidade e operação | Health/readiness, logs básicos e ensaio de backup/restauração PostgreSQL descartável implementados | Métricas, tracing, alertas, backup operacional Neon, retenção, RPO/RTO e runbooks |
 | TEC-012 | Homologação multiplataforma | Layouts responsivos e PWA implementados | Testes em Windows, Linux, macOS, Android, iOS, tablets e TVs |
+| TEC-013 | Agendador de rodadas | Não implementado; requisito funcional aprovado | Migration de agendamento, serviço hospedado com bloqueio/lease, execução idempotente, auditoria, testes de atraso/duplicidade/reinício e observabilidade |
 
 ## 4. Restrições de dados e segurança
 
