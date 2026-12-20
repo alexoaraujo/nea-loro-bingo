@@ -91,7 +91,7 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
             var parametros = chave.ExportParameters(false);
             var n = Base64UrlEncoder.Encode(parametros.Modulus!);
             var e = Base64UrlEncoder.Encode(parametros.Exponent!);
-            return $"""
+            return $$"""
                 {
                   "kty": "RSA",
                   "use": "sig",
@@ -128,7 +128,7 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
             {
                 var chaveAtual = CriarJwk(ChavePrivada, Kid);
                 var chaveSeguinte = CriarJwk(ChavePrivadaRotacao, KidRotacao);
-                json = $"""
+                json = $$"""
                 {
                   "keys": [
                     {{chaveAtual}},
