@@ -1,7 +1,7 @@
 # Especificação técnica — agendamento de rodadas
 
 **Projeto:** NEA Loto Bingo Online  
-**Estado:** requisito funcional aprovado; implementação do agendador pendente  
+**Estado:** requisito funcional aprovado; implementação inicial concluída; homologação pendente  
 **Idioma:** português do Brasil  
 **Produção:** HOLD
 
@@ -171,4 +171,4 @@ Cenários automatizados:
 - conversão de data/hora local de `America/Sao_Paulo` para UTC;
 - validação dos parâmetros transmitidos à API.
 
-O workflow instala Chromium e executa esses cenários depois dos testes unitários e do build. Commit do workflow/harness: `8a34b0a297cc1506ba5276fcca84b8bc02fe5c59`. CI `50664740571` pendente na última verificação. A aprovação desses testes não substitui E2E com OIDC real, PostgreSQL/Neon, testes de recuperação ou homologação multiplataforma.
+O workflow instala Chromium e executa esses cenários depois dos testes unitários e do build. Commit inicial do workflow/harness: `8a34b0a297cc1506ba5276fcca84b8bc02fe5c59`. A primeira execução `50664740571` falhou em um seletor Playwright ambíguo (`getByLabel("De")`), enquanto o cenário de carregamento/paginação passou; os testes unitários 11/11 e o build passaram. A correção de teste foi registrada em `b9e89a5fa5fb81478452a66e8389e3cddb3267ca`, usando correspondência exata nos campos `De` e `Até`. Nova execução `50665713656` está em andamento; não declarar E2E aprovado até conclusão. A aprovação desses testes não substitui E2E com OIDC real, PostgreSQL/Neon, testes de recuperação ou homologação multiplataforma.
