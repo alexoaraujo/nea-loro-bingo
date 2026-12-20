@@ -1,6 +1,6 @@
 # AUD-15 — Recuperação da Outbox após interrupção
 
-**Estado inicial:** teste de integração implementado; aguardando execução no CI.  
+**Estado:** aprovado no CI. Run 50561814139 — SUCCESS; commit de teste 7af1bf0e7370648facfbd4581eb22333a0749020.  
 **Escopo:** PostgreSQL 18 descartável, mensagens sintéticas e concorrência de reserva.
 
 ## Cenário verificado pelo teste
@@ -26,10 +26,10 @@ O teste ReservaExpiradaPermiteRecuperacaoEImpedeConfirmacaoDoPublicadorAntigo ex
 
 ## Critério de aceite
 
-- [ ] Compilação do projeto de testes.
-- [ ] Teste de recuperação aprovado em PostgreSQL 18.
-- [ ] Suíte integral de persistência aprovada.
-- [ ] Evidência do run e do commit registrados neste documento e no índice.
+- [x] Compilação do projeto de testes.
+- [x] Teste de recuperação aprovado em PostgreSQL 18.
+- [x] Suíte integral de persistência aprovada: 46/46.
+- [x] Evidência do run e do commit registrados neste documento e no índice.
 
 ## Limites
 
