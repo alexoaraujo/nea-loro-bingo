@@ -1439,5 +1439,14 @@ Implementado teste de integração com 20 jogadores sintéticos, 20 cartelas vá
 
 O teste exige 20 ganhadores persistidos, 20 marcações aceitas e 20 reivindicações confirmadas, com IDs distintos e contagens conferidas diretamente no PostgreSQL.
 
-**Estado:** implementação registrada; aguardando execução real do CI. Não há alegação de benchmark de throughput ou SLA. Nenhum dado real, Neon ou banco legado é utilizado.
+**Resultado real:** run 50562422268 — SUCCESS. Persistência 47/47, domínio 36/36 e API HTTP 7/7 — total 90/90. Compilações sem avisos ou erros. O ensaio não é benchmark de throughput ou SLA. Nenhum dado real, Neon ou banco legado foi utilizado.
 
+
+
+## 26. Continuação — retentativa exponencial e falha permanente da Outbox (AUD-17)
+
+Identificada ausência de intervalo progressivo e de limite de tentativas na Outbox. Implementada migration 018, com data de disponibilidade, estado terminal de falha permanente, índice parcial e filtro de reserva. O método de registro de falha passa a calcular backoff exponencial com teto e limite configurável.
+
+Política padrão provisória: 5 segundos de atraso-base, teto de 1 hora e 10 tentativas. Ao atingir o limite, a mensagem é preservada, marcada como falha permanente e excluída da reserva automática. Não há exclusão de mensagens.
+
+**Estado:** implementação registrada; aguardando execução real do CI. Migration 018 não aplicada ao Neon. Painel, alertas, consulta/reativação operacional e trilha auditável de reprocessamento permanecem pendentes.
