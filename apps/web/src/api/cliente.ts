@@ -10,7 +10,8 @@ import type {
   MarcacaoManualAuditoriaApi,
   ReivindicacaoGanhadorApi,
   ReivindicacaoGanhadorAuditoriaApi,
-  ConfiguracaoPremiacaoRodadaApi
+  ConfiguracaoPremiacaoRodadaApi,
+  AgendamentoRodadaApi
 } from "../modelos";
 
 const baseApi = import.meta.env.VITE_API_URL ?? "";
@@ -119,6 +120,41 @@ export async function obterRodadasSala(token: string, salaId: string): Promise<R
     `/api/v1/salas/${encodeURIComponent(salaId)}/rodadas`, token
   );
   return resposta.rodadas;
+}
+
+export function obterAgendamentoRodada(token: string, rodadaId: string): Promise<AgendamentoRodadaApi> {
+  return requisitar(
+    `/api/v1/rodadas/${encodeURIComponent(rodadaId)}/agendamento`,
+    token
+  );
+}
+
+export function criarAgendamentoRodada(
+  token: string, rodadaId: string, programadaPara: string
+): Promise<AgendamentoRodadaApi> {
+  return requisitar(
+    `/api/v1/rodadas/${encodeURIComponent(rodadaId)}/agendamento`,
+    token,
+    { method: "POST", body: JSON.stringify({ programadaPara }) }
+  );
+}
+
+export function reagendarRodada(
+  token: string, rodadaId: string, programadaPara: string
+): Promise<AgendamentoRodadaApi> {
+  return requisitar(
+    `/api/v1/rodadas/${encodeURIComponent(rodadaId)}/agendamento`,
+    token,
+    { method: "PUT", body: JSON.stringify({ programadaPara }) }
+  );
+}
+
+export function cancelarAgendamentoRodada(token: string, rodadaId: string): Promise<void> {
+  return requisitar(
+    `/api/v1/rodadas/${encodeURIComponent(rodadaId)}/agendamento`,
+    token,
+    { method: "DELETE" }
+  );
 }
 
 export function criarSala(
