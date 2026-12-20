@@ -71,7 +71,8 @@ jobs:
         run: dotnet build apps/servidor/NeaLotoBingo.Persistencia.Testes/NeaLotoBingo.Persistencia.Testes.csproj --configuration Release
 
       - name: Executar testes de integração PostgreSQL
-        run: dotnet test apps/servidor/NeaLotoBingo.Persistencia.Testes/NeaLotoBingo.Persistencia.Testes.csproj --configuration Release --no-restore --logger "trx;LogFileName=postgres.trx"
+        timeout-minutes: 30
+        run: dotnet test apps/servidor/NeaLotoBingo.Persistencia.Testes/NeaLotoBingo.Persistencia.Testes.csproj --configuration Release --no-restore --blame-hang --blame-hang-timeout 5m --logger "console;verbosity=normal" --logger "trx;LogFileName=postgres.trx"
 
       - name: Compilar e executar testes
         run: dotnet test apps/servidor/NeaLotoBingo.Dominio.Testes/NeaLotoBingo.Dominio.Testes.csproj --configuration Release --no-restore --logger "trx;LogFileName=resultado.trx"
