@@ -314,7 +314,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             Assert.Equal(0, leitor.GetInt32(1));
             Assert.True(leitor.IsDBNull(2));
             Assert.True(leitor.GetBoolean(3));
-            Assert.Equal(agora.AddSeconds(5), leitor.GetFieldValue<DateTimeOffset>(4));
+            Assert.Equal(agora.AddSeconds(5).ToUnixTimeMilliseconds(), leitor.GetFieldValue<DateTimeOffset>(4).ToUnixTimeMilliseconds());
         }
 
         var antesDoPrazo = await _outbox.ReservarLoteAsync(
