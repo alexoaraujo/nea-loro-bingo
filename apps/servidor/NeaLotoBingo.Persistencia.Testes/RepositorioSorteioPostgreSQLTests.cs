@@ -1789,6 +1789,84 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         }
     }
 
+
+    [Fact]
+    public async Task PapeisDoBancoAplicamPrivilegiosMinimos()
+    {
+        var caminhoScript = Path.Combine(
+            AppContext.BaseDirectory, "Seguranca", "01_papeis_e_grants_neon.sql");
+        var script = await File.ReadAllTextAsync(caminhoScript);
+        await using (var conexaoAdmin = await _fonteDados.OpenConnectionAsync())
+        await using (var aplicar = new NpgsqlCommand(script, conexaoAdmin))
+            await aplicar.ExecuteNonQueryAsync();
+
+        var rodadaRuntime = Guid.NewGuid();
+        await using (var conexaoAdmin = await _fonteDados.OpenConnectionAsync())
+        await using (var inserir = new NpgsqlCommand(
+            "INSERT INTO rodadas (id, estado) VALUES (@id, 'RASCUNHO')", conexaoAdmin))
+        {
+            inserir.Parameters.AddWithValue("id", rodadaRuntime);
+            await inserir.ExecuteNonQueryAsync();
+        }
+
+        await using (var runtime = await _fonteDados.OpenConnectionAsync())
+        {
+            await using (var papel = new NpgsqlCommand("SET ROLE nea_loto_runtime", runtime))
+                await papel.ExecuteNonQueryAsync();
+            await using (var leitura = new NpgsqlCommand(
+                "SELECT estado FROM rodadas WHERE id = @id", runtime))
+            {
+                leitura.Parameters.AddWithValue("id", rodadaRuntime);
+                Assert.Equal("RASCUNHO", (string?)await leitura.ExecuteScalarAsync());
+            }
+        }
+
+        await AssertarNegadoPorPapelAsync(
+            "nea_loto_runtime",
+            "CREATE TABLE public.teste_ddl_runtime_aud017 (id INTEGER)",
+            "42501");
+        await AssertarNegadoPorPapelAsync(
+            "nea_loto_runtime",
+            "DELETE FROM rodadas WHERE estado = 'RASCUNHO'",
+            "42501");
+        await AssertarNegadoPorPapelAsync(
+            "nea_loto_audit_reader",
+            "INSERT INTO rodadas (id, estado) VALUES (gen_random_uuid(), 'RASCUNHO')",
+            "42501");
+        await AssertarNegadoPorPapelAsync(
+            "nea_loto_migrator",
+            "CREATE TABLE public.teste_ddl_migrator_sem_assumir_owner_aud017 (id INTEGER)",
+            "42501");
+
+        var tabelaMigracao = "teste_migracao_owner_aud017";
+        await using (var migrador = await _fonteDados.OpenConnectionAsync())
+        {
+            await using (var papel = new NpgsqlCommand(
+                "SET ROLE nea_loto_migrator; SET ROLE nea_loto_owner;", migrador))
+                await papel.ExecuteNonQueryAsync();
+            await using var criar = new NpgsqlCommand(
+                $"CREATE TABLE public.{tabelaMigracao} (id INTEGER)", migrador);
+            await criar.ExecuteNonQueryAsync();
+            await using var excluir = new NpgsqlCommand(
+                $"DROP TABLE public.{tabelaMigracao}", migrador);
+            await excluir.ExecuteNonQueryAsync();
+        }
+    }
+
+    private async Task AssertarNegadoPorPapelAsync(
+        string papel,
+        string sql,
+        string sqlStateEsperado)
+    {
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using (var assumir = new NpgsqlCommand($"SET ROLE {papel}", conexao))
+            await assumir.ExecuteNonQueryAsync();
+        await using var comando = new NpgsqlCommand(sql, conexao);
+        var erro = await Assert.ThrowsAsync<PostgresException>(
+            () => comando.ExecuteNonQueryAsync());
+        Assert.Equal(sqlStateEsperado, erro.SqlState);
+    }
+
     private async Task<Guid> CriarRodadaAsync(string estado)
     {
         var id = Guid.NewGuid();
