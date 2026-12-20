@@ -79,6 +79,10 @@ dotnet test apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj
 
 O workflow `.github/workflows/servidor-dotnet.yml` executa compilação, testes unitários, integração PostgreSQL e testes HTTP. Última execução integral confirmada: CI 50560901809 — 45 PostgreSQL + 36 domínio + 7 HTTP = 88/88, sem avisos ou erros de compilação.
 
+## Backup e restauração
+
+O workflow possui um job isolado de validação básica de pg_dump -Fc e pg_restore em PostgreSQL 18 descartável. O job registra SHA-256 e confere os dados sintéticos após restaurar em outro banco. A validação ainda não substitui política operacional de backup do Neon, definição de RPO/RTO, retenção externa ou ensaio autorizado no provedor. Consulte AUD-14 — Auditoria de backup e restauração PostgreSQL em ../../docs/online/AUDITORIA-BACKUP-E-RESTAURACAO-POSTGRESQL.md.
+
 ## Limites atuais
 
 - OIDC/JWT e RBAC estão implementados e seis testes HTTP verificam 401/403 e acesso anônimo/autenticado. Ainda não há tenant OIDC real, login/callback/logout E2E ou validação com tokens reais.
