@@ -40,7 +40,7 @@ public sealed class HubPainelPublicoReconexaoTests
             })
             .Build();
 
-        var reconectada = new TaskCompletionSource(
+        var reconectada = new TaskCompletionSource<bool>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var notificacaoRecebida = new TaskCompletionSource<JsonElement>(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -53,7 +53,7 @@ public sealed class HubPainelPublicoReconexaoTests
         conexao.Reconnected += async _ =>
         {
             await conexao.InvokeAsync("InscreverRodada", rodadaId);
-            reconectada.TrySetResult();
+            reconectada.TrySetResult(true);
         };
 
         await conexao.StartAsync();
