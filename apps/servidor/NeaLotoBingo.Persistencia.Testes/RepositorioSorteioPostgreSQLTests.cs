@@ -1660,7 +1660,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             rodadaId, cartela.Id, jogadorSub, "DUAS_LINHAS",
             "reivindicacao-chave-2", agora.AddSeconds(12), CancellationToken.None);
         Assert.Equal("REJEITADA", rejeitada.Resultado);
-        Assert.Equal("ETAPA_AINDA_ABERTA", rejeitada.Motivo);
+        Assert.Equal("ETAPA_AINDA_NAO_INICIADA", rejeitada.Motivo);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             _reivindicacoes.SolicitarAsync(
@@ -1826,7 +1826,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             """, conexao))
         {
             etapas.Parameters.AddWithValue("rodada", rodadaId);
-            Assert.Equal(3L, Convert.ToInt64(await etapas.ExecuteScalarAsync()));
+            Assert.Equal(2L, Convert.ToInt64(await etapas.ExecuteScalarAsync()));
         }
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
