@@ -2928,3 +2928,10 @@ Production permanece HOLD. Nenhuma migration foi aplicada ao Neon persistente ne
 - Isso valida o código e migrations no ambiente descartável PostgreSQL 18; não representa homologação integrada, implantação no Neon ou autorização para Produção.
 
 Pendências funcionais e de homologação permanecem: E2E de navegador para agendamento, listagem paginada, validação de fuso/DST, transporte de saldo acumulado e rateio financeiro após definição das regras de valores/unidade/arredondamento, testes de recuperação/concorrência adicionais e homologação multiplataforma. Production HOLD; Neon persistente não alterado.
+
+
+### Listagem geral de agendamentos — implementação inicial
+
+- Commit `9c447c42f96a5f3f78a1f9210de6ac9156755759`: adicionado `GET /api/v1/agendamentos` com filtros por estado e período, paginação (máximo 100), ordenação determinística e contagem consistente em `REPEATABLE READ`.
+- Criado teste de integração para filtros, ordenação e paginação. CI `50662022423` ainda em execução na última verificação; não declarar aprovado até o resultado final.
+- Pendente após CI: E2E de navegador para a listagem e os controles de criar/reagendar/cancelar; validação de fusos/horário de verão; testes de concorrência entre cancelamento, reagendamento e reserva do trabalhador.
