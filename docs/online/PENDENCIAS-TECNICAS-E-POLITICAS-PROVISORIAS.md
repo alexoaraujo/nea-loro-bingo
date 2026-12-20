@@ -2903,3 +2903,14 @@ Production permanece HOLD. Nenhuma migration foi aplicada ao Neon persistente ne
 - Commit `58be1600a071a35f03b633b3dc098a31e177492e`: etapa de integração PostgreSQL passou a usar diagnóstico de travamento do VSTest (`--blame-hang-timeout 5m`), log de console detalhado e limite de 30 minutos.
 - O CI `50657153803` continuava sem atualização desde o início do passo de integração PostgreSQL; não foi possível obter logs enquanto o job permanece em execução. O novo teste e a instrumentação ainda precisam de execução confirmada. Não declarar aprovação.
 
+
+
+### Correção de defeito SQL na migration 022 — 20/12/2026
+
+- A leitura dos logs da execução CI `50657153803` identificou a causa técnica da falha: a função PL/pgSQL `impedir_alteracao_evento_agendamento_rodada` estava delimitada incorretamente com `AS $ ... $;` em vez de `AS $$ ... $$;`. O PostgreSQL rejeitou a migration 022 com erro de sintaxe próximo a `$`.
+- Correção aplicada na branch `platform/online-foundation` pelo commit `ea76cc82aa336ede996f3cb0f2444f3a7d101246`: delimitadores dollar-quote corrigidos para `$$`.
+- A alteração é restrita ao arquivo da migration 022; não altera dados existentes nem aplica migration em Neon.
+- As execuções `50659969212` e `50659911179` ainda estavam com o passo de integração PostgreSQL em execução na última consulta, ambas anteriores à correção SQL. Não são evidência de validação do commit `ea76cc82`.
+- Próximo critério de aceite: executar o workflow sobre o commit corrigido e confirmar migration 022, suíte PostgreSQL, testes de domínio e testes HTTP. Se o push não disparar workflow automaticamente, iniciar uma execução manual autorizada ou criar um commit de instrumentação mínimo no mesmo escopo.
+
+**Estado:** correção de código registrada; CI pós-correção pendente. Production permanece HOLD e Neon persistente permanece intocado.
