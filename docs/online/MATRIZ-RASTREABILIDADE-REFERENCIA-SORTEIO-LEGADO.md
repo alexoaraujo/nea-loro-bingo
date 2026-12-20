@@ -20,7 +20,7 @@ A aprovação do CI 371 comprova as suítes executadas, não a homologação int
 
 | ID | Requisito da referência | Estado no NEA Loto Bingo | Evidência no código atual | Lacuna / decisão necessária |
 |---|---|---|---|---|
-| RF-01 | Programar sala e rodada, com ciclo de vida controlado | **Implementação inicial criada; homologação pendente** | Migration 022; `RepositorioAgendamentoRodadaPostgreSQL`; `TrabalhadorAgendamentoRodadas`; `RotasAgendamentoRodadas`; testes PostgreSQL | API criar/consultar/reagendar/cancelar, lease com `SKIP LOCKED`, histórico imutável e abertura programada sem sorteio foram implementados. CI inicial encontrou corrida na asserção do teste; teste corrigido. CI final em execução. Faltam recuperação de lease expirado, concorrência cancelamento/reagendamento, listagem paginada, interface e homologação de fuso. Recorrência não definida. |
+| RF-01 | Programar sala e rodada, com ciclo de vida controlado | **Implementação inicial criada; homologação pendente** | Migration 022; `RepositorioAgendamentoRodadaPostgreSQL`; `TrabalhadorAgendamentoRodadas`; `RotasAgendamentoRodadas`; testes PostgreSQL | API criar/consultar/reagendar/cancelar, lease com `SKIP LOCKED`, histórico imutável e abertura programada sem sorteio foram implementados. CI inicial encontrou corrida na asserção do teste; teste corrigido. CI final em execução. Faltam recuperação de lease expirado em teste, concorrência cancelamento/reagendamento, listagem geral paginada, E2E de navegador e homologação de fuso. O PainelOperador já possui controles de agendamento. Recorrência não definida. |
 | RF-02 | Cadastro, autenticação e identificação do jogador | **Parcial** | Rotas de jogadores; JWT/OIDC; políticas Jogador/Operador/Administrador | A API usa identidade autenticada e `sub`; falta homologação completa com provedor OIDC real e fluxo de perfil ponta a ponta. |
 | RF-03 | Participação do jogador na rodada | **Implementado e testado — mínimo de 2** | `participantes_rodada`; `RepositorioRodadaPostgreSQL`; `RepositorioParticipacaoRodadaPostgreSQL`; testes PostgreSQL do CI 375 | A transição para `SORTEANDO` exige dois usuários distintos e não revogados. Associação, revogação e início bloqueiam a mesma linha da rodada para serializar operações. Testes cobrem zero, um, dois e revogado. Falta ensaio concorrente distribuído específico e regra de entrada tardia. |
 | RF-04 | Compra, reserva e confirmação de cartelas | **Não implementado** | Existe distribuição operacional de cartelas, sem compra ou reserva | Não há estados completos de reserva/compra/confirmação, cobrança, expiração ou estorno. Não criar fluxo financeiro por inferência. |
@@ -138,3 +138,8 @@ A aprovação cobre a implementação do mínimo de dois participantes ativos e 
 - Run `50657153803`: correção do cast em execução/aguardando conclusão no momento do registro.
 
 **Não considerar RF-01 homologado até CI final e testes adicionais. Production HOLD.**
+
+
+- Interface web: CI `50657035048`, commit `944fd0fe92eeb7e54bda80fb6b880ce568f229f8` — 8/8 testes web e build Vite aprovados.
+- O painel local permite criar, reagendar e cancelar; falta E2E específico e listagem geral paginada.
+- Correção de conversão de timestamp no backend: commit `8fbc514e9288b393715b3f8e90e81eebb9e6adbb`; CI `50657153803` em execução na última verificação.
