@@ -217,3 +217,8 @@ CI `50686095695` (run 104) aprovado: Vitest 15/15, Playwright 3/3, compilação 
 ### CI web 106 — dependências e depreciações resolvidas
 
 CI `50686479995` (run 106), commit `6c0d8cd5d5c24eb17d6f8c494c1acb8286b659e3`: SUCCESS — Vitest 15/15, Playwright 3/3, TypeScript/Vite build. Nenhum warning DEP0040 nem npm deprecated. A origem de DEP0040 era `actions/setup-node@v5`, substituída por v7.2.0 fixada por SHA; `jsdom` atualizado de 26.1.0 para 31.3.0, removendo a dependência transitiva `whatwg-encoding@3.1.1`. Instrumentação temporária foi removida do workflow.
+
+
+### Painel público — recuperação após reconexão SignalR
+
+A função de recuperação do painel foi extraída para `recuperarPainelPublicoAposReconexao`: reinscreve a rodada no grupo SignalR e, em seguida, chama o carregamento HTTP do estado público atual. Foram adicionados testes para garantir a ordem e para não marcar o painel como recuperado quando a reinscrição falha. Commit `85e06a7f5c82402c855f884aa94bffa238b9550a`; CI web `50686886099` (run 108) pendente. O E2E com servidor/API real ainda não foi implementado.
