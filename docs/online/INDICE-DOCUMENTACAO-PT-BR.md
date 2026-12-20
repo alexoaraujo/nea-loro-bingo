@@ -37,11 +37,12 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 27. [AUD-14 — Auditoria de backup e restauração PostgreSQL](AUDITORIA-BACKUP-E-RESTAURACAO-POSTGRESQL.md)
 28. [AUD-15 — Auditoria de recuperação da Outbox após interrupção](AUDITORIA-RECUPERACAO-OUTBOX-APOS-INTERRUPCAO.md)
 29. [AUD-16 — Carga concorrente de apuração, marcações e reivindicações](AUDITORIA-CARGA-CONCORRENTE-APURACAO-MARCACOES-REIVINDICACOES.md)
-29. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
-30. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
-31. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
-32. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
-33. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
+30. [AUD-17 — Retentativa exponencial e falha permanente da Outbox](AUDITORIA-RETENTATIVA-OUTBOX-E-FALHA-PERMANENTE.md)
+31. [Fluxo legado da rodada](FLUXO-LEGADO-DA-RODADA.md)
+32. [Auditoria da estrutura dbBingo](AUDITORIA-ESTRUTURA-DBBINGO.md)
+33. [Reconciliação do catálogo de jogadas e da finalização](RECONCILIACAO-CATALOGO-JOGADAS-E-APURACAO.md)
+34. [Pendências técnicas e políticas provisórias](PENDENCIAS-TECNICAS-E-POLITICAS-PROVISORIAS.md)
+35. [Identidade, autorização e comunicação em tempo real](IDENTIDADE-E-AUTORIZACAO-OIDC.md)
 
 ## Regras de idioma e nomenclatura
 
@@ -55,7 +56,7 @@ Todos os documentos, telas, mensagens, manuais, requisitos, decisões e artefato
 
 ## Situação atual
 
-A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação posterior na branch `platform/online-foundation` já inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, aplicação React/PWA, salas, rodadas, cartelas, apuração, auditoria inicial e testes automatizados. A execução 50561814139 do CI do servidor aprovou 89/89 testes (persistência 46/46, domínio 36/36 e API 7/7), incluindo plano EXPLAIN com 50.000 eventos, reserva concorrente de 1.000 mensagens da Outbox e recuperação após expiração de reserva; sem avisos ou erros de compilação. O job AUD-14 de backup/restauração PostgreSQL 18 também passou e publicou artefato de evidência. Migrations 013–017 e o modelo de privilégios, incluindo a revogação de acessos implícitos de PUBLIC, foram validados no PostgreSQL 18 efêmero; nada foi aplicado ao Neon.
+A descoberta da Fase 01 permanece **PARCIAL** quanto às decisões funcionais e operacionais. A implementação posterior na branch `platform/online-foundation` já inclui servidor .NET 10, API REST, persistência PostgreSQL, SignalR, aplicação React/PWA, salas, rodadas, cartelas, apuração, auditoria inicial e testes automatizados. A execução 50562422268 do CI do servidor aprovou 90/90 testes (persistência 47/47, domínio 36/36 e API 7/7), incluindo plano EXPLAIN com 50.000 eventos, reserva concorrente de 1.000 mensagens da Outbox e recuperação após expiração de reserva e carga concorrente de 20 jogadores em apuração, marcações e reivindicações; sem avisos ou erros de compilação. O job AUD-14 de backup/restauração PostgreSQL 18 também passou e publicou artefato de evidência. Migrations 013–017 e o modelo de privilégios, incluindo a revogação de acessos implícitos de PUBLIC, foram validados no PostgreSQL 18 efêmero; nada foi aplicado ao Neon.
 
 O Neon novo permanece isolado e sem migrations aplicadas. O OIDC real, testes de transporte SignalR, E2E de navegador, backup/restauração e homologação multiplataforma continuam pendentes. Não conectar ao banco SQL Server legado, ao projeto Neon `sorteio` ou ao clone `dbbingo`. Produção permanece **BLOQUEADA**.
 
