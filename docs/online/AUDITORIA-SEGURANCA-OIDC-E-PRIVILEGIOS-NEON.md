@@ -137,3 +137,38 @@ No commit `7b662f039c71401f9a803cb2a9a610861debb09b`, o teste de privilégios co
 ## 12. Complemento — configuração de premiação com papel runtime
 
 O teste de privilégios passou a executar o repositório real `RepositorioRodadaPostgreSQL` com `nea_loto_runtime`: cria rodada, chama `ConfigurarPremiacaoAsync` e relê a configuração para confirmar a alteração. CI `50674000181`, commit `3416929f7cfaad9cd36efd15b62b82cda83c414a`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40 (155/155), sem falhas/ignorados; builds sem warnings/errors; backup/restauração descartável aprovado. O banco utilizado é efêmero; nenhum grant foi aplicado ao Neon persistente. Production HOLD.
+
+
+
+## 13. Descoberta OIDC e JWKS com assinatura assimétrica — em validação
+
+Na branch `platform/online-foundation`, foi adicionada a suíte `OidcDiscoveryJwksRsaTests` com um provedor OIDC local e efêmero, servido por um `HttpMessageHandler` de teste. O provedor publica:
+- `/.well-known/openid-configuration`, com emissor e endereço JWKS;
+- `/jwks.json`, com chave pública RSA (n/e), `kid` e algoritmo RS256;
+- tokens de teste assinados com chave privada RSA de 2048 bits.
+
+Cenários cobertos:
+- token RS256 válido após descoberta e leitura do JWKS;
+- assinatura produzida por outra chave, mesmo com o mesmo `kid`;
+- `kid` não publicado e chave privada não correspondente a qualquer chave do JWKS;
+- emissor incorreto;
+- audiência incorreta;
+- token expirado.
+
+A suíte usa o middleware `JwtBearer` e o pipeline padrão de descoberta/metadados. O provedor é local, sem tenant externo e sem tráfego para Auth0.
+
+### Histórico de correção e CI
+
+- Runs **50675472336** e **50675484414**: falharam na compilação dos testes HTTP por ausência de importação do namespace xUnit no novo arquivo.
+- Run **50675580963**: repetiu a falha de compilação porque o commit foi produzido antes da correção do import.
+- Run **50675656627**: compilou; PostgreSQL **73/73** e domínio **42/42** passaram; HTTP **45/46**. O caso de `kid` desconhecido estava mal formulado: usava a mesma chave privada que já era publicada, e o resolvedor podia tentar as chaves publicadas mesmo sem correspondência de `kid`. O teste foi corrigido para usar chave privada não publicada.
+- Commit atual da correção: `9cbc328ec8b240a99fb9be7510388d06cb233783`.
+- CI **50675838762** (run 471): execução em andamento no momento da atualização desta documentação. Backup/restauração PostgreSQL 18 descartável já concluiu com sucesso; job de build/testes ainda não terminou.
+
+**Não declarar a suíte OIDC/JWKS aprovada até o run 471 (ou execução posterior do commit corrigido) concluir com sucesso.**
+
+### Limites
+
+Mesmo após a aprovação local, permanecem pendentes: tenant Auth0/IdP real, HTTPS/TLS externo, RS256/JWKS remoto, rotação de chaves com janela de sobreposição, revogação de sessão, MFA, login/callback/logout de navegador e E2E com claims reais. O teste local comprova o caminho de descoberta e validação do middleware, mas não certifica o provedor de identidade de homologação.
+
+Neon persistente não foi alterado. **PRODUCTION: HOLD.**
