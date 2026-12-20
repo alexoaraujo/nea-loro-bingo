@@ -1184,7 +1184,7 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 - Criada migration aditiva `012_integridade_marcacao_manual.sql`, substituindo a FK simples por chave composta `(rodada_id, bola_id)` para `bolas_sorteadas(rodada_id, id)`.
 - Criado teste de integração `MarcacaoManualRejeitaReferenciaDeBolaDeOutraRodada`, que deve receber SQLSTATE 23503 ao tentar gravar uma bola de rodada diferente.
 - Atualizado índice pt-BR e plano de homologação Neon para incluir a migration 012.
-- **Pendente:** execução e aprovação do CI da migration e do teste. Não aplicar no Neon até o CI e a revisão de privilégios serem concluídos.
+- **Concluído no CI:** migration 012 e teste cruzado aprovados no run 248. A aplicação no Neon continua pendente, aguardando papéis separados, grants mínimos, backup/restauração e homologação.
 
 
 ### 16.1 Causa raiz da primeira falha da migration 012
@@ -1200,3 +1200,42 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 - O teste cruzado confirmou rejeição da bola de outra rodada pela FK composta (SQLSTATE 23503).
 - A migration passou por reaplicação no runner sem colisão após remover também a constraint composta anterior.
 - A aprovação vale para PostgreSQL 18 efêmero do CI. **Aplicação no Neon permanece PENDENTE**, aguardando criação dos papéis separados, grants, backup/restore e homologação.
+
+
+## 17. Continuação — integridade estrutural do PostgreSQL (AUD-08)
+
+### 17.1 Migration 013 — rodada, idempotência e cartelas
+- Identificada FK incompleta em `chaves_idempotencia`: o banco não exigia que o evento de bola pertencesse à mesma rodada indicada pela chave.
+- Identificada falha no gatilho diferido: ao mover uma posição entre cartelas, a cartela de origem não era revalidada.
+- Criada migration aditiva `013_integridade_rodada_idempotencia_cartela.sql`.
+- Adicionada FK composta `(rodada_id, evento_id)` para `bolas_sorteadas(rodada_id, id)`.
+- Função de validação e gatilhos recriados para verificar origem e destino de atualizações e remoções.
+- Pré-validação impede prosseguir se houver chave de idempotência cruzada; nenhum registro é apagado ou corrigido automaticamente.
+- Testes: `ChaveDeIdempotenciaNaoPodeApontarParaBolaDeOutraRodada` e `MovimentacaoDePosicaoNaoPodeDeixarCartelaDeOrigemIncompleta`.
+
+### 17.2 Migration 014 — propriedade da cartela e estados
+- Identificada ausência de garantia estrutural de que o jogador gravado em uma marcação, reivindicação ou ganhador fosse o proprietário da cartela.
+- Criada migration aditiva `014_integridade_proprietario_cartela.sql`, com índice único composto e FKs compostas em `solicitacoes_marcacao_manual`, `reivindicacoes_ganhador` e `ganhadores`.
+- Adicionados CHECKs para os estados anterior/novo em `eventos_rodada` e para a relação código/ordem das etapas de premiação.
+- Pré-validação aborta se encontrar associação de jogador diferente do proprietário, preservando os dados para correção auditada.
+- Teste `MarcacaoEReivindicacaoNaoPodemUsarCartelaDeOutroJogador` aprovado; teste complementar da tabela `ganhadores` foi adicionado e aguarda o CI 255.
+
+### 17.3 Resultados e correção de falha de teste
+- Run 249 — ID `50557142934`: SUCCESS; 78/78 testes.
+- Run 250 — ID `50557166198`: SUCCESS; 80/80 testes, incluindo as duas regressões da migration 013.
+- Run 251 — ID `50557175958`: FAILURE por chamada redundante a `RollbackAsync` após o PostgreSQL já ter encerrado a transação ao rejeitar o COMMIT por constraint diferida.
+- Causa registrada e teste corrigido: a falha de constraint no COMMIT já reverte a transação; a chamada adicional foi removida.
+- Run 254 — ID `50557299146`, commit `f36ee247b51a7d98a1de6f38d5c56127162d23df`: SUCCESS.
+- Run 254: persistência 38/38, domínio 36/36, API 7/7 — **81/81**; zero avisos e zero erros de compilação.
+- Run 255 — ID `50557438188`, commit `bcb9ab59f10bf5f1fe3999a72bc377c6ab43d077`: teste complementar para rejeitar ganhador cuja cartela pertence a outro jogador; aguardar resultado antes de declarar aprovado.
+
+### 17.4 Pendências que permanecem
+1. Confirmar o resultado do CI 255.
+2. Continuar revisão de constraints, índices, unicidade e relações entre bolas, eventos e etapas.
+3. Executar análise de consultas e índices com `EXPLAIN (ANALYZE, BUFFERS)` em banco descartável.
+4. Criar e testar papéis PostgreSQL separados: migrator, runtime e leitor de auditoria.
+5. Validar runtime sem DDL e auditor sem escrita.
+6. Preparar backup independente e teste real de restauração.
+7. Somente após revisão, backup e autorização, planejar homologação das migrations no Neon dedicado.
+
+**Nenhuma migration 013 ou 014 foi aplicada ao Neon. Banco legado e dbBingo preservados. Produção permanece BLOQUEADA.**
