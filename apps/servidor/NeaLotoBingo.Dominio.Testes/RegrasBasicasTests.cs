@@ -27,7 +27,6 @@ public sealed class RegrasBasicasTests
         Assert.All(cartela.Numeros, numero => Assert.InRange(numero, 1, 90));
     }
 
-
     [Fact]
     public void Cartela90RespeitaMatrizTradicional3x9()
     {
@@ -66,7 +65,6 @@ public sealed class RegrasBasicasTests
         }
     }
 
-
     [Fact]
     public void PremiacoesTradicionaisReconhecemUmaLinhaDuasLinhasECartelaCheia()
     {
@@ -86,13 +84,85 @@ public sealed class RegrasBasicasTests
     }
 
     [Fact]
-    public void CatalogoTradicionalPossuiTresAlternativasDeLinhaEDuasLinhas()
+    public void CatalogoTradicionalPossuiPadroesEsperados()
     {
         Assert.Equal(3, CatalogoPadroesTradicionais.Obter(EtapaPremiacaoTradicional.UmaLinha).Count);
         Assert.Equal(3, CatalogoPadroesTradicionais.Obter(EtapaPremiacaoTradicional.DuasLinhas).Count);
         Assert.Single(CatalogoPadroesTradicionais.Obter(EtapaPremiacaoTradicional.CartelaCheia));
+        Assert.Single(CatalogoPadroesTradicionais.Obter(EtapaPremiacaoTradicional.Quadra));
     }
 
+    [Fact]
+    public void ConfiguracaoPadraoHabilitaLinhaBingoEAcumuladoSemEspeciais()
+    {
+        var configuracao = ConfiguracaoPremiacaoRodada.Padrao;
+
+        Assert.Contains(EtapaPremiacaoTradicional.UmaLinha, configuracao.EtapasNormaisHabilitadas);
+        Assert.Contains(EtapaPremiacaoTradicional.CartelaCheia, configuracao.EtapasNormaisHabilitadas);
+        Assert.True(configuracao.AcumuladoHabilitado);
+        Assert.Equal(40, configuracao.LimiteAcumuladoEmBolas);
+        Assert.DoesNotContain(EtapaPremiacaoTradicional.Quadra, configuracao.EtapasNormaisHabilitadas);
+        Assert.DoesNotContain(EtapaPremiacaoTradicional.DuasLinhas, configuracao.EtapasNormaisHabilitadas);
+        Assert.False(configuracao.BingoConsolacaoHabilitado);
+    }
+
+    [Fact]
+    public void ConfiguracaoEspecialHabilitaSomenteModalidadesSelecionadas()
+    {
+        var configuracao = new ConfiguracaoPremiacaoRodada(
+            quadraHabilitada: true,
+            duplaLinhaHabilitada: true,
+            bingoConsolacaoHabilitado: false);
+
+        Assert.Contains(EtapaPremiacaoTradicional.Quadra, configuracao.EtapasNormaisHabilitadas);
+        Assert.Contains(EtapaPremiacaoTradicional.DuasLinhas, configuracao.EtapasNormaisHabilitadas);
+        Assert.DoesNotContain(EtapaPremiacaoTradicional.CartelaCheia, configuracao.EtapasNormaisHabilitadas);
+        Assert.False(configuracao.BingoConsolacaoHabilitado);
+    }
+
+    [Fact]
+    public void QuadraUsaPrimeiroEUltimoOcupadosDasLinhasSuperiorEInferior()
+    {
+        var cartela = new Cartela15(Enumerable.Range(1, 15));
+        var configuracao = new ConfiguracaoPremiacaoRodada(quadraHabilitada: true);
+
+        var semUmCanto = AvaliadorPremiacaoTradicional.Avaliar(
+            cartela, [1, 5, 11], configuracao);
+        var comOsQuatroCantos = AvaliadorPremiacaoTradicional.Avaliar(
+            cartela, [1, 5, 11, 15], configuracao);
+
+        Assert.DoesNotContain(EtapaPremiacaoTradicional.Quadra, semUmCanto);
+        Assert.Contains(EtapaPremiacaoTradicional.Quadra, comOsQuatroCantos);
+    }
+
+    [Fact]
+    public void QuadraTemOsMesmosQuatroCantosNaVisao3x9E3x5()
+    {
+        var cartela = GeradorCartela15.GerarCartela90();
+        var compacta = cartela.Compacta3x5;
+        var cantosMatriz = new[]
+        {
+            cartela.Matriz3x9[0].First(numero => numero.HasValue)!.Value,
+            cartela.Matriz3x9[0].Last(numero => numero.HasValue)!.Value,
+            cartela.Matriz3x9[2].First(numero => numero.HasValue)!.Value,
+            cartela.Matriz3x9[2].Last(numero => numero.HasValue)!.Value
+        };
+
+        Assert.Equal(new[] { compacta.Numeros[0], compacta.Numeros[4],
+            compacta.Numeros[10], compacta.Numeros[14] }, cantosMatriz);
+    }
+
+    [Fact]
+    public void ApuracaoConfiguradaNaoHabilitaPremiacoesEspeciaisPorPadrao()
+    {
+        var cartela = new Cartela15(Enumerable.Range(1, 15));
+        var resultado = AvaliadorPremiacaoTradicional.Avaliar(
+            cartela, cartela.Numeros, ConfiguracaoPremiacaoRodada.Padrao);
+
+        Assert.Contains(EtapaPremiacaoTradicional.CartelaCheia, resultado);
+        Assert.DoesNotContain(EtapaPremiacaoTradicional.DuasLinhas, resultado);
+        Assert.DoesNotContain(EtapaPremiacaoTradicional.Quadra, resultado);
+    }
 
     [Fact]
     public void ApuracaoReconheceTodosOsGanhadoresDoMesmoCorte()
