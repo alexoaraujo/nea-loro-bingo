@@ -2841,3 +2841,28 @@ Adotado como padrão seguro inicial: o horário agendado abre a rodada para part
 **Limites não definidos:** recorrência, calendário, tolerância de atraso, notificações e início automático do sorteio. Não presumir essas funcionalidades.
 
 **Estado do ambiente:** Neon persistente sem alterações; Production HOLD.
+
+ 
+## Atualização — implementação inicial do agendamento (20/12/2026)
+
+Branch de código: `platform/online-foundation`. Commit atual desta etapa: `c5889169a66add0fffb36bbb037c51f39ca2fc31`.
+
+Implementado: migration 022 aditiva; histórico imutável de eventos; repositório PostgreSQL; reserva concorrente `SKIP LOCKED` com lease; trabalhador recuperável; API autenticada criar/consultar/reagendar/cancelar; validação de data/hora com fuso explícito; testes de integração para ciclo de vida, duas instâncias e abertura sem sortear bola.
+
+Resultados reais:
+- CI dos commits intermediários da migration/repositório/worker/API: runs `50656231185`, `50656272712`, `50656287325`, `50656308083` e `50656318191` concluídos com sucesso.
+- CI `50656362595`: falhou 1 dos 68 testes PostgreSQL. A falha foi uma condição de corrida na observação do teste: a rodada já estava ABERTA, enquanto o agendamento ainda estava PROCESSANDO por um curto intervalo. O build compilou sem warnings/errors.
+- Teste ajustado para aguardar rodada ABERTA e agendamento EXECUTADO.
+- CI da correção `50656525919`, SHA `c5889169a66add0fffb36bbb037c51f39ca2fc31`: **em execução na última consulta**. A aprovação final permanece pendente.
+
+Pendências da implementação:
+1. Confirmar CI final após correção do teste.
+2. Testar lease expirado/reinício entre abertura e confirmação final.
+3. Testar reagendamento e cancelamento concorrentes com reserva do trabalhador.
+4. Testar execução concorrente em múltiplas instâncias e falha transitória.
+5. Criar listagem paginada de agendamentos por intervalo/estado.
+6. Criar interface do operador.
+7. Homologar fusos/horário de verão e UX em navegadores/dispositivos.
+8. Rever política de permissões da migration 022 no banco-alvo antes de qualquer aplicação persistente.
+
+Neon persistente sem alterações; migration 022 somente em PostgreSQL descartável do CI. Branches não integradas. **PRODUCTION: HOLD.**
