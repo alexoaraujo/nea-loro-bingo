@@ -1548,3 +1548,44 @@ A falha anterior permanece registrada para rastreabilidade; foi corrigida e reex
 A revisão documental seguinte também disparou o run **50572144882** (run 337), commit `e3c0b9902790fcaaa39993cca0e8553954340027`, que terminou **SUCCESS** com os mesmos 52/52 + 36/36 + 18/18 = **106/106**. Não houve alteração de código entre os runs 336 e 337.
 
 **Nenhum dado real foi alterado. PRODUCTION: HOLD.**
+
+
+## 33. Continuação — CI da branch development
+
+### 33.1 Correção do gatilho
+
+Foi identificado que o workflow `.github/workflows/servidor-dotnet.yml` executava automaticamente em pushes para `platform/online-foundation`, mas não para `development`. O gatilho foi ampliado, preservando a branch original:
+
+```yaml
+on:
+  push:
+    branches: [development, platform/online-foundation]
+```
+
+Commit da correção: `cd26c959ce67eed794a36326d1e961192466b182`.
+
+### 33.2 Resultado verificado
+
+- Workflow: **Testes do servidor .NET**.
+- Execução: **50573018781** (run 338).
+- Branch: `development`.
+- Commit: `cd26c959ce67eed794a36326d1e961192466b182`.
+- Resultado: **SUCCESS**.
+- Persistência PostgreSQL 18 descartável: **33/33**.
+- Domínio: **25/25**.
+- API HTTP: **7/7**.
+- Total desta execução: **65/65**, sem falhas ou testes ignorados.
+- Compilações da persistência, API, testes de persistência e testes HTTP: concluídas com sucesso.
+- Artefato TRX: `testes-servidor-dotnet`, ID `17344256833`; SHA-256 `27771fb8691be1db33919e74f58a88d512345d92711cc665a36eb5e403c18de8`.
+
+A inspeção dos logs confirmou que a suíte PostgreSQL foi executada contra o serviço efêmero PostgreSQL 18 do GitHub Actions. O artefato contém três arquivos TRX. A execução 338 não deve ser confundida com a execução 336 (106/106), pois os commits e o estado de código testado são diferentes.
+
+### 33.3 Limites e próximas verificações
+
+1. Comparar a cobertura e os projetos presentes em `development` com `platform/online-foundation`, sem mesclar automaticamente.
+2. Verificar a execução e a existência de um job independente de backup/restauração no workflow da branch `development`; não considerar o run 338 como evidência desse ensaio.
+3. Revisar migrations 001–019 e o script de papéis/grants antes de qualquer aplicação no Neon.
+4. Manter testes com Neon real, OIDC real, WebSocket/reconexão, E2E de navegador e homologação de dispositivos como pendências.
+5. Não alterar dados persistentes nem executar migrations no Neon nesta etapa.
+
+**Resultado desta continuação:** gatilho CI corrigido e validado; 65/65 testes aprovados na execução 338. **PRODUCTION: HOLD.**
