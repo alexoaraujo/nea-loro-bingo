@@ -117,3 +117,16 @@ CI `50674000181`, commit `3416929f7cfaad9cd36efd15b62b82cda83c414a`: SUCCESS —
 Foi adicionado teste de integração HTTP que cria banco e papel LOGIN descartáveis usando o PostgreSQL de segurança do CI, sem conceder SUPERUSER, CREATEDB ou CREATEROLE. A API é iniciada com `NEA_DATABASE_URL` apontando para esse papel; a rota anônima de prontidão executa `SELECT 1` e deve responder HTTP 200. O teste tenta ainda criar tabela com a credencial runtime e exige erro `insufficient_privilege`, além de conferir os atributos de papel.
 
 Commit `3a77e1faf0c63244041b4248797bc7531ee2def6`; CI **50684722062** (run 487) concluiu com **SUCCESS**. PostgreSQL 73/73, domínio 42/42, API HTTP 50/50; total **165/165**, sem falhas/ignorados. O novo teste cria banco/papel descartáveis, inicia a API com `NEA_DATABASE_URL` do papel runtime, confirma HTTP 200 em `/api/v1/prontidao` e comprova que o papel não pode criar tabela nem possui SUPERUSER/CREATEROLE/CREATEDB. Backup/restauração PostgreSQL 18 descartável aprovado. Artefatos: testes `17389697171`; backup/restore `17389583526`. O teste não toca Neon persistente.
+
+
+## Rotas de negócio da API com schema migrado e papel runtime — em validação
+
+A suíte foi ampliada além da rota de prontidão. O novo cenário cria banco descartável, executa bootstrap, todas as migrations sob `SET ROLE nea_loto_schema_owner`, aplica grants, configura senha do papel `nea_loto_runtime` e inicia a API com `NEA_DATABASE_URL` usando esse papel.
+
+O fluxo HTTP previsto:
+1. operador autenticado cria sala pública via `POST /api/v1/salas`;
+2. jogador autenticado lista salas via `GET /api/v1/salas`;
+3. a resposta deve conter a sala criada;
+4. runtime deve receber `insufficient_privilege` ao tentar `DELETE FROM salas`.
+
+Arquivos SQL de migrations e segurança foram incluídos na saída dos testes. Commit `9f39f65e9c2a0507358c9d9679a78d9a5baf571e`; CI `50685099098` em execução. Nenhuma alteração é feita no Neon persistente.
