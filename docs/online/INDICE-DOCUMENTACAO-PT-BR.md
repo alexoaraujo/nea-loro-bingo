@@ -86,3 +86,10 @@ Commit de código em avaliação: `8fbc514e9288b393715b3f8e90e81eebb9e6adbb`. CI
 A interface do operador recebeu controles de agendamento e reagendamento com horário local convertido para UTC. CI Web `50657035048` aprovou testes (8/8) e build Vite. O commit seguinte `944fd0fe92eeb7e54bda80fb6b880ce568f229f8` corrige o preenchimento do horário local ao consultar agendamento e seu CI `50657035048` já passou antes desse último ajuste; CI para o ajuste final estava pendente no momento desta atualização.
 
 A revisão do CI do servidor identificou e corrigiu um cast inválido de timestamp na finalização do agendamento. A correção está no commit `8fbc514e9288b393715b3f8e90e81eebb9e6adbb`; run `50657153803` pendente. Não declarar homologação antes do resultado.
+
+
+### Revisão de 20/12/2026
+- Agendamento: implementação inicial no servidor e painel da branch `platform/online-foundation`; CI PostgreSQL ainda em execução e homologação pendente.
+- Mínimo de dois jogadores: validação no início do sorteio e testes de zero, um, dois e revogação.
+- Acumulado: elegibilidade até a bola 40 e preservação após a 40 registradas por rodada; livro-razão de saldo entre rodadas e rateio financeiro continuam pendentes.
+- CI web do painel de agendamento: 8/8 testes e build aprovados. E2E de navegador ainda pendente.
