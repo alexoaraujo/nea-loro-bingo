@@ -34,6 +34,8 @@ public sealed class RepositorioOutboxPostgreSQL(NpgsqlDataSource fonteDados)
                 FROM outbox_mensagens
                 WHERE publicada_em_utc IS NULL
                   AND (reservada_ate_utc IS NULL OR reservada_ate_utc <= @agora)
+                  AND disponivel_em_utc <= @agora
+                  AND falha_permanente_em_utc IS NULL
                 ORDER BY criada_em_utc, id
                 FOR UPDATE SKIP LOCKED
                 LIMIT @limite
@@ -87,6 +89,7 @@ public sealed class RepositorioOutboxPostgreSQL(NpgsqlDataSource fonteDados)
             WHERE id = @id
               AND reservada_por = @publicador
               AND publicada_em_utc IS NULL
+              AND falha_permanente_em_utc IS NULL
             """, conexao);
         comando.Parameters.AddWithValue("publicada", publicadaEmUtc);
         comando.Parameters.AddWithValue("id", mensagemId);
@@ -98,25 +101,50 @@ public sealed class RepositorioOutboxPostgreSQL(NpgsqlDataSource fonteDados)
         Guid mensagemId,
         string identificadorPublicador,
         string erro,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        DateTimeOffset? agoraUtc = null,
+        int maxTentativas = 10,
+        TimeSpan? atrasoBase = null,
+        TimeSpan? atrasoMaximo = null)
     {
         ValidarPublicador(identificadorPublicador);
         if (string.IsNullOrWhiteSpace(erro))
             erro = "Falha de publicação sem detalhes.";
+        if (maxTentativas is < 1 or > 100)
+            throw new ArgumentOutOfRangeException(nameof(maxTentativas));
+        var baseSegundos = (atrasoBase ?? TimeSpan.FromSeconds(5)).TotalSeconds;
+        var maximoSegundos = (atrasoMaximo ?? TimeSpan.FromHours(1)).TotalSeconds;
+        if (baseSegundos <= 0 || maximoSegundos < baseSegundos || maximoSegundos > TimeSpan.FromDays(1).TotalSeconds)
+            throw new ArgumentOutOfRangeException(nameof(atrasoBase), "A política de espera deve ser positiva e limitada a 24 horas.");
 
         await using var conexao = await _fonteDados.OpenConnectionAsync(cancellationToken);
         await using var comando = new NpgsqlCommand("""
             UPDATE outbox_mensagens
             SET reservada_por = NULL,
                 reservada_ate_utc = NULL,
-                ultimo_erro = @erro
+                ultimo_erro = @erro,
+                disponivel_em_utc = CASE
+                    WHEN tentativas >= @max_tentativas THEN disponivel_em_utc
+                    ELSE @agora + make_interval(secs =>
+                        LEAST(@atraso_base * power(2, LEAST(GREATEST(tentativas - 1, 0), 10)),
+                              @atraso_maximo))
+                END,
+                falha_permanente_em_utc = CASE
+                    WHEN tentativas >= @max_tentativas THEN @agora
+                    ELSE NULL
+                END
             WHERE id = @id
               AND reservada_por = @publicador
               AND publicada_em_utc IS NULL
+              AND falha_permanente_em_utc IS NULL
             """, conexao);
         comando.Parameters.AddWithValue("erro", erro.Length <= 2000 ? erro : erro[..2000]);
         comando.Parameters.AddWithValue("id", mensagemId);
         comando.Parameters.AddWithValue("publicador", identificadorPublicador);
+        comando.Parameters.AddWithValue("agora", agoraUtc ?? DateTimeOffset.UtcNow);
+        comando.Parameters.AddWithValue("max_tentativas", maxTentativas);
+        comando.Parameters.AddWithValue("atraso_base", baseSegundos);
+        comando.Parameters.AddWithValue("atraso_maximo", maximoSegundos);
         return await comando.ExecuteNonQueryAsync(cancellationToken) == 1;
     }
 
