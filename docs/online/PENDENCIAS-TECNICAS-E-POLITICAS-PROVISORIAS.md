@@ -1431,3 +1431,13 @@ O teste também confirma que o publicador atual consegue concluir a mensagem e q
 
 **Resultado real:** run 50561814139 — SUCCESS. Persistência PostgreSQL 46/46, domínio 36/36 e API HTTP 7/7; total 89/89. O teste de expiração e recuperação da reserva passou. Compilações com zero avisos e zero erros. O job AUD-14 de backup/restauração também passou no mesmo run.
 
+
+
+## 25. Continuação — carga concorrente da apuração e das operações do jogador (AUD-16)
+
+Implementado teste de integração com 20 jogadores sintéticos, 20 cartelas válidas e 40 operações concorrentes de marcação manual e reivindicação de ganhador, após apuração automática simultânea da primeira linha.
+
+O teste exige 20 ganhadores persistidos, 20 marcações aceitas e 20 reivindicações confirmadas, com IDs distintos e contagens conferidas diretamente no PostgreSQL.
+
+**Estado:** implementação registrada; aguardando execução real do CI. Não há alegação de benchmark de throughput ou SLA. Nenhum dado real, Neon ou banco legado é utilizado.
+
