@@ -144,6 +144,25 @@ public sealed class PapeisNeonPostgreSQLTests
 
             Assert.True(await ScalarAsync<bool>(
                 conexaoExecucao,
+                "SELECT has_table_privilege('nea_loto_runtime', c.oid, 'UPDATE') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'agendamentos_rodada';"));
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT has_table_privilege('nea_loto_runtime', c.oid, 'DELETE') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'agendamentos_rodada';"));
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT has_table_privilege('nea_loto_runtime', c.oid, 'UPDATE') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'eventos_agendamento_rodada';"));
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT has_table_privilege('nea_loto_runtime', c.oid, 'DELETE') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'eventos_agendamento_rodada';"));
+            Assert.True(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT has_table_privilege('nea_loto_audit_reader', c.oid, 'SELECT') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'eventos_agendamento_rodada';"));
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT has_table_privilege('nea_loto_audit_reader', c.oid, 'INSERT') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'eventos_agendamento_rodada';"));
+
+            Assert.True(await ScalarAsync<bool>(
+                conexaoExecucao,
                 "SELECT has_table_privilege('nea_loto_audit_reader', c.oid, 'SELECT') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'rodadas';"));
             Assert.False(await ScalarAsync<bool>(
                 conexaoExecucao,
@@ -154,6 +173,8 @@ public sealed class PapeisNeonPostgreSQLTests
                 "SELECT has_function_privilege('nea_loto_runtime', p.oid, 'EXECUTE') FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = 'validar_matriz_cartela_90' LIMIT 1;"));
 
             var rodadaRuntimeId = Guid.NewGuid();
+            var agendamentoRuntimeId = Guid.NewGuid();
+            var eventoAgendamentoId = Guid.NewGuid();
             await ExecuteAsync(conexaoExecucao, "SET ROLE nea_loto_schema_owner;");
             await ExecuteAsync(conexaoExecucao,
                 "CREATE TABLE public.validacao_privilegios_futuros (id integer PRIMARY KEY, valor text NOT NULL);");
@@ -161,6 +182,18 @@ public sealed class PapeisNeonPostgreSQLTests
                 "INSERT INTO public.validacao_privilegios_futuros (id, valor) VALUES (1, 'inicial');");
             await ExecuteAsync(conexaoExecucao,
                 $"INSERT INTO public.rodadas (id, estado) VALUES ('{rodadaRuntimeId}', 'RASCUNHO');");
+            await ExecuteAsync(conexaoExecucao, $"""
+                INSERT INTO public.agendamentos_rodada
+                    (id, rodada_id, programada_para_utc, estado, criado_por_sub, criado_em_utc, atualizado_em_utc)
+                VALUES ('{agendamentoRuntimeId}', '{rodadaRuntimeId}', now() + interval '1 hour',
+                    'AGENDADO', 'teste:privilegios', now(), now());
+                """);
+            await ExecuteAsync(conexaoExecucao, $"""
+                INSERT INTO public.eventos_agendamento_rodada
+                    (id, agendamento_id, tipo_evento, ator_referencia, programada_para_utc, ocorrido_em_utc)
+                VALUES ('{eventoAgendamentoId}', '{agendamentoRuntimeId}', 'CRIADO',
+                    'teste:privilegios', now() + interval '1 hour', now());
+                """);
             await ExecuteAsync(conexaoExecucao, "RESET ROLE;");
 
             Assert.True(await ScalarAsync<bool>(conexaoExecucao,
@@ -198,6 +231,14 @@ public sealed class PapeisNeonPostgreSQLTests
                     "INSERT INTO public.validacao_privilegios_futuros (id, valor) VALUES (2, 'runtime');");
                 await ExecuteAsync(conexaoRuntime,
                     $"UPDATE public.rodadas SET estado = 'PRONTA' WHERE id = '{rodadaRuntimeId}';");
+                await ExecuteAsync(conexaoRuntime,
+                    $"UPDATE public.agendamentos_rodada SET programada_para_utc = now() + interval '2 hours', atualizado_em_utc = now() WHERE id = '{agendamentoRuntimeId}';");
+                await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(conexaoRuntime,
+                    $"DELETE FROM public.agendamentos_rodada WHERE id = '{agendamentoRuntimeId}';"));
+                await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(conexaoRuntime,
+                    $"UPDATE public.eventos_agendamento_rodada SET detalhes = 'alterado' WHERE id = '{eventoAgendamentoId}';"));
+                await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(conexaoRuntime,
+                    $"DELETE FROM public.eventos_agendamento_rodada WHERE id = '{eventoAgendamentoId}';"));
                 await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(conexaoRuntime,
                     "UPDATE public.validacao_privilegios_futuros SET valor = 'alterado' WHERE id = 1;"));
                 await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(conexaoRuntime,
