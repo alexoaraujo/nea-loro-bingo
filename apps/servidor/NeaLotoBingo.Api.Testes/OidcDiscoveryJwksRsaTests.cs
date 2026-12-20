@@ -28,6 +28,9 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
     public static readonly RSA ChavePrivadaRotacao = RSA.Create(2048);
     public static bool PublicarSomenteChaveAtual { get; set; }
     public static bool PublicarSomenteChaveRotacao { get; set; }
+    private static int _contagemLeiturasJwks;
+    public static int ContagemLeiturasJwks => Volatile.Read(ref _contagemLeiturasJwks);
+    public static void ReiniciarContagemJwks() => Interlocked.Exchange(ref _contagemLeiturasJwks, 0);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -40,6 +43,7 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
                     opcoes.Authority = Emissor;
                     opcoes.MetadataAddress = $"{Emissor}.well-known/openid-configuration";
                     opcoes.RequireHttpsMetadata = false;
+                    opcoes.RefreshOnIssuerKeyNotFound = true;
                     opcoes.Backchannel = new HttpClient(new ProvedorOidcHttpHandler());
                     opcoes.MapInboundClaims = false;
                     opcoes.TokenValidationParameters = new TokenValidationParameters
@@ -125,6 +129,7 @@ public sealed class FabricaApiOidcRsaTeste : WebApplicationFactory<Program>
             }
             else if (caminho == "/jwks.json")
             {
+                Interlocked.Increment(ref _contagemLeiturasJwks);
                 object[] chaves = PublicarSomenteChaveAtual
                     ? [CriarJwk(ChavePrivada, Kid)]
                     : PublicarSomenteChaveRotacao
@@ -189,6 +194,7 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
         using var fabricaIsolada = new FabricaApiOidcRsaTeste();
         using var clienteIsolado = fabricaIsolada.CreateClient();
 
+        FabricaApiOidcRsaTeste.ReiniciarContagemJwks();
         FabricaApiOidcRsaTeste.PublicarSomenteChaveAtual = true;
         FabricaApiOidcRsaTeste.PublicarSomenteChaveRotacao = false;
         try
@@ -198,6 +204,7 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
             using (var respostaInicial = await clienteIsolado.SendAsync(tokenInicial))
             {
                 Assert.Equal(HttpStatusCode.OK, respostaInicial.StatusCode);
+                Assert.Equal(1, FabricaApiOidcRsaTeste.ContagemLeiturasJwks);
             }
 
             // Simula a publicação da chave seguinte e a retirada da chave anterior.
@@ -214,6 +221,9 @@ public sealed class OidcDiscoveryJwksRsaTests : IClassFixture<FabricaApiOidcRsaT
             Assert.Equal(HttpStatusCode.OK, respostaRotacionada.StatusCode);
             var corpo = await respostaRotacionada.Content.ReadAsStringAsync();
             Assert.Contains("oidc|rsa-token-apos-rotacao", corpo);
+            Assert.True(
+                FabricaApiOidcRsaTeste.ContagemLeiturasJwks >= 2,
+                "A validação da chave nova precisa provocar uma nova leitura do JWKS.");
 
             // Após o refresh, a chave anterior não deve continuar autorizando tokens.
             using var tokenChaveRetirada = CriarRequisicao(
