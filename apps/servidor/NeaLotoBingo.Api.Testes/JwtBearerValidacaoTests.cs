@@ -30,7 +30,6 @@ public sealed class FabricaApiJwtTeste : WebApplicationFactory<Program>
                     // por uma chave efêmera exclusiva desta suíte de testes.
                     opcoes.Authority = null;
                     opcoes.MetadataAddress = null;
-                    opcoes.ConfigurationManager = null;
                     opcoes.RequireHttpsMetadata = false;
                     opcoes.MapInboundClaims = false;
                     opcoes.TokenValidationParameters = new TokenValidationParameters
