@@ -205,3 +205,10 @@ O escopo comprovado cobre prontidão e duas rotas de salas. Outras rotas e o pap
 CI `50685520791`, commit `fd819532fba75a85bf3605a3dfe1418ecbc75b4d`: SUCCESS — PostgreSQL 73/73, domínio 42/42, API HTTP 51/51 (**166/166**), zero falhas/ignorados e zero warnings. Além das rotas de sala com `nea_loto_runtime`, a API consultou eventos pela rota `/api/v1/auditoria/salas/{id}/eventos` usando `nea_loto_audit_reader`; UPDATE foi negado. Backup/restauração PostgreSQL 18 descartável aprovado. Artefatos: testes `17389004978`; backup/restore `17390480348`.
 
 O escopo permanece restrito a essas rotas e a banco PostgreSQL descartável. Outras rotas, tenant externo e homologação integrada continuam pendentes. Neon persistente sem alterações; **PRODUCTION: HOLD**.
+
+
+### CI web 104 — warning DEP0040 rastreado e corrigido
+
+A instrumentação `NODE_OPTIONS=--trace-deprecation` identificou a origem do warning Node `DEP0040`: o próprio `actions/setup-node@v5`, tanto no `dist/setup/index.js` quanto no `dist/cache-save/index.js`, não as dependências do app. O workflow foi atualizado para `actions/setup-node@v7.2.0`, fixado pelo SHA `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`.
+
+CI `50686095695` (run 104) aprovado: Vitest 15/15, Playwright 3/3, compilação TypeScript/Vite; nenhum warning DEP0040. O único aviso restante foi npm `whatwg-encoding@3.1.1` deprecated, dependência transitiva de teste, não bloqueante. Instrumentação temporária removida; CI limpo pendente.
