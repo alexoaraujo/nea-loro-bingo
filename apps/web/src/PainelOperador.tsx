@@ -321,6 +321,7 @@ function CartaoRodadaOperador({
   const [carregandoPremiacao, setCarregandoPremiacao] = useState(false);
   const [salvandoPremiacao, setSalvandoPremiacao] = useState(false);
   const [agendamento, setAgendamento] = useState<AgendamentoRodadaApi | null>(null);
+  const [consultandoAgendamento, setConsultandoAgendamento] = useState(true);
   const [dataHoraAgendada, setDataHoraAgendada] = useState("");
   const [salvandoAgendamento, setSalvandoAgendamento] = useState(false);
   const opcoes = proximosEstados[rodada.estado] ?? [];
@@ -354,6 +355,7 @@ function CartaoRodadaOperador({
   useEffect(() => {
     let ativo = true;
     setAgendamento(null);
+    setConsultandoAgendamento(true);
     void obterAgendamentoRodada(token, rodada.id)
       .then((resultado) => {
         if (!ativo) return;
@@ -369,6 +371,9 @@ function CartaoRodadaOperador({
         aoErro(falha instanceof Error
           ? falha.message
           : "Não foi possível consultar o agendamento da rodada.");
+      })
+      .finally(() => {
+        if (ativo) setConsultandoAgendamento(false);
       });
     return () => { ativo = false; };
   }, [token, rodada.id, rodada.estado]);
@@ -565,6 +570,7 @@ function CartaoRodadaOperador({
           <strong>Agendamento de abertura</strong>
           <small>O horário abre a rodada. O sorteio continua dependendo do comando do operador e de dois jogadores ativos.</small>
         </div>
+        {consultandoAgendamento && <small>Consultando agendamento existente…</small>}
         {agendamento && (
           <p className="texto-suave">
             Agendado para {new Date(agendamento.programadaParaUtc).toLocaleString("pt-BR")}
@@ -584,7 +590,7 @@ function CartaoRodadaOperador({
             </label>
             <button
               className="botao pequeno secundario"
-              disabled={!dataHoraAgendada || salvandoAgendamento}
+              disabled={consultandoAgendamento || !dataHoraAgendada || salvandoAgendamento}
               onClick={() => void salvarAgendamento()}
             >
               {salvandoAgendamento ? "Salvando…" : agendamento ? "Reagendar" : "Agendar abertura"}
@@ -592,7 +598,7 @@ function CartaoRodadaOperador({
             {agendamento?.estado === "AGENDADO" && (
               <button
                 className="botao pequeno texto"
-                disabled={salvandoAgendamento}
+                disabled={consultandoAgendamento || salvandoAgendamento}
                 onClick={() => void cancelarAgendamento()}
               >
                 Cancelar agendamento
