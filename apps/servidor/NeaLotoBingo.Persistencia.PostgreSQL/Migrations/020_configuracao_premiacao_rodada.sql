@@ -52,14 +52,8 @@ ALTER TABLE etapas_premiacao_rodada
 ALTER TABLE etapas_premiacao_rodada
     DROP CONSTRAINT IF EXISTS ck_etapa_premiacao_codigo_ordem;
 ALTER TABLE etapas_premiacao_rodada
-    ADD CONSTRAINT ck_etapa_premiacao_codigo_ordem
-    CHECK (
-        (etapa_codigo = 'UMA_LINHA' AND ordem = 1)
-        OR (etapa_codigo = 'DUAS_LINHAS' AND ordem = 2)
-        OR (etapa_codigo = 'CARTELA_CHEIA' AND ordem IN (2, 3))
-        OR (etapa_codigo = 'QUADRA' AND ordem = 4)
-        OR (etapa_codigo = 'BINGO_CONSOLACAO' AND ordem = 5)
-    );
+    ADD CONSTRAINT ck_etapas_premiacao_ordem
+    CHECK (ordem BETWEEN 1 AND 5);
 
 ALTER TABLE etapas_premiacao_rodada
     ALTER COLUMN estado TYPE VARCHAR(16);
