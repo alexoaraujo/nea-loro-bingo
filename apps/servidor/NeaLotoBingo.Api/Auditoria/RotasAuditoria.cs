@@ -1,4 +1,5 @@
 using NeaLotoBingo.Persistencia.PostgreSQL;
+using Microsoft.AspNetCore.Mvc;
 
 namespace NeaLotoBingo.Api.Auditoria;
 
@@ -9,7 +10,7 @@ public static class RotasAuditoria
         rotas.MapGet("/api/v1/auditoria/rodadas/{rodadaId:guid}/marcacoes-manuais", async (
             Guid rodadaId,
             int? limite,
-            RepositorioMarcacoesManuaisPostgreSQL repositorio,
+            [FromServices] RepositorioMarcacoesManuaisPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             try
@@ -36,7 +37,7 @@ public static class RotasAuditoria
         rotas.MapGet("/api/v1/auditoria/rodadas/{rodadaId:guid}/reivindicacoes", async (
             Guid rodadaId,
             int? limite,
-            RepositorioReivindicacoesGanhadorPostgreSQL repositorio,
+            [FromServices] RepositorioReivindicacoesGanhadorPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             try
@@ -62,7 +63,7 @@ public static class RotasAuditoria
         rotas.MapGet("/api/v1/auditoria/salas/{salaId:guid}/eventos", async (
             Guid salaId,
             int? limite,
-            RepositorioSalasPostgreSQL repositorio,
+            [FromServices] RepositorioSalasPostgreSQL repositorio,
             CancellationToken cancelamento) =>
         {
             try
