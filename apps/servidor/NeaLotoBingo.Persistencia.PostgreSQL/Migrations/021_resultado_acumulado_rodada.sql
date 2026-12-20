@@ -43,22 +43,38 @@ CREATE INDEX IF NOT EXISTS ix_resultado_acumulado_codigo
 
 -- Backfill somente de resultados que podem ser reconstruídos dos ganhadores
 -- persistidos. Nenhum saldo ou valor financeiro é inferido.
+WITH primeiro_corte AS (
+    SELECT DISTINCT ON (rodada_id)
+           rodada_id, bola_id, sequencia_bola
+      FROM ganhadores
+     WHERE etapa_codigo = 'CARTELA_CHEIA'
+     ORDER BY rodada_id, sequencia_bola, cartela_id
+),
+ganhadores_corte AS (
+    SELECT g.*
+      FROM ganhadores g
+      JOIN primeiro_corte p
+        ON p.rodada_id = g.rodada_id
+       AND p.bola_id = g.bola_id
+       AND p.sequencia_bola = g.sequencia_bola
+     WHERE g.etapa_codigo = 'CARTELA_CHEIA'
+)
 INSERT INTO resultados_acumulado_rodada
     (rodada_id, resultado_codigo, bola_id, sequencia_bola, limite_bolas,
      cartelas_vencedoras, jogadores_distintos, registrado_em_utc)
-SELECT g.rodada_id,
-       CASE WHEN MIN(g.sequencia_bola) <= c.limite_acumulado_bolas
+SELECT p.rodada_id,
+       CASE WHEN p.sequencia_bola <= c.limite_acumulado_bolas
             THEN 'ELEGIVEL' ELSE 'PRESERVADO' END,
-       MIN(g.bola_id),
-       MIN(g.sequencia_bola),
+       p.bola_id,
+       p.sequencia_bola,
        c.limite_acumulado_bolas,
-       COUNT(*)::INTEGER,
+       COUNT(g.cartela_id)::INTEGER,
        COUNT(DISTINCT g.usuario_sub)::INTEGER,
        MAX(g.validado_em_utc)
-  FROM ganhadores g
-  JOIN configuracoes_premiacao_rodada c ON c.rodada_id = g.rodada_id
- WHERE g.etapa_codigo = 'CARTELA_CHEIA'
- GROUP BY g.rodada_id, c.limite_acumulado_bolas
+  FROM primeiro_corte p
+  JOIN ganhadores_corte g ON g.rodada_id = p.rodada_id
+  JOIN configuracoes_premiacao_rodada c ON c.rodada_id = p.rodada_id
+ GROUP BY p.rodada_id, p.bola_id, p.sequencia_bola, c.limite_acumulado_bolas
 ON CONFLICT (rodada_id) DO NOTHING;
 
 -- Rodadas concluídas no limite de 90 bolas sem Bingo principal.
