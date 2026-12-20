@@ -2726,3 +2726,30 @@ Evidências:
 **Ainda não homologado:** entrega SignalR E2E com cliente real, autorização negativa para sala privada, deduplicação de notificações, cursor, desconexão/reconexão e reinício abrupto. O teste de negociação anônima não substitui esses cenários.
 
 **Pendências restantes:** E2E SignalR; livro-razão e política financeira; homologação Neon novo; segurança, backup/restore e multiplataforma. **PRODUCTION: HOLD.**
+
+
+## Atualização — PR #9 e PR #10 integrados; WebSocket real validado (20/12/2026)
+
+### PR #9 — cliente SignalR e isolamento
+- Merge commit `bcaca82a495ce2ebad19beeb0d936c1c13cb4a51`.
+- CI 409: 64 persistência + 42 domínio + 22 HTTP = 128/128; zero falhas/ignorados, builds 0 warnings/0 errors e backup/restauração SUCCESS.
+- Cliente SignalR Long Polling recebeu notificação de grupo público; inscrição não autorizada foi rejeitada.
+
+### PR #10 — WebSocket real
+- Merge commit `3365932b8053b6f284ac935d9dd3c6099b1320bc`.
+- CI 412: 64 persistência + 42 domínio + 23 HTTP = 129/129; zero falhas/ignorados, builds 0 warnings/0 errors e backup/restauração SUCCESS.
+- Kestrel real, porta efêmera e cliente configurado somente com WebSockets; notificação chegou ao grupo inscrito sem fallback Long Polling.
+
+### Segurança
+O CI identificou dependência SignalR Client 10.0.0 vulnerável ao CVE-2026-70159 / GHSA-334f-vvp4-7g6p. O pacote foi atualizado para 10.0.13, versão corrigida, e o alerta desapareceu nos builds subsequentes. A correção está no pacote de testes que contém o cliente SignalR.
+
+### Pendências atuais
+1. Testar o fluxo completo da Outbox até o publicador e o grupo SignalR.
+2. Provar por teste que eventos de sala privada nunca são enviados ao grupo público.
+3. Testar queda abrupta, reconexão automática, reinscrição e cursor de eventos.
+4. Livro-razão/histórico do Acumulado, após decisão de saldo inicial e contribuições.
+5. Rateio por jogador distinto e regra determinística de centavos/resíduos.
+6. Homologação integrada no Neon novo, segurança, backup/restore e multiplataforma.
+7. Aplicação de migrations 020/021 somente com pré-checagem, backup/restore e autorização explícita.
+
+**Estado:** Hub público, grupo e transporte WebSocket real testados; ciclo Outbox completo ainda pendente. Nenhuma alteração no Neon persistente. **PRODUCTION: HOLD.**
