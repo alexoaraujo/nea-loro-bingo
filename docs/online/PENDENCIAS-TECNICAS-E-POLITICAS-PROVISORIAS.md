@@ -1291,3 +1291,33 @@ A run 242 inclui a correção do cenário de faixa de coluna (valor 12, fora da 
 5. Homologar OIDC real, SignalR, E2E e navegadores/dispositivos.
 
 **Migration 016 não aplicada ao Neon. Bancos legados preservados. Produção BLOQUEADA.**
+
+
+## 19. Continuação — papéis e privilégios mínimos do PostgreSQL (AUD-10)
+
+### 19.1 Modelo de papéis
+- `nea_loto_owner`: propriedade administrativa; nunca usado pela aplicação.
+- `nea_loto_migrator`: LOGIN, NOINHERIT; só assume owner explicitamente durante migrations.
+- `nea_loto_runtime`: LOGIN, NOINHERIT; SELECT/INSERT e UPDATE limitado a tabelas operacionais; sem DELETE, TRUNCATE ou DDL.
+- `nea_loto_audit_reader`: LOGIN, NOINHERIT; somente SELECT.
+- Script `apps/servidor/NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/01_papeis_e_grants_neon.sql`.
+- O script não define senhas e não foi aplicado ao Neon.
+
+### 19.2 Teste e correção
+- Teste `PapeisDoBancoAplicamPrivilegiosMinimos`: runtime lê, mas não cria tabela nem apaga; auditor lê, mas não insere; migrator não cria sem assumir owner; após `SET ROLE nea_loto_owner`, o migrator cria e remove objeto de teste.
+- Run 266 — ID `50558194658`: FAILURE por delimitador DO incorreto no script SQL (o bloco tinha `DO $` em vez de `DO $$`).
+- Causa: substituição textual interpretou `$$` como marcador especial.
+- Correção: restaurados delimitadores `DO $$ ... $$;`.
+- Run 267 — ID `50558327710`, commit `c18cc6e1aa7d656da5e98b878711f445361b7b47`: SUCCESS.
+- Persistência 42/42, domínio 36/36, API 7/7 — **85/85 testes**.
+- Zero avisos e zero erros de compilação.
+
+### 19.3 Pendências para Neon
+1. Revisar a capacidade real do papel `nea_loto_owner` de assumir ownership do schema e conceder associação ao migrator no provedor.
+2. Criar credenciais no console/cofre, nunca no Git.
+3. Aplicar o script somente após aprovação explícita e backup verificado.
+4. Testar connection strings reais de runtime e audit reader.
+5. Rodar E2E integral da API com runtime e consultas de auditoria com audit reader.
+6. Confirmar privilégios de funções, extensões e limites específicos do Neon.
+
+**Nenhum papel ou grant foi criado no Neon. Bancos legados preservados. Produção BLOQUEADA.**
