@@ -2832,9 +2832,16 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             Assert.Equal("AGUARDANDO", (string)(await comando.ExecuteScalarAsync())!);
         }
 
-        await _repositorio.PersistirProximaBolaAsync(
+        // Simula reinício: uma nova instância retoma exclusivamente pelo estado persistido.
+        var repositorioReiniciado = new RepositorioSorteioPostgreSQL(_fonteDados);
+        await repositorioReiniciado.PersistirProximaBolaAsync(
             rodadaId, numeroFinalConsolacao, "bingo-consolacao-proxima-bola",
             agora.AddSeconds(20), CancellationToken.None);
+
+        // Repetição após timeout deve retornar a mesma bola, sem duplicar apuração.
+        await repositorioReiniciado.PersistirProximaBolaAsync(
+            rodadaId, numeroFinalConsolacao, "bingo-consolacao-proxima-bola",
+            agora.AddSeconds(21), CancellationToken.None);
 
         Assert.Equal("CONCLUIDA", await ObterEstadoAsync(rodadaId));
         await using (var conexao = await _fonteDados.OpenConnectionAsync())
