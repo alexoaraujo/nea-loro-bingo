@@ -3126,7 +3126,7 @@ A suíte foi ampliada para criar uma rodada e alterar sua configuração de prem
 CI `50674000181`, commit `3416929f7cfaad9cd36efd15b62b82cda83c414a`: SUCCESS — PostgreSQL 73/73, domínio 42/42, HTTP 40/40 (**155/155**), sem falhas/ignorados; builds sem warnings/errors; backup/restauração PostgreSQL 18 descartável aprovado. Nenhum acesso ao Neon persistente.
 
 
-| PEND-023 | API com credenciais PostgreSQL runtime/auditoria | CI `50685520791` (run 491) aprovado sem warnings: PostgreSQL 73/73, domínio 42/42, API 51/51, total 166/166; rotas de sala sob `nea_loto_runtime`; rota `/api/v1/auditoria/salas/{id}/eventos` sob `nea_loto_audit_reader`; UPDATE negado; artefatos `17389004978` e `17390480348` | Ampliar para rotas de negócio/auditoria adicionais e homologar credenciais segregadas em ambiente de homologação |
+| PEND-023 | API com credenciais PostgreSQL runtime/auditoria | CI `50687117226` (run 495) aprovado sem warnings: PostgreSQL 73/73, domínio 42/42, API 51/51, total 166/166; `nea_loto_runtime` cria/altera/lista sala, cria rodada e lê painel público; `nea_loto_audit_reader` consulta eventos e não pode executar UPDATE; artefatos `17390428631` e `17390846088` | Ampliar cobertura de rotas de negócio/auditoria e homologar credenciais segregadas em ambiente de homologação; Neon persistente continua sem alterações |
 
 | PEND-024 | Web / Node.js | **Concluída** — `actions/setup-node@v7.2.0` fixado por SHA removeu DEP0040; `jsdom` atualizado para 31.3.0 removeu `whatwg-encoding` deprecated. CI `50686479995` (run 106) aprovado: Vitest 15/15, Playwright 3/3, build; nenhum warning DEP0040 ou npm deprecated | Nenhuma pendência nesta correção; manter versões e Action fixadas e revalidar em atualizações futuras |
 
