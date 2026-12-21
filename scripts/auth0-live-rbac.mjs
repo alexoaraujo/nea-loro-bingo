@@ -7,10 +7,10 @@ const audience = "https://api.nea-loto-bingo.com";
 const rodada = "11111111-1111-4111-8111-111111111111";
 
 const perfis = [
-  { nome: "administrador", user: process.env.NEA_AUTH0_E2E_ADMIN_USERNAME, pass: process.env.NEA_AUTH0_E2E_ADMIN_PASSWORD, marcador: "manage:settings", operador: 503, auditor: 503 },
-  { nome: "operador", user: process.env.NEA_AUTH0_E2E_OPERATOR_USERNAME, pass: process.env.NEA_AUTH0_E2E_OPERATOR_PASSWORD, marcador: "draw:balls", operador: 503, auditor: 403 },
-  { nome: "jogador", user: process.env.NEA_AUTH0_E2E_PLAYER_USERNAME, pass: process.env.NEA_AUTH0_E2E_PLAYER_PASSWORD, marcador: "mark:cards", operador: 403, auditor: 403 },
-  { nome: "auditor", user: process.env.NEA_AUTH0_E2E_AUDITOR_USERNAME, pass: process.env.NEA_AUTH0_E2E_AUDITOR_PASSWORD, marcador: "read:audit", operador: 403, auditor: 503 }
+  { nome: "administrador", user: process.env.NEA_AUTH0_E2E_ADMIN_USERNAME, pass: process.env.NEA_AUTH0_E2E_ADMIN_PASSWORD, marcador: "manage:settings", operador: 503, auditor: 503, jogador: 503 },
+  { nome: "operador", user: process.env.NEA_AUTH0_E2E_OPERATOR_USERNAME, pass: process.env.NEA_AUTH0_E2E_OPERATOR_PASSWORD, marcador: "draw:balls", operador: 503, auditor: 403, jogador: 503 },
+  { nome: "jogador", user: process.env.NEA_AUTH0_E2E_PLAYER_USERNAME, pass: process.env.NEA_AUTH0_E2E_PLAYER_PASSWORD, marcador: "mark:cards", operador: 403, auditor: 403, jogador: 503 },
+  { nome: "auditor", user: process.env.NEA_AUTH0_E2E_AUDITOR_USERNAME, pass: process.env.NEA_AUTH0_E2E_AUDITOR_PASSWORD, marcador: "read:audit", operador: 403, auditor: 503, jogador: 403 }
 ];
 
 for (const perfil of perfis) {
@@ -101,6 +101,11 @@ try {
     });
     await exigirStatus(auditor, perfil.auditor, "política Auditor (503 significa autorizado e bloqueado somente pela ausência intencional do banco)", perfil.nome);
 
+    const jogador = await fetch(`${baseApi}/api/v1/rodadas/${rodada}/minhas-cartelas`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    await exigirStatus(jogador, perfil.jogador, "política Jogador (503 significa autorizado e bloqueado somente pela ausência intencional do banco)", perfil.nome);
+
     resultados.push({
       papel: perfil.nome,
       loginAuth0: "PASS",
@@ -109,7 +114,8 @@ try {
       identidadeApi: "PASS",
       papelDerivado: perfil.nome,
       politicaOperador: operador.status,
-      politicaAuditor: auditor.status
+      politicaAuditor: auditor.status,
+      politicaJogador: jogador.status
     });
     await contexto.close();
   }
