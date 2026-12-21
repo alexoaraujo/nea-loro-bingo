@@ -256,3 +256,16 @@ Commit `98c727d66f7b9a38bbac5c6fee7fec9f5c54afb5`, CI `50765046070`: SUCCESS —
 O teste integrado Outbox→SignalR agora simula publicador interrompido após reserva, expira o lease e inicia o publicador seguinte. A mensagem é recuperada, enviada ao grupo público e marcada como publicada; o publicador antigo não consegue confirmar a reserva perdida. Isolamento de sala privada e payload sem dados privados continuam validados.
 
 A simulação usa banco descartável e lease expirado; ainda não mata/reinicia o processo completo da API. Neon persistente sem alterações; **PRODUCTION: HOLD**.
+
+
+### Revisão do estado real das modalidades de premiação
+
+A matriz de rastreabilidade e a lista de pendências foram corrigidas após inspeção do código da branch `platform/online-foundation`:
+- Linha e Bingo principal são padrões padrão da rodada; Acumulado é sempre habilitado e sua elegibilidade por bola está implementada.
+- Quadra e Dupla-Linha são opcionais, configuráveis antes da primeira bola; Quadra usa as posições compactas `[0,4,10,14]`.
+- Bingo Consolação é opcional e é avaliado na bola imediatamente posterior ao Bingo principal, excluindo as cartelas que já venceram o Bingo principal.
+- Todos os ganhadores no mesmo corte são persistidos; o rateio financeiro não está implementado.
+- TOP BOLA não possui etapa própria na implementação atual: o código o menciona apenas junto ao resultado do Acumulado. Duplo-Loto não existe no código atual; ambos exigem confirmação de regras no legado antes de implementação.
+- Percentuais, valores, unidade de rateio, arredondamento e transporte de saldo continuam pendentes; não foram inventados.
+
+Testes PostgreSQL existentes cobrem Quadra simultânea nos quatro cantos, Dupla-Linha, Consolação, Bingo na bola 90 e elegibilidade do Acumulado na faixa de 40 bolas. A implementação de saldo entre rodadas permanece pendente.
