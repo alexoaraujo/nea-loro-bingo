@@ -9,6 +9,13 @@ on:
       - ".github/workflows/auth0-live-rbac.yml"
       - "apps/web/src/App.tsx"
       - "apps/servidor/NeaLotoBingo.Api/**"
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "scripts/auth0-live-rbac.mjs"
+      - ".github/workflows/auth0-live-rbac.yml"
+      - "apps/web/src/App.tsx"
+      - "apps/servidor/NeaLotoBingo.Api/**"
   workflow_dispatch:
 
 permissions:
