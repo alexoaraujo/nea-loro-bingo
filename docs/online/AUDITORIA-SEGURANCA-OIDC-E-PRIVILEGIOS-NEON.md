@@ -263,3 +263,19 @@ Os testes validam:
 **Política operacional ainda deliberada:** o default da aplicação permanece `true` para compatibilidade e resiliência. O valor `false` habilita revogação estrita e reduz tolerância a indisponibilidade transitória do provedor. Nenhum ambiente persistente recebeu essa variável. Deve ser definida explicitamente por ambiente antes da homologação.
 
 O teste local não substitui tenant externo Auth0/IdP, rotação remota, login/callback/logout, MFA, revogação de sessões e validação de claims reais. Neon persistente sem alterações. **PRODUCTION: HOLD.**
+
+
+## 18. Revalidação da suíte OIDC e integração de API com credenciais segregadas
+
+CI **50687117226** (run 495), commit `6590b196ada8b530a3a94175ed9028e451c49300`: **SUCCESS** — PostgreSQL **73/73**, domínio **42/42**, API HTTP **51/51**, total **166/166**, sem falhas/ignorados e sem warnings de compilador/MSBuild/NuGet. O pipeline também aprovou backup/restauração PostgreSQL 18 descartável.
+
+A branch contém a suíte local OIDC discovery/JWKS RSA/RS256, inclusive:
+- configuração LKG padrão e leitura da variável antes da inicialização do host;
+- refresh forçado do JWKS quando uma nova chave aparece;
+- aceitação de token RS256 da chave nova após nova leitura do JWKS;
+- rejeição do token assinado pela chave retirada quando LKG está desabilitado;
+- validação de emissor, audiência, expiração e assinatura.
+
+O mesmo CI revalidou o teste HTTP que executa a API com `nea_loto_runtime` e `nea_loto_audit_reader` em banco descartável, incluindo criação de sala, criação de rodada, consulta do painel público e leitura de eventos de auditoria; UPDATE do papel auditor é negado.
+
+Artefatos: testes `17390428631`; backup/restore `17390846088`. O teste OIDC continua usando provedor local efêmero, não tenant Auth0/IdP real. Os testes de papéis continuam usando banco descartável, não Neon persistente. **PRODUCTION: HOLD**.
