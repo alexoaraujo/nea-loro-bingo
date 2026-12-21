@@ -152,3 +152,19 @@ A suíte foi ampliada para validar o papel somente leitura pela API, não apenas
 - tenta UPDATE direto em `salas` com auditor_reader e exige `insufficient_privilege`.
 
 Commit `fd819532fba75a85bf3605a3dfe1418ecbc75b4d`; CI **50685520791** (run 491) concluiu com **SUCCESS**: PostgreSQL 73/73, domínio 42/42, API HTTP 51/51; total **166/166**, sem falhas/ignorados. Quatro compilações aprovadas, zero erros e zero warnings. O papel `nea_loto_audit_reader` consultou eventos de sala pela rota HTTP autenticada de auditoria após o runtime criar os eventos; UPDATE direto em `salas` foi negado. Backup/restauração PostgreSQL 18 descartável aprovado. Artefatos: testes `17389004978`; backup/restore `17390480348`. Neon persistente não é usado.
+
+
+## Revalidação ampliada — API runtime, rodada, painel público e auditoria
+
+CI **50687117226** (run 495), commit `6590b196ada8b530a3a94175ed9028e451c49300`: **SUCCESS**.
+- PostgreSQL: **73/73**.
+- Domínio: **42/42**.
+- API HTTP: **51/51**.
+- Total: **166/166**, zero falhas e zero testes ignorados.
+- Builds: sucesso; zero warnings de compilador/MSBuild/NuGet.
+- Backup/restauração PostgreSQL 18 descartável: sucesso.
+- Artefatos: testes `17390428631`; backup/restore `17390846088` (SHA-256 `15526f6e217419ef0013042414cc868732f24022daacba0590dc4924ac3c67cb`).
+
+O teste de integração de API com schema migrado foi ampliado: sob `nea_loto_runtime`, cria sala, altera estado, lista a sala, cria rodada e lê o painel público da rodada; em seguida, sob `nea_loto_audit_reader`, consulta os eventos da sala e confirma que UPDATE direto é negado. O cenário usa banco e papéis descartáveis, executa migrations e scripts de privilégios no próprio CI e remove os recursos ao final.
+
+A cobertura agora comprova esses fluxos específicos com os dois papéis segregados em PostgreSQL descartável. Não comprova todas as rotas da aplicação, nem configura os papéis no Neon persistente. Neon permanece sem alterações; **PRODUCTION: HOLD**.
