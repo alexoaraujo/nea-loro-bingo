@@ -14,6 +14,29 @@ import { obterMensagemSituacaoEtapa, obterSituacaoEtapaExibicao, obterTextoSitua
 const autoridade = import.meta.env.VITE_OIDC_AUTHORITY;
 const clienteOidc = import.meta.env.VITE_OIDC_CLIENT_ID;
 const audienciaOidc = import.meta.env.VITE_OIDC_AUDIENCE;
+const escoposOidc = [
+  "openid",
+  "profile",
+  "email",
+  "read:profile",
+  "read:rooms",
+  "create:rooms",
+  "update:rooms",
+  "read:rounds",
+  "create:rounds",
+  "schedule:rounds",
+  "start:rounds",
+  "draw:balls",
+  "read:cards",
+  "assign:cards",
+  "mark:cards",
+  "validate:winners",
+  "read:history",
+  "read:audit",
+  "manage:users",
+  "manage:prizes",
+  "manage:settings"
+].join(" ");
 const redirecionamento = import.meta.env.VITE_OIDC_REDIRECT_URI
   ?? window.location.origin;
 
@@ -45,7 +68,7 @@ export default function Aplicacao() {
       authority={autoridade}
       client_id={clienteOidc}
       redirect_uri={redirecionamento}
-      scope="openid profile email"
+      scope={escoposOidc}
       userStore={new WebStorageStateStore({ store: window.sessionStorage })}
       extraQueryParams={{ audience: audienciaOidc }}
       onSigninCallback={() => {
