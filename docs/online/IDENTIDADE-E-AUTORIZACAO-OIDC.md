@@ -19,7 +19,7 @@ Configuração Auth0 homologada em nível de tenant/API (não equivale à homolo
 - SPA: `NEA Loto Bingo - Web`, Authorization Code + PKCE, sem client secret.
 - API/audience: `https://api.nea-loto-bingo.com`, assinatura RS256, access token de 3.600 segundos.
 - API: `enforce_policies=true` e `token_dialect=access_token_authz`; os tokens devem conter o claim `permissions`.
-- SPA solicita `openid profile email` e envia a audiência da API no parâmetro `audience`.
+- SPA solicita `openid profile email` e os 18 escopos registrados na API (`read:profile`, `read:rooms`, `create:rooms`, `update:rooms`, `read:rounds`, `create:rounds`, `schedule:rounds`, `start:rounds`, `draw:balls`, `read:cards`, `assign:cards`, `mark:cards`, `validate:winners`, `read:history`, `read:audit`, `manage:users`, `manage:prizes`, `manage:settings`), e envia a audiência da API no parâmetro `audience`. O Auth0 aplica RBAC e limita as permissões efetivamente concedidas ao usuário.
 - O exemplo de desenvolvimento usa `http://localhost:5173/`; cadastrar essa URL também em Allowed Callback URLs, Allowed Logout URLs, Allowed Web Origins e Allowed Origins (CORS) na aplicação Auth0 antes de executar o Vite.
 
 ### Mapeamento de permissões Auth0 para papéis
