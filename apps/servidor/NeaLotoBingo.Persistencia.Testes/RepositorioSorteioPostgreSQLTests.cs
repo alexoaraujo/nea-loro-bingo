@@ -3127,7 +3127,6 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await aplicacao.StartAsync();
 
         var publicador = aplicacao.Services.GetRequiredService<PublicadorOutboxSignalR>();
-        await publicador.StartAsync(CancellationToken.None);
 
         try
         {
@@ -3162,6 +3161,35 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 rodadaId, 47, "outbox-signalr-e2e-bola",
                 agora.AddSeconds(3), CancellationToken.None);
 
+            // Simula a queda do publicador antigo depois de reservar a mensagem,
+            // mas antes de enviá-la/confirmá-la. A reserva expira e o novo
+            // publicador deve recuperá-la sem depender de intervenção manual.
+            var reservaAbandonada = await _outbox.ReservarLoteAsync(
+                "publicador-interrompido-e2e",
+                limite: 1,
+                duracaoReserva: TimeSpan.FromMinutes(10),
+                DateTimeOffset.UtcNow,
+                CancellationToken.None);
+            var mensagemAbandonada = Assert.Single(reservaAbandonada);
+
+            await using (var conexaoExpiracao = await _fonteDados.OpenConnectionAsync())
+            await using (var expirar = new NpgsqlCommand(
+                """
+                UPDATE outbox_mensagens
+                   SET reservada_ate_utc = @expirada
+                 WHERE id = @id
+                   AND reservada_por = @publicador
+                """, conexaoExpiracao))
+            {
+                expirar.Parameters.AddWithValue("expirada", DateTimeOffset.UtcNow.AddSeconds(-1));
+                expirar.Parameters.AddWithValue("id", mensagemAbandonada.Id);
+                expirar.Parameters.AddWithValue("publicador", "publicador-interrompido-e2e");
+                Assert.Equal(1, await expirar.ExecuteNonQueryAsync());
+            }
+
+            // O publicador reiniciado deve reservar a mensagem cujo lease expirou.
+            await publicador.StartAsync(CancellationToken.None);
+
             var notificacao = await recebido.Task.WaitAsync(TimeSpan.FromSeconds(15));
             Assert.Equal(rodadaId, notificacao.GetProperty("rodadaId").GetGuid());
             Assert.Equal("BOLA_SORTEADA", notificacao.GetProperty("tipoEvento").GetString());
@@ -3178,6 +3206,11 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                 """, conexaoVerificacao);
             publicada.Parameters.AddWithValue("rodada", rodadaId);
             Assert.True((bool)(await publicada.ExecuteScalarAsync() ?? false));
+            Assert.False(await _outbox.MarcarPublicadaAsync(
+                mensagemAbandonada.Id,
+                "publicador-interrompido-e2e",
+                DateTimeOffset.UtcNow,
+                CancellationToken.None));
 
             // Simula o pior caso de isolamento: o cliente público é inserido
             // diretamente no grupo com nome da rodada privada. O publicador
