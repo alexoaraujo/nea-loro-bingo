@@ -45,7 +45,7 @@ export default function Aplicacao() {
       authority={autoridade}
       client_id={clienteOidc}
       redirect_uri={redirecionamento}
-      scope="openid profile"
+      scope="openid profile email"
       userStore={new WebStorageStateStore({ store: window.sessionStorage })}
       extraQueryParams={{ audience: audienciaOidc }}
       onSigninCallback={() => {
