@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-A API valida tokens JWT emitidos por um provedor OIDC externo. A API não recebe senhas, não emite tokens e não cria contas locais. O provedor de identidade é a autoridade para autenticação; a API valida emissor, audiência, assinatura, validade e papéis.
+A API valida tokens JWT emitidos por um provedor OIDC externo. A API não recebe senhas, não emite tokens e não cria contas locais. O provedor de identidade é a autoridade para autenticação; a API valida emissor, audiência, assinatura e validade. Para o tenant Auth0, a API também converte permissões RBAC confiáveis do claim `permissions` em papéis internos usados pelas políticas existentes.
 
 ## Configuração
 
@@ -10,7 +10,7 @@ Definir no ambiente do servidor, sem versionar segredos:
 
 - `NEA_OIDC_AUTHORITY`: URL HTTPS do emissor OIDC (issuer/authority).
 - `NEA_OIDC_AUDIENCE`: audiência exata destinada à API.
-- `NEA_OIDC_ROLE_CLAIM_TYPE`: nome da reivindicação que contém papéis; padrão `role`.
+- `NEA_OIDC_ROLE_CLAIM_TYPE`: nome da reivindicação de papel; padrão `role`.\n\nConfiguração Auth0 homologada em nível de tenant/API (não equivale à homologação integrada):\n\n- Tenant: `https://nea-loto-bingo.us.auth0.com/`.\n- SPA: `NEA Loto Bingo - Web`, Authorization Code + PKCE, sem client secret.\n- API/audience: `https://api.nea-loto-bingo.com`, assinatura RS256, access token de 3.600 segundos.\n- API: `enforce_policies=true` e `token_dialect=access_token_authz`; os tokens devem conter o claim `permissions`.\n- SPA solicita `openid profile email` e envia a audiência da API no parâmetro `audience`.\n- O exemplo de desenvolvimento usa `http://localhost:5173/`; cadastrar essa URL também em Allowed Callback URLs, Allowed Logout URLs, Allowed Web Origins e Allowed Origins (CORS) na aplicação Auth0 antes de executar o Vite.\n\n### Mapeamento de permissões Auth0 para papéis\n\nA classe `Auth0PermissoesClaimsTransformation` mantém compatibilidade com as políticas legadas. Quando o token não contém um claim `role` confiável, o backend deriva um único papel pelo marcador exclusivo existente na matriz atual de permissões: `manage:settings` → `administrador`; `draw:balls` → `operador`; `read:audit` → `auditor`; `mark:cards` → `jogador`. A precedência é administrador, operador, auditor e jogador. A matriz atual atribui esses marcadores de forma compatível: administrador tem todas as 18 permissões; operador tem `draw:balls`; auditor tem `read:audit`; jogador tem `mark:cards`. Não enviar permissões nem papéis em campos controlados pelo cliente.
 - `NEA_DATABASE_URL`: conexão exclusiva do papel de execução da aplicação, nunca do proprietário/migrador.
 
 O metadata OIDC e as chaves JWKS são obtidos pelo middleware JwtBearer. Metadados HTTPS são obrigatórios. Não desabilitar validação de emissor, audiência, assinatura ou expiração.
@@ -64,7 +64,7 @@ O cadastro e a atribuição de papéis devem ser feitos no provedor OIDC ou por 
 ## Limitações e pendências
 
 - A configuração real do tenant/provedor e a emissão de tokens de teste ainda não foram ligadas ao ambiente de homologação.
-- Os nomes e a origem exata dos claims de papéis precisam ser confirmados no token real do tenant antes de liberar operações.
+- A transformação de permissões Auth0 para papéis foi adicionada na branch de integração e possui testes automatizados novos; os resultados só serão considerados aprovados após execução real do pipeline.\n- A presença e o conteúdo do claim `permissions` ainda precisam ser inspecionados em token real emitido pelo tenant, sem compartilhar o token. A validação de descoberta/JWKS com o tenant real e testes negativos de emissor, audiência, expiração, assinatura e rotação JWKS continuam necessários.
 - A suíte HTTP atual contém testes de acesso anônimo (401), separação de papéis (403) e negociação SignalR anônima/autenticada (401/200). A execução integral 50572009578 (run 336) aprovou 18/18 testes HTTP. Ainda faltam testes negativos com tokens reais de emissor/audiência incorretos, expiração, assinatura inválida, rotação JWKS e tenant efetivo.
 - A consulta de cartelas próprias exige participação do usuário na rodada; a solicitação de marcação manual é vinculada ao `sub` autenticado e o repositório valida propriedade, cartela e bola já sorteada. A distribuição exige participante ativo e papel Operador/Administrador.
 - As migrations 001–019 e o script de papéis mínimos ainda não foram aplicados ao Neon novo. A validação ocorreu em PostgreSQL 18 descartável no CI.
