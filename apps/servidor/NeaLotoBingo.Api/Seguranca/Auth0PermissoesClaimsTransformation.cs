@@ -11,13 +11,18 @@ namespace NeaLotoBingo.Api.Seguranca;
 public sealed class Auth0PermissoesClaimsTransformation : IClaimsTransformation
 {
     private const string ClaimPermissao = "permissions";
-    private const string ClaimPapel = "role";
+    private readonly string _claimPapel;
+
+    public Auth0PermissoesClaimsTransformation(IConfiguration configuracao)
+    {
+        _claimPapel = configuracao["NEA_OIDC_ROLE_CLAIM_TYPE"] ?? "role";
+    }
 
     public Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
     {
         if (principal.Identity is not ClaimsIdentity identidade ||
             !identidade.IsAuthenticated ||
-            identidade.HasClaim(ClaimPapel, _ => true))
+            identidade.HasClaim(_claimPapel, _ => true))
         {
             return Task.FromResult(principal);
         }
@@ -37,7 +42,7 @@ public sealed class Auth0PermissoesClaimsTransformation : IClaimsTransformation
                         : null;
 
         if (papel is not null)
-            identidade.AddClaim(new Claim(ClaimPapel, papel));
+            identidade.AddClaim(new Claim(_claimPapel, papel));
 
         return Task.FromResult(principal);
     }
