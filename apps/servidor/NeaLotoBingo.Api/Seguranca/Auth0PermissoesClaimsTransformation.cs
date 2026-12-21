@@ -22,7 +22,7 @@ public sealed class Auth0PermissoesClaimsTransformation : IClaimsTransformation
     {
         if (principal.Identity is not ClaimsIdentity identidade ||
             !identidade.IsAuthenticated ||
-            identidade.HasClaim(_claimPapel, _ => true))
+            identidade.Claims.Any(claim => claim.Type == _claimPapel))
         {
             return Task.FromResult(principal);
         }
