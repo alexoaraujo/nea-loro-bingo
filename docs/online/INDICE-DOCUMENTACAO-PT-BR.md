@@ -240,3 +240,10 @@ A integração HTTP em banco descartável executa migrations e scripts de privil
 **Web — CI 50686886099**, commit `85e06a7f5c82402c855f884aa94bffa238b9550a`: SUCCESS; Vitest **17/17**, Playwright **3/3**, build TypeScript/Vite aprovado. A recuperação do painel reinscreve a rodada no SignalR antes de consultar novamente o estado via HTTP. Ainda não há E2E com servidor/API real, nem teste de reinício do servidor e recuperação de Outbox.
 
 Os testes OIDC/JWKS RSA/RS256 e refresh de chave também estão presentes no commit do CI servidor 495, mas usam provedor local efêmero. Neon persistente sem alterações; branches separadas; **PRODUCTION: HOLD**.
+
+
+### Complemento — Outbox, SignalR e isolamento de salas
+
+Na suíte PostgreSQL do CI servidor 495 há integração do publicador Outbox real com SignalR e Kestrel: bola sorteada em sala pública é entregue ao grupo correto; o banco confirma a mensagem como publicada; o payload público não inclui dados privados. O teste também associa artificialmente a conexão a um grupo de sala privada e confirma que o publicador não envia o evento privado ao painel público. O Hub possui testes adicionais com WebSocket real e reconexão após substituição de host.
+
+A cobertura de lease/expiração e recuperação de reserva da Outbox existe em testes de persistência. Continua pendente um E2E que reinicie o processo completo da API e observe, via SignalR, a recuperação de mensagens Outbox pendentes; também falta homologação integrada com provedor de identidade externo.
