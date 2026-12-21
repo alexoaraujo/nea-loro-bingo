@@ -247,3 +247,12 @@ Os testes OIDC/JWKS RSA/RS256 e refresh de chave também estão presentes no com
 Na suíte PostgreSQL do CI servidor 495 há integração do publicador Outbox real com SignalR e Kestrel: bola sorteada em sala pública é entregue ao grupo correto; o banco confirma a mensagem como publicada; o payload público não inclui dados privados. O teste também associa artificialmente a conexão a um grupo de sala privada e confirma que o publicador não envia o evento privado ao painel público. O Hub possui testes adicionais com WebSocket real e reconexão após substituição de host.
 
 A cobertura de lease/expiração e recuperação de reserva da Outbox existe em testes de persistência. Continua pendente um E2E que reinicie o processo completo da API e observe, via SignalR, a recuperação de mensagens Outbox pendentes; também falta homologação integrada com provedor de identidade externo.
+
+
+### CI servidor 493 — recuperação Outbox após lease abandonado
+
+Commit `98c727d66f7b9a38bbac5c6fee7fec9f5c54afb5`, CI `50765046070`: SUCCESS — PostgreSQL 73/73, domínio 42/42, API HTTP 51/51 (**166/166**), sem falhas/ignorados e sem warnings de compilador/MSBuild/NuGet. Backup/restauração PostgreSQL 18 descartável aprovados. Artefatos: testes `17422830238`; backup/restore `17422371213`.
+
+O teste integrado Outbox→SignalR agora simula publicador interrompido após reserva, expira o lease e inicia o publicador seguinte. A mensagem é recuperada, enviada ao grupo público e marcada como publicada; o publicador antigo não consegue confirmar a reserva perdida. Isolamento de sala privada e payload sem dados privados continuam validados.
+
+A simulação usa banco descartável e lease expirado; ainda não mata/reinicia o processo completo da API. Neon persistente sem alterações; **PRODUCTION: HOLD**.
