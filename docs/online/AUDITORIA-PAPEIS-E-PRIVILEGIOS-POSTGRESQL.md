@@ -168,3 +168,18 @@ CI **50687117226** (run 495), commit `6590b196ada8b530a3a94175ed9028e451c49300`:
 O teste de integração de API com schema migrado foi ampliado: sob `nea_loto_runtime`, cria sala, altera estado, lista a sala, cria rodada e lê o painel público da rodada; em seguida, sob `nea_loto_audit_reader`, consulta os eventos da sala e confirma que UPDATE direto é negado. O cenário usa banco e papéis descartáveis, executa migrations e scripts de privilégios no próprio CI e remove os recursos ao final.
 
 A cobertura agora comprova esses fluxos específicos com os dois papéis segregados em PostgreSQL descartável. Não comprova todas as rotas da aplicação, nem configura os papéis no Neon persistente. Neon permanece sem alterações; **PRODUCTION: HOLD**.
+
+
+## Integração Outbox → SignalR em PostgreSQL descartável
+
+A suíte de persistência também contém o cenário `OutboxPublicaBolaSorteadaNoGrupoSignalRDaRodadaPublica`, incluído no CI 495:
+- cria sala pública, rodada e dois participantes;
+- inicia o publicador Outbox real com PostgreSQL descartável e servidor SignalR Kestrel;
+- persiste a primeira bola e aguarda a notificação `PainelAtualizado` via SignalR;
+- confirma no banco que a mensagem Outbox foi marcada como publicada;
+- verifica que o payload público não contém `usuarioSub` nem `conteudo`;
+- cria uma sala privada, associa artificialmente a conexão ao grupo daquela rodada e confirma que o publicador não envia notificação privada ao painel público.
+
+Os testes de Hub adicionais exercitam transporte WebSocket real e reconexão após substituição do host. São cenários distintos do teste integrado Outbox/SignalR: a reconexão entre hosts ainda usa hosts de teste mínimos, não a composição completa da API em reinício de processo. A recuperação de mensagens Outbox após queda do publicador é coberta por testes de reserva/lease/expiração do repositório, mas ainda falta E2E que derrube e reinicie o processo completo e observe a entrega pelo SignalR.
+
+Todos esses testes são executados em ambientes descartáveis de CI. Não há conexão nem escrita no Neon persistente.
