@@ -99,7 +99,10 @@ construtor.Services
         };
     });
 
-// Auth0 emite "permissions"; a transformação cria o claim role consumido pelas políticas legadas.\nconstrutor.Services.AddTransient<IClaimsTransformation, Auth0PermissoesClaimsTransformation>();\n\nconstrutor.Services.PostConfigure<JwtBearerOptions>(
+// Auth0 emite "permissions"; a transformação cria o claim role consumido pelas políticas legadas.
+construtor.Services.AddTransient<IClaimsTransformation, Auth0PermissoesClaimsTransformation>();
+
+construtor.Services.PostConfigure<JwtBearerOptions>(
     JwtBearerDefaults.AuthenticationScheme,
     opcoes =>
     {
