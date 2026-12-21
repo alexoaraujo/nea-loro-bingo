@@ -15,6 +15,8 @@ using NeaLotoBingo.Api.PainelPublico;
 using NeaLotoBingo.Api.Sorteio;
 using NeaLotoBingo.Api.Premiacao;
 using NeaLotoBingo.Api.Operacao;
+using NeaLotoBingo.Api.Seguranca;
+using Microsoft.AspNetCore.Authentication;
 using NeaLotoBingo.Dominio.Sorteio;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
@@ -97,7 +99,7 @@ construtor.Services
         };
     });
 
-construtor.Services.PostConfigure<JwtBearerOptions>(
+// Auth0 emite "permissions"; a transformação cria o claim role consumido pelas políticas legadas.\nconstrutor.Services.AddTransient<IClaimsTransformation, Auth0PermissoesClaimsTransformation>();\n\nconstrutor.Services.PostConfigure<JwtBearerOptions>(
     JwtBearerDefaults.AuthenticationScheme,
     opcoes =>
     {
