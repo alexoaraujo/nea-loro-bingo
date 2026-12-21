@@ -229,3 +229,14 @@ A função de recuperação do painel foi extraída para `recuperarPainelPublico
 CI `50686886099` (run 108), commit `85e06a7f5c82402c855f884aa94bffa238b9550a`: SUCCESS — Vitest 17/17, Playwright 3/3 e build. O helper `recuperarPainelPublicoAposReconexao` reinscreve a rodada no SignalR e só então consulta novamente o endpoint HTTP de estado; teste adicional confirma que falha de reinscrição não marca o painel como recuperado. Sem avisos de depreciação.
 
 Ainda pendente: E2E dedicado de reconexão com API/servidor real, reinício do servidor com estado persistido e recuperação de eventos Outbox pendentes.
+
+
+## Atualização de continuidade — CI servidor 495 e CI web 108
+
+**Servidor — CI 50687117226**, commit `6590b196ada8b530a3a94175ed9028e451c49300`: SUCCESS; PostgreSQL 73/73, domínio 42/42, API HTTP 51/51, total **166/166**, sem falhas/ignorados e sem warnings de compilador/MSBuild/NuGet. Backup/restauração PostgreSQL 18 descartável aprovados. Artefatos: testes `17390428631`; backup/restore `17390846088`.
+
+A integração HTTP em banco descartável executa migrations e scripts de privilégios, inicia a API como `nea_loto_runtime`, cria/atualiza/lista sala, cria rodada e consulta o painel público; troca para `nea_loto_audit_reader`, consulta eventos e confirma negação de UPDATE.
+
+**Web — CI 50686886099**, commit `85e06a7f5c82402c855f884aa94bffa238b9550a`: SUCCESS; Vitest **17/17**, Playwright **3/3**, build TypeScript/Vite aprovado. A recuperação do painel reinscreve a rodada no SignalR antes de consultar novamente o estado via HTTP. Ainda não há E2E com servidor/API real, nem teste de reinício do servidor e recuperação de Outbox.
+
+Os testes OIDC/JWKS RSA/RS256 e refresh de chave também estão presentes no commit do CI servidor 495, mas usam provedor local efêmero. Neon persistente sem alterações; branches separadas; **PRODUCTION: HOLD**.
