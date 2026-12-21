@@ -183,3 +183,17 @@ A suíte de persistência também contém o cenário `OutboxPublicaBolaSorteadaN
 Os testes de Hub adicionais exercitam transporte WebSocket real e reconexão após substituição do host. São cenários distintos do teste integrado Outbox/SignalR: a reconexão entre hosts ainda usa hosts de teste mínimos, não a composição completa da API em reinício de processo. A recuperação de mensagens Outbox após queda do publicador é coberta por testes de reserva/lease/expiração do repositório, mas ainda falta E2E que derrube e reinicie o processo completo e observe a entrega pelo SignalR.
 
 Todos esses testes são executados em ambientes descartáveis de CI. Não há conexão nem escrita no Neon persistente.
+
+
+## Recuperação integrada da Outbox após lease abandonado — CI aprovado
+
+Foi ampliado o cenário `OutboxPublicaBolaSorteadaNoGrupoSignalRDaRodadaPublica` para simular a interrupção de um publicador após reservar uma mensagem e antes de publicá-la. O teste expira o lease no PostgreSQL descartável, inicia o publicador seguinte e confirma:
+- a mensagem é recuperada e enviada ao grupo SignalR da sala pública;
+- o registro fica marcado como publicado no banco;
+- o publicador antigo não consegue confirmar uma reserva que já perdeu;
+- o payload público continua sem conteúdo privado;
+- a proteção contra publicação em sala privada continua válida.
+
+CI **50765046070** (run 493), commit `98c727d66f7b9a38bbac5c6fee7fec9f5c54afb5`: **SUCCESS** — PostgreSQL **73/73**, domínio **42/42**, API HTTP **51/51**, total **166/166**, sem falhas/ignorados e sem warnings de compilador/MSBuild/NuGet. Backup/restauração PostgreSQL 18 descartável aprovado. Artefatos: testes `17422830238`; backup/restore `17422371213` (SHA-256 `ac8343ea65b50cdbdec8b662dd1b704feb86a04f98fdc58a9daf56eb412b6706`).
+
+**Limite:** o cenário simula lease abandonado e recuperação por novo publicador, mas não mata/reinicia o processo completo da API em execução nem comprova recuperação de Outbox após reinício real do serviço. Neon persistente não foi usado.
