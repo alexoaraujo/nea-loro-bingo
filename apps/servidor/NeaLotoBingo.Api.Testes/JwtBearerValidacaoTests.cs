@@ -134,6 +134,91 @@ public sealed class JwtBearerValidacaoTests : IClassFixture<FabricaApiJwtTeste>
     }
 
     [Fact]
+    public async Task PermissoesAuth0DeJogadorSaoMapeadasParaPapelEImpedemCriacaoDeSala()
+    {
+        using var identidade = CriarRequisicaoComPermissoes(
+            "oidc|auth0-jogador", "mark:cards", "read:cards", "read:history",
+            "read:profile", "read:rooms", "read:rounds");
+        using var respostaIdentidade = await _cliente.SendAsync(identidade);
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, respostaIdentidade.StatusCode);
+        var corpo = await respostaIdentidade.Content.ReadAsStringAsync();
+        Assert.Contains("\"jogador\"", corpo);
+
+        using var requisicao = new HttpRequestMessage(HttpMethod.Post, "/api/v1/salas")
+        {
+            Content = new StringContent(
+                """{"nome":"Sala proibida","tipoAcesso":"PUBLICA","capacidadeJogadores":10}""",
+                Encoding.UTF8, "application/json")
+        };
+        requisicao.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", CriarTokenComPermissoes("oidc|auth0-jogador", "mark:cards", "read:cards"));
+
+        using var resposta = await _cliente.SendAsync(requisicao);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task PermissoesAuth0DeOperadorAutorizamRotaProtegida()
+    {
+        using var requisicao = new HttpRequestMessage(HttpMethod.Post, "/api/v1/salas")
+        {
+            Content = new StringContent(
+                """{"nome":"Sala operador","tipoAcesso":"PUBLICA","capacidadeJogadores":10}""",
+                Encoding.UTF8, "application/json")
+        };
+        requisicao.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", CriarTokenComPermissoes("oidc|auth0-operador", "draw:balls", "read:rooms"));
+
+        using var resposta = await _cliente.SendAsync(requisicao);
+        Assert.Equal(System.Net.HttpStatusCode.ServiceUnavailable, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task PermissoesAuth0DeAuditorNaoConcedemPapelDeOperador()
+    {
+        using var requisicao = new HttpRequestMessage(HttpMethod.Post, "/api/v1/salas")
+        {
+            Content = new StringContent(
+                """{"nome":"Sala auditor","tipoAcesso":"PUBLICA","capacidadeJogadores":10}""",
+                Encoding.UTF8, "application/json")
+        };
+        requisicao.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", CriarTokenComPermissoes("oidc|auth0-auditor", "read:audit", "read:history"));
+
+        using var resposta = await _cliente.SendAsync(requisicao);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, resposta.StatusCode);
+    }
+
+    private static HttpRequestMessage CriarRequisicaoComPermissoes(string sub, params string[] permissoes)
+    {
+        var requisicao = new HttpRequestMessage(HttpMethod.Get, "/api/v1/identidade");
+        requisicao.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", CriarTokenComPermissoes(sub, permissoes));
+        return requisicao;
+    }
+
+    private static string CriarTokenComPermissoes(string sub, params string[] permissoes)
+    {
+        var agora = DateTime.UtcNow;
+        var claims = new List<Claim>
+        {
+            new("sub", sub),
+            new("name", "Usuário Auth0 de teste")
+        };
+        claims.AddRange(permissoes.Select(permissao => new Claim("permissions", permissao)));
+        var token = new JwtSecurityToken(
+            issuer: FabricaApiJwtTeste.Emissor,
+            audience: FabricaApiJwtTeste.Audiencia,
+            claims: claims,
+            notBefore: agora.AddSeconds(-5),
+            expires: agora.AddMinutes(5),
+            signingCredentials: new SigningCredentials(
+                FabricaApiJwtTeste.Chave, SecurityAlgorithms.HmacSha256));
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    [Fact]
     public async Task RequisicaoSemBearerContinuaNaoAutenticada()
     {
         using var resposta = await _cliente.GetAsync("/api/v1/identidade");
