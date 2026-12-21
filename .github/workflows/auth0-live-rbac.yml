@@ -1,0 +1,129 @@
+name: Homologação real Auth0 RBAC
+
+on:
+  push:
+    branches:
+      - security/auth0-rbac-validation-20261221
+    paths:
+      - "scripts/auth0-live-rbac.mjs"
+      - ".github/workflows/auth0-live-rbac.yml"
+      - "apps/web/src/App.tsx"
+      - "apps/servidor/NeaLotoBingo.Api/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auth0-live-rbac-${{ github.ref }}
+  queue: max
+
+jobs:
+  homologar-auth0:
+    name: Login real, permissions e matriz dos quatro papéis
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEA_OIDC_AUTHORITY: https://nea-loto-bingo.us.auth0.com/
+      NEA_OIDC_AUDIENCE: https://api.nea-loto-bingo.com
+      NEA_E2E_WEB_URL: http://localhost:5173/
+      NEA_E2E_API_URL: http://127.0.0.1:7001
+      VITE_OIDC_AUTHORITY: https://nea-loto-bingo.us.auth0.com/
+      VITE_OIDC_CLIENT_ID: NL5DxXHupVUChts2nqWGhBMg33CYYj0h
+      VITE_OIDC_AUDIENCE: https://api.nea-loto-bingo.com
+      VITE_OIDC_REDIRECT_URI: http://localhost:5173/
+      NEA_AUTH0_E2E_ADMIN_USERNAME: ${{ secrets.NEA_AUTH0_E2E_ADMIN_USERNAME }}
+      NEA_AUTH0_E2E_ADMIN_PASSWORD: ${{ secrets.NEA_AUTH0_E2E_ADMIN_PASSWORD }}
+      NEA_AUTH0_E2E_OPERATOR_USERNAME: ${{ secrets.NEA_AUTH0_E2E_OPERATOR_USERNAME }}
+      NEA_AUTH0_E2E_OPERATOR_PASSWORD: ${{ secrets.NEA_AUTH0_E2E_OPERATOR_PASSWORD }}
+      NEA_AUTH0_E2E_PLAYER_USERNAME: ${{ secrets.NEA_AUTH0_E2E_PLAYER_USERNAME }}
+      NEA_AUTH0_E2E_PLAYER_PASSWORD: ${{ secrets.NEA_AUTH0_E2E_PLAYER_PASSWORD }}
+      NEA_AUTH0_E2E_AUDITOR_USERNAME: ${{ secrets.NEA_AUTH0_E2E_AUDITOR_USERNAME }}
+      NEA_AUTH0_E2E_AUDITOR_PASSWORD: ${{ secrets.NEA_AUTH0_E2E_AUDITOR_PASSWORD }}
+
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v5
+
+      - name: Exigir quatro contas de teste dedicadas
+        shell: bash
+        run: |
+          ausentes=()
+          for nome in ADMIN OPERATOR PLAYER AUDITOR; do
+            usuario="NEA_AUTH0_E2E_${nome}_USERNAME"
+            senha="NEA_AUTH0_E2E_${nome}_PASSWORD"
+            [[ -n "${!usuario}" ]] || ausentes+=("$usuario")
+            [[ -n "${!senha}" ]] || ausentes+=("$senha")
+          done
+          if (( ${#ausentes[@]} > 0 )); then
+            printf '::error::Secrets ausentes: %s\n' "${ausentes[*]}"
+            echo "Crie quatro contas de teste distintas no tenant Auth0, atribua os papéis correspondentes e cadastre os oito secrets no repositório."
+            exit 1
+          fi
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Compilar API
+        run: dotnet build apps/servidor/NeaLotoBingo.Api/NeaLotoBingo.Api.csproj --configuration Release
+
+      - name: Iniciar API com validação OIDC real (banco intencionalmente ausente)
+        shell: bash
+        run: |
+          dotnet run --project apps/servidor/NeaLotoBingo.Api/NeaLotoBingo.Api.csproj --configuration Release --no-build --urls http://127.0.0.1:7001 > "$RUNNER_TEMP/nea-api.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/nea-api.pid"
+          for tentativa in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:7001/api/v1/saude > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/nea-api.log"
+          exit 1
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Instalar dependências Web
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund
+
+      - name: Instalar Playwright e Chromium
+        working-directory: apps/web
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+
+      - name: Iniciar SPA com configuração Auth0 de produção (sem deploy)
+        working-directory: apps/web
+        shell: bash
+        run: |
+          npm run dev -- --host 0.0.0.0 --port 5173 --strictPort > "$RUNNER_TEMP/nea-web.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/nea-web.pid"
+          for tentativa in $(seq 1 45); do
+            if curl --fail --silent http://localhost:5173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/nea-web.log"
+          exit 1
+
+      - name: Executar login Auth0 real e matriz RBAC
+        run: node scripts/auth0-live-rbac.mjs
+
+      - name: Publicar logs sem tokens ou credenciais
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: auth0-live-rbac-diagnostico
+          path: |
+            ${{ runner.temp }}/nea-api.log
+            ${{ runner.temp }}/nea-web.log
+          if-no-files-found: ignore
