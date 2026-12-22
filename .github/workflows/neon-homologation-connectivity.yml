@@ -65,6 +65,9 @@ jobs:
           static NpgsqlConnectionStringBuilder ParseConnection(string raw, string variable)
           {
               raw = raw.Trim();
+              // Corrige aspas externas soltas após o delimitador final, sem tocar no valor da senha.
+              if (raw.EndsWith(";\\\"") || raw.EndsWith(";'"))
+                  raw = raw[..^1];
               if (raw.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
                   raw.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
               {
@@ -116,7 +119,7 @@ jobs:
                               ? $"[sem-chave; caracteres={segmento.Length}]"
                               : $"{segmento[..separador].Trim()}[valor-comprimento={segmento.Length - separador - 1}]";
                       });
-                  var indice = System.Text.RegularExpressions.Regex.Match(exception.Message, @"index (\\d+)");
+                  var indice = System.Text.RegularExpressions.Regex.Match(exception.Message, @"index (\d+)");
                   var posicao = indice.Success ? int.Parse(indice.Groups[1].Value) : -1;
                   var classe = posicao >= 0 && posicao < raw.Length
                       ? char.IsWhiteSpace(raw[posicao]) ? "whitespace"
