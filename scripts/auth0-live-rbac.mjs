@@ -163,7 +163,6 @@ try {
 } finally {
   await browser.close();
 }
-}
 
 const falhas = resultados.filter(item => item.resultado === "FAIL");
 console.log(JSON.stringify({ resultado: falhas.length === 0 ? "PASS" : "FAIL", tenant: "nea-loto-bingo.us.auth0.com", audience, papeis: resultados }, null, 2));
