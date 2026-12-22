@@ -94,12 +94,10 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
 
       - name: Instalar dependências Web
         working-directory: apps/web
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Instalar Playwright e Chromium
         working-directory: apps/web
