@@ -64,6 +64,14 @@ try {
     const botaoEntrar = pagina.locator('button[type="submit"], button[name="action"]').first();
     await botaoEntrar.click();
 
+    // Contas de teste novas podem exigir consentimento explícito no primeiro acesso.
+    await pagina.waitForLoadState("domcontentloaded").catch(() => {});
+    if (new URL(pagina.url()).pathname === "/u/consent") {
+      const aceitar = pagina.getByRole("button", { name: /^Accept$/i });
+      await aceitar.waitFor({ state: "visible", timeout: 15000 });
+      await aceitar.click();
+    }
+
     try {
       await pagina.waitForFunction(() =>
         Object.keys(sessionStorage).some(chave => chave.startsWith("oidc.user:")),
