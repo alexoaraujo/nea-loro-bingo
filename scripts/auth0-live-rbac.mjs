@@ -39,6 +39,17 @@ try {
     const contexto = await browser.newContext();
     const pagina = await contexto.newPage();
     pagina.setDefaultTimeout(30000);
+    pagina.on("pageerror", erro => console.error(`[${perfil.nome}] erro de página: ${erro.message}`));
+    pagina.on("requestfailed", req => {
+      const url = new URL(req.url());
+      console.error(`[${perfil.nome}] request falhou: ${url.origin}${url.pathname} (${req.failure()?.errorText ?? "erro desconhecido"})`);
+    });
+    pagina.on("response", resposta => {
+      const url = new URL(resposta.url());
+      if (url.hostname.endsWith("auth0.com") && resposta.status() >= 400) {
+        console.error(`[${perfil.nome}] Auth0 HTTP ${resposta.status()} em ${url.origin}${url.pathname}`);
+      }
+    });
 
     await pagina.goto(baseWeb, { waitUntil: "domcontentloaded" });
     await pagina.getByRole("button", { name: "Entrar com segurança" }).click();
@@ -53,11 +64,25 @@ try {
     const botaoEntrar = pagina.locator('button[type="submit"], button[name="action"]').first();
     await botaoEntrar.click();
 
-    await pagina.waitForFunction(() =>
-      Object.keys(sessionStorage).some(chave => chave.startsWith("oidc.user:")),
-      null,
-      { timeout: 60000 }
-    );
+    try {
+      await pagina.waitForFunction(() =>
+        Object.keys(sessionStorage).some(chave => chave.startsWith("oidc.user:")),
+        null,
+        { timeout: 60000 }
+      );
+    } catch (erro) {
+      const diagnostico = await pagina.evaluate(() => ({
+        origin: location.origin,
+        pathname: location.pathname,
+        title: document.title,
+        texto: (document.body?.innerText ?? "").slice(0, 1600)
+      }));
+      diagnostico.texto = diagnostico.texto
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[email ocultado]")
+        .replace(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/g, "[JWT ocultado]");
+      console.error(`[${perfil.nome}] diagnóstico de callback sem credenciais: ${JSON.stringify(diagnostico)}`);
+      throw erro;
+    }
 
     const sessao = await pagina.evaluate(() => {
       const chave = Object.keys(sessionStorage).find(item => item.startsWith("oidc.user:"));
