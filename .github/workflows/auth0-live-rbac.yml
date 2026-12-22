@@ -99,10 +99,14 @@ jobs:
         working-directory: apps/web
         run: npm install --no-audit --no-fund
 
-      - name: Instalar Playwright e Chromium na raiz do repositório
+      - name: Instalar Playwright e Chromium
+        working-directory: apps/web
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund playwright
           npx playwright install --with-deps chromium
+
+      - name: Disponibilizar Playwright para o script E2E na raiz
+        run: ln -s "$GITHUB_WORKSPACE/apps/web/node_modules" "$GITHUB_WORKSPACE/node_modules"
 
       - name: Iniciar SPA com configuração Auth0 de produção (sem deploy)
         working-directory: apps/web
