@@ -36,7 +36,9 @@ const browser = await chromium.launch({ headless: true });
 const resultados = [];
 try {
   for (const perfil of perfis) {
-    const contexto = await browser.newContext();
+    let contexto;
+    try {
+      contexto = await browser.newContext();
     const pagina = await contexto.newPage();
     pagina.setDefaultTimeout(30000);
     pagina.on("pageerror", erro => console.error(`[${perfil.nome}] erro de página: ${erro.message}`));
@@ -150,10 +152,19 @@ try {
       politicaAuditor: auditor.status,
       politicaJogador: jogador.status
     });
-    await contexto.close();
+    } catch (erro) {
+      const mensagem = erro instanceof Error ? erro.message : String(erro);
+      resultados.push({ papel: perfil.nome, resultado: "FAIL", erro: mensagem.slice(0, 500) });
+      console.error(`[${perfil.nome}] falha isolada; continuando para o próximo perfil: ${mensagem}`);
+    } finally {
+      if (contexto) await contexto.close().catch(() => {});
+    }
   }
 } finally {
   await browser.close();
 }
+}
 
-console.log(JSON.stringify({ resultado: "PASS", tenant: "nea-loto-bingo.us.auth0.com", audience, papeis: resultados }, null, 2));
+const falhas = resultados.filter(item => item.resultado === "FAIL");
+console.log(JSON.stringify({ resultado: falhas.length === 0 ? "PASS" : "FAIL", tenant: "nea-loto-bingo.us.auth0.com", audience, papeis: resultados }, null, 2));
+if (falhas.length > 0) process.exitCode = 1;
