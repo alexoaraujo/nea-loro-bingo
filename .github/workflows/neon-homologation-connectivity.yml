@@ -106,9 +106,23 @@ jobs:
               }
 
               try { return new NpgsqlConnectionStringBuilder(raw); }
-              catch (ArgumentException)
+              catch (ArgumentException exception)
               {
-                  throw new InvalidOperationException($"{variable}: formato inválido; use connection string ADO.NET e coloque Password entre aspas se contiver ponto e vírgula.");
+                  var segmentos = raw.Split(';', StringSplitOptions.RemoveEmptyEntries)
+                      .Select(segmento =>
+                      {
+                          var separador = segmento.IndexOf('=');
+                          return separador < 0
+                              ? $"[sem-chave; caracteres={segmento.Length}]"
+                              : $"{segmento[..separador].Trim()}[valor-comprimento={segmento.Length - separador - 1}]";
+                      });
+                  var indice = System.Text.RegularExpressions.Regex.Match(exception.Message, @"index (\\d+)");
+                  var posicao = indice.Success ? int.Parse(indice.Groups[1].Value) : -1;
+                  var classe = posicao >= 0 && posicao < raw.Length
+                      ? char.IsWhiteSpace(raw[posicao]) ? "whitespace"
+                        : char.IsLetterOrDigit(raw[posicao]) ? "alphanumeric" : "punctuation"
+                      : "unknown";
+                  throw new InvalidOperationException($"{variable}: formato inválido; comprimento={raw.Length}; segmentos={string.Join(", ", segmentos)}; posição inválida={posicao}; classe={classe}. Nenhum valor foi registrado.");
               }
           }
 
