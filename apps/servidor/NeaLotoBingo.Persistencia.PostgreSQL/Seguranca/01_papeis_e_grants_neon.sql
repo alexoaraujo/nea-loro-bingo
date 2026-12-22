@@ -23,12 +23,31 @@ BEGIN
 END;
 $role_setup$;
 
--- Normaliza atributos mesmo quando os papéis já existiam como NOLOGIN
--- ou com atributos mais permissivos. Senhas são geridas fora deste script.
-ALTER ROLE nea_loto_schema_owner NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
-ALTER ROLE nea_loto_migrator LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
-ALTER ROLE nea_loto_runtime LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
-ALTER ROLE nea_loto_audit_reader LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+-- Normaliza LOGIN/INHERIT mesmo quando os papéis já existiam como NOLOGIN.
+-- Atributos administrativos são verificados, não alterados: o executor Neon
+-- pode não ser SUPERUSER. Senhas são geridas fora deste script.
+ALTER ROLE nea_loto_schema_owner NOLOGIN NOINHERIT;
+ALTER ROLE nea_loto_migrator LOGIN NOINHERIT;
+ALTER ROLE nea_loto_runtime LOGIN NOINHERIT;
+ALTER ROLE nea_loto_audit_reader LOGIN NOINHERIT;
+
+DO $role_guard$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+          FROM pg_roles
+         WHERE rolname IN (
+             'nea_loto_schema_owner',
+             'nea_loto_migrator',
+             'nea_loto_runtime',
+             'nea_loto_audit_reader'
+         )
+           AND (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)
+    ) THEN
+        RAISE EXCEPTION 'Um papel NEA possui atributo administrativo proibido; correção exige administrador autorizado.';
+    END IF;
+END;
+$role_guard$;
 
 -- Um papel criado por um administrador CREATEROLE recebe ADMIN OPTION, mas
 -- nasce com SET FALSE. Habilita SET ROLE para que o administrador possa
