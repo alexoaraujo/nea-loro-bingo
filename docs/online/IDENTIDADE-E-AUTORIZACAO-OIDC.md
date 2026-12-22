@@ -100,3 +100,8 @@ A instrumentação de diagnóstico registra apenas origem/caminho e texto de err
 - Execução CI 50849212032: SUCCESS, com 73 testes de persistência PostgreSQL, 42 de domínio e 54 HTTP — total 169/169 — e backup/restauração PostgreSQL 18 descartável aprovado. Execução Web 50849212107: SUCCESS, com 17 testes unitários, build Vite e 3 testes Playwright E2E — total geral de 189 testes aprovados. Os testes também cobrem configuração de banco ausente: identidade e saúde permanecem acessíveis, enquanto prontidão e rotas de negócio retornam 503.
 
 **Estado: implementação funcional no repositório; homologação de identidade real, banco e transporte pendente. Produção: HOLD.**
+
+
+## Atualização da automação — 22/12/2026
+
+Commit `003e1a361e840e579f6aed137a4ff060a911f719`: o script `scripts/auth0-live-rbac.mjs` foi ajustado para isolar falhas por perfil, registrar o resultado individual, fechar cada contexto do navegador e continuar a matriz até o auditor. A execução permanece com status global FAIL quando qualquer perfil falha. A alteração foi confirmada na branch, mas ainda aguarda execução GitHub Actions; não constitui evidência de teste aprovado. A matriz real continua pendente até execução com os quatro logins válidos.
