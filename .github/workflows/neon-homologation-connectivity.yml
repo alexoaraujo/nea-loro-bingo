@@ -1,0 +1,242 @@
+name: Homologação real Neon — Runtime e Auditor
+
+on:
+  push:
+    branches:
+      - security/auth0-rbac-validation-20261221
+    paths:
+      - ".github/workflows/neon-homologation-connectivity.yml"
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - ".github/workflows/neon-homologation-connectivity.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-homologation-connectivity-${{ github.ref }}
+  queue: max
+
+jobs:
+  validar-conexoes:
+    name: TLS, identidade, privilégios e prontidão da API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEA_HOMOLOGATION_RUNTIME_DATABASE_URL: ${{ secrets.NEA_HOMOLOGATION_RUNTIME_DATABASE_URL }}
+      NEA_HOMOLOGATION_AUDIT_DATABASE_URL: ${{ secrets.NEA_HOMOLOGATION_AUDIT_DATABASE_URL }}
+      NEA_DATABASE_URL: ${{ secrets.NEA_HOMOLOGATION_RUNTIME_DATABASE_URL }}
+      ASPNETCORE_URLS: http://127.0.0.1:7001
+      ASPNETCORE_ENVIRONMENT: Production
+
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v5
+
+      - name: Exigir os dois secrets sem imprimir valores
+        shell: bash
+        run: |
+          ausentes=()
+          [[ -n "$NEA_HOMOLOGATION_RUNTIME_DATABASE_URL" ]] || ausentes+=("NEA_HOMOLOGATION_RUNTIME_DATABASE_URL")
+          [[ -n "$NEA_HOMOLOGATION_AUDIT_DATABASE_URL" ]] || ausentes+=("NEA_HOMOLOGATION_AUDIT_DATABASE_URL")
+          if (( ${#ausentes[@]} > 0 )); then
+            printf '::error::Secrets ausentes: %s\n' "${ausentes[*]}"
+            exit 1
+          fi
+          echo "Os dois secrets estão disponíveis no runner."
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Construir probe PostgreSQL seguro
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/nea-db-probe"
+          cd "$RUNNER_TEMP/nea-db-probe"
+          dotnet new console --framework net10.0 --no-restore
+          dotnet add package Npgsql --version 9.0.4
+          cat > Program.cs <<'CS'
+          using Npgsql;
+
+          static NpgsqlConnectionStringBuilder ParseConnection(string raw, string variable)
+          {
+              raw = raw.Trim();
+              if (raw.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
+                  raw.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+              {
+                  var uri = new Uri(raw);
+                  var credentials = uri.UserInfo.Split(':', 2);
+                  if (credentials.Length != 2)
+                      throw new InvalidOperationException($"{variable}: URI sem credenciais no formato esperado.");
+                  var csUri = new NpgsqlConnectionStringBuilder
+                  {
+                      Host = uri.Host,
+                      Port = uri.IsDefaultPort ? 5432 : uri.Port,
+                      Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
+                      Username = Uri.UnescapeDataString(credentials[0]),
+                      Password = Uri.UnescapeDataString(credentials[1])
+                  };
+                  foreach (var item in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+                  {
+                      var pair = item.Split('=', 2);
+                      var key = Uri.UnescapeDataString(pair[0]).ToLowerInvariant();
+                      var value = pair.Length == 2 ? Uri.UnescapeDataString(pair[1]) : "";
+                      if (key == "sslmode")
+                          csUri.SslMode = value.Replace("-", "", StringComparison.Ordinal).ToLowerInvariant() switch
+                          {
+                              "verifyfull" => SslMode.VerifyFull,
+                              "verifyca" => SslMode.VerifyCA,
+                              "require" => SslMode.Require,
+                              "prefer" => SslMode.Prefer,
+                              "disable" => SslMode.Disable,
+                              _ => throw new InvalidOperationException($"{variable}: sslmode desconhecido.")
+                          };
+                      else if (key == "channel_binding")
+                          csUri.ChannelBinding = value.Equals("require", StringComparison.OrdinalIgnoreCase)
+                              ? ChannelBinding.Require
+                              : value.Equals("prefer", StringComparison.OrdinalIgnoreCase)
+                                  ? ChannelBinding.Prefer
+                                  : ChannelBinding.Disable;
+                  }
+                  return csUri;
+              }
+
+              try { return new NpgsqlConnectionStringBuilder(raw); }
+              catch (ArgumentException exception)
+              {
+                  var segmentos = raw.Split(';', StringSplitOptions.RemoveEmptyEntries)
+                      .Select(segmento =>
+                      {
+                          var separador = segmento.IndexOf('=');
+                          return separador < 0
+                              ? $"[sem-chave; caracteres={segmento.Length}]"
+                              : $"{segmento[..separador].Trim()}[valor-comprimento={segmento.Length - separador - 1}]";
+                      });
+                  var indice = System.Text.RegularExpressions.Regex.Match(exception.Message, @"index (\\d+)");
+                  var posicao = indice.Success ? int.Parse(indice.Groups[1].Value) : -1;
+                  var classe = posicao >= 0 && posicao < raw.Length
+                      ? char.IsWhiteSpace(raw[posicao]) ? "whitespace"
+                        : char.IsLetterOrDigit(raw[posicao]) ? "alphanumeric" : "punctuation"
+                      : "unknown";
+                  throw new InvalidOperationException($"{variable}: formato inválido; comprimento={raw.Length}; segmentos={string.Join(", ", segmentos)}; posição inválida={posicao}; classe={classe}. Nenhum valor foi registrado.");
+              }
+          }
+
+          static async Task<(string Role, int Select, int Insert, int Update, int Delete, int Truncate)> Probe(string variable, string expectedRole, bool audit)
+          {
+              var raw = Environment.GetEnvironmentVariable(variable);
+              if (string.IsNullOrWhiteSpace(raw))
+                  throw new InvalidOperationException($"Secret {variable} ausente.");
+
+              var cs = ParseConnection(raw, variable);
+              if (cs.Host != "ep-round-tooth-b6bv4f9o.c-2.sa-east-1.aws.neon.tech" ||
+                  cs.Database != "nea_loto_bingo" ||
+                  cs.Username != expectedRole ||
+                  cs.SslMode != SslMode.VerifyFull ||
+                  cs.ChannelBinding != ChannelBinding.Require)
+                  throw new InvalidOperationException($"{variable}: host, banco, papel ou requisitos TLS inesperados.");
+
+              await using var connection = new NpgsqlConnection(cs.ConnectionString);
+              await connection.OpenAsync();
+
+              const string sql = """
+                  SELECT current_user,
+                         current_database(),
+                         s.ssl,
+                         r.rolsuper,
+                         r.rolcreatedb,
+                         r.rolcreaterole,
+                         r.rolreplication,
+                         r.rolbypassrls,
+                         has_database_privilege(current_user, current_database(), 'CREATE'),
+                         has_schema_privilege(current_user, 'public', 'CREATE'),
+                         count(*) FILTER (WHERE has_table_privilege(current_user, format('%I.%I', t.table_schema, t.table_name), 'SELECT'))::int,
+                         count(*) FILTER (WHERE has_table_privilege(current_user, format('%I.%I', t.table_schema, t.table_name), 'INSERT'))::int,
+                         count(*) FILTER (WHERE has_table_privilege(current_user, format('%I.%I', t.table_schema, t.table_name), 'UPDATE'))::int,
+                         count(*) FILTER (WHERE has_table_privilege(current_user, format('%I.%I', t.table_schema, t.table_name), 'DELETE'))::int,
+                         count(*) FILTER (WHERE has_table_privilege(current_user, format('%I.%I', t.table_schema, t.table_name), 'TRUNCATE'))::int
+                    FROM pg_roles r
+                    JOIN pg_stat_ssl s ON s.pid = pg_backend_pid()
+                    CROSS JOIN information_schema.tables t
+                   WHERE r.rolname = current_user
+                     AND t.table_schema = 'public'
+                     AND t.table_type = 'BASE TABLE'
+                   GROUP BY current_user, current_database(), s.ssl, r.rolsuper,
+                            r.rolcreatedb, r.rolcreaterole, r.rolreplication,
+                            r.rolbypassrls,
+                            has_database_privilege(current_user, current_database(), 'CREATE'),
+                            has_schema_privilege(current_user, 'public', 'CREATE');
+                  """;
+
+              await using var command = new NpgsqlCommand(sql, connection);
+              await using var reader = await command.ExecuteReaderAsync();
+              if (!await reader.ReadAsync())
+                  throw new InvalidOperationException($"{expectedRole}: consulta de privilégios não retornou linha.");
+
+              var role = reader.GetString(0);
+              var database = reader.GetString(1);
+              var ssl = reader.GetBoolean(2);
+              var adminFlags = Enumerable.Range(3, 5).Any(i => reader.GetBoolean(i));
+              var databaseCreate = reader.GetBoolean(8);
+              var schemaCreate = reader.GetBoolean(9);
+              var select = reader.GetInt32(10);
+              var insert = reader.GetInt32(11);
+              var update = reader.GetInt32(12);
+              var delete = reader.GetInt32(13);
+              var truncate = reader.GetInt32(14);
+
+              if (role != expectedRole || database != "nea_loto_bingo" || !ssl || adminFlags || databaseCreate || schemaCreate)
+                  throw new InvalidOperationException($"{expectedRole}: identidade, TLS ou privilégio administrativo fora da política.");
+
+              if (select < 20)
+                  throw new InvalidOperationException($"{expectedRole}: SELECT disponível em apenas {select} tabelas; esperado ao menos 20.");
+
+              if (audit && (insert != 0 || update != 0 || delete != 0 || truncate != 0))
+                  throw new InvalidOperationException("Auditor possui privilégio de escrita inesperado.");
+
+              if (!audit && (insert == 0 || delete != 0 || truncate != 0))
+                  throw new InvalidOperationException("Runtime sem INSERT ou com DELETE/TRUNCATE inesperado.");
+
+              Console.WriteLine($"{expectedRole}: conexão PASS; TLS PASS; SELECT em {select} tabelas; INSERT={insert}, UPDATE={update}, DELETE={delete}, TRUNCATE={truncate}; CREATE DB/schema negado; atributos administrativos negados.");
+              return (role, select, insert, update, delete, truncate);
+          }
+
+          await Probe("NEA_HOMOLOGATION_RUNTIME_DATABASE_URL", "nea_loto_runtime", false);
+          await Probe("NEA_HOMOLOGATION_AUDIT_DATABASE_URL", "nea_loto_audit_reader", true);
+          CS
+          dotnet run --configuration Release
+
+      - name: Compilar API .NET 10
+        run: dotnet build apps/servidor/NeaLotoBingo.Api/NeaLotoBingo.Api.csproj --configuration Release
+
+      - name: Iniciar API contra Neon usando exclusivamente Runtime
+        shell: bash
+        run: |
+          dotnet run --project apps/servidor/NeaLotoBingo.Api/NeaLotoBingo.Api.csproj --configuration Release --no-build > "$RUNNER_TEMP/nea-api-neon.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/nea-api-neon.pid"
+          for tentativa in $(seq 1 45); do
+            status=$(curl --silent --output "$RUNNER_TEMP/prontidao.json" --write-out '%{http_code}' http://127.0.0.1:7001/api/v1/prontidao || true)
+            if [[ "$status" == "200" ]]; then
+              cat "$RUNNER_TEMP/prontidao.json"
+              grep -q '"pronto"' "$RUNNER_TEMP/prontidao.json"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::API não confirmou prontidão PostgreSQL; log sanitizado abaixo."
+          sed -E 's/(Password|Pwd)=[^; ]+/\1=[REDACTED]/Ig' "$RUNNER_TEMP/nea-api-neon.log" | tail -n 100
+          exit 1
+
+      - name: Publicar diagnóstico sem credenciais
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: neon-homologation-connectivity-diagnostic
+          path: |
+            ${{ runner.temp }}/nea-api-neon.log
+            ${{ runner.temp }}/prontidao.json
+          if-no-files-found: ignore
