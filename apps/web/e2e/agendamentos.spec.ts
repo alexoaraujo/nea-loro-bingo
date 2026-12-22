@@ -79,8 +79,19 @@ test("converte filtros de data/hora de São Paulo para UTC e envia o estado", as
 
 
 function dataHoraLocalParaInput(data: Date): string {
-  const doisDigitos = (valor: number) => String(valor).padStart(2, "0");
-  return `${data.getFullYear()}-${doisDigitos(data.getMonth() + 1)}-${doisDigitos(data.getDate())}T${doisDigitos(data.getHours())}:${doisDigitos(data.getMinutes())}`;
+  // O contexto Playwright usa America/Sao_Paulo, mas o processo Node do runner
+  // pode estar em UTC. Formata explicitamente no mesmo fuso do navegador.
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(data);
+  const valor = (tipo: string) => partes.find((parte) => parte.type === tipo)?.value ?? "";
+  return `${valor("year")}-${valor("month")}-${valor("day")}T${valor("hour")}:${valor("minute")}`;
 }
 
 test("cria, reagenda e cancela agendamento pelo painel do operador", async ({ page }) => {
