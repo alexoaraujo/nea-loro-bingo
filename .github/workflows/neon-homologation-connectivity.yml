@@ -108,25 +108,39 @@ jobs:
                   return csUri;
               }
 
-              try { return new NpgsqlConnectionStringBuilder(raw); }
-              catch (ArgumentException exception)
+              var parsed = new NpgsqlConnectionStringBuilder();
+              foreach (var segment in raw.Split(';', StringSplitOptions.RemoveEmptyEntries))
               {
-                  var segmentos = raw.Split(';', StringSplitOptions.RemoveEmptyEntries)
-                      .Select(segmento =>
-                      {
-                          var separador = segmento.IndexOf('=');
-                          return separador < 0
-                              ? $"[sem-chave; caracteres={segmento.Length}]"
-                              : $"{segmento[..separador].Trim()}[valor-comprimento={segmento.Length - separador - 1}]";
-                      });
-                  var indice = System.Text.RegularExpressions.Regex.Match(exception.Message, @"index (\d+)");
-                  var posicao = indice.Success ? int.Parse(indice.Groups[1].Value) : -1;
-                  var classe = posicao >= 0 && posicao < raw.Length
-                      ? char.IsWhiteSpace(raw[posicao]) ? "whitespace"
-                        : char.IsLetterOrDigit(raw[posicao]) ? "alphanumeric" : "punctuation"
-                      : "unknown";
-                  throw new InvalidOperationException($"{variable}: formato inválido; comprimento={raw.Length}; segmentos={string.Join(", ", segmentos)}; posição inválida={posicao}; classe={classe}. Nenhum valor foi registrado.");
+                  var separator = segment.IndexOf('=');
+                  if (separator <= 0)
+                      throw new InvalidOperationException($"{variable}: segmento de conexão inválido.");
+                  var key = segment[..separator].Trim();
+                  var value = segment[(separator + 1)..].Trim();
+                  if (key.Equals("Password", StringComparison.OrdinalIgnoreCase) &&
+                      value.Length >= 2 && value[0] == '"' && value[^1] == '"')
+                      value = value[1..^1].Replace("\"\"", "\"");
+                  switch (key.ToLowerInvariant())
+                  {
+                      case "host": parsed.Host = value; break;
+                      case "port": parsed.Port = int.Parse(value); break;
+                      case "database": parsed.Database = value; break;
+                      case "username":
+                      case "user id":
+                      case "userid": parsed.Username = value; break;
+                      case "password": parsed.Password = value; break;
+                      case "ssl mode":
+                      case "sslmode":
+                          parsed.SslMode = Enum.Parse<SslMode>(value.Replace("-", ""), true);
+                          break;
+                      case "channel binding":
+                      case "channelbinding":
+                          parsed.ChannelBinding = Enum.Parse<ChannelBinding>(value, true);
+                          break;
+                      default:
+                          throw new InvalidOperationException($"{variable}: parâmetro de conexão não reconhecido ({key}).");
+                  }
               }
+              return parsed;
           }
 
           static async Task<(string Role, int Select, int Insert, int Update, int Delete, int Truncate)> Probe(string variable, string expectedRole, bool audit)
