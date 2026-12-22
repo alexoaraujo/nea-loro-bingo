@@ -65,6 +65,11 @@ jobs:
           static NpgsqlConnectionStringBuilder ParseConnection(string raw, string variable)
           {
               raw = raw.Trim();
+              // Os valores podem ter sido colados no prompt com aspas envolvendo a string inteira.
+              if (raw.EndsWith(";\""))
+                  raw = raw[..^1];
+              if (raw.StartsWith("\""))
+                  raw = raw[1..];
               // Remove apenas uma aspa externa solta após o delimitador final.
               if (raw.EndsWith(";\"") || raw.EndsWith(";'"))
                   raw = raw[..^1];
