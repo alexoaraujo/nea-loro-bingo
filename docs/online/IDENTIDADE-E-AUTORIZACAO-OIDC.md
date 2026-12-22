@@ -105,3 +105,30 @@ A instrumentação de diagnóstico registra apenas origem/caminho e texto de err
 ## Atualização da automação — 22/12/2026
 
 Commit `003e1a361e840e579f6aed137a4ff060a911f719`: o script `scripts/auth0-live-rbac.mjs` foi ajustado para isolar falhas por perfil, registrar o resultado individual, fechar cada contexto do navegador e continuar a matriz até o auditor. A execução permanece com status global FAIL quando qualquer perfil falha. A alteração foi confirmada na branch, mas ainda aguarda execução GitHub Actions; não constitui evidência de teste aprovado. A matriz real continua pendente até execução com os quatro logins válidos.
+
+
+## Resultado final da matriz Auth0 real — 22/12/2026
+
+Esta seção atualiza e substitui, para o estado atual, as pendências de login descritas nas evidências anteriores.
+
+Execução GitHub Actions **51137383284** (workflow_dispatch), commit `cb733c5fd61c744d2021b24f4950a9396608e75d`, concluída com `success`. Job: `Login real, permissions e matriz dos quatro papéis`.
+
+| Verificação | Administrador | Operador | Jogador | Auditor |
+|---|---|---|---|---|
+| Login no Auth0 real | PASS | PASS | PASS | PASS |
+| Validação issuer/audience/expiração | PASS | PASS | PASS | PASS |
+| Claim permissions | PASS | PASS | PASS | PASS |
+| Endpoint de identidade | PASS | PASS | PASS | PASS |
+| Papel interno derivado | administrador | operador | jogador | auditor |
+
+Matriz de políticas observada com PostgreSQL intencionalmente ausente:
+- Administrador: política Operador=503, Auditor=503, Jogador=503.
+- Operador: política Operador=503, Auditor=403, Jogador=503.
+- Jogador: política Operador=403, Auditor=403, Jogador=503.
+- Auditor: política Operador=403, Auditor=503, Jogador=403.
+
+Interpretação: HTTP 403 comprova negação da política; HTTP 503 comprova que a requisição autorizada alcançou a camada que depende do banco, que estava deliberadamente indisponível neste teste. Portanto, a execução comprova autenticação real, validação dos claims e comportamento das políticas nos endpoints exercitados, mas não comprova persistência nem funcionamento integrado com PostgreSQL.
+
+A automação executou os quatro perfis em sequência, sem expor credenciais ou tokens nos resultados. A execução anterior 51134527177 e a execução de pull_request 51134547582 falharam antes desta execução final; não representam o estado atual da matriz.
+
+**Estado atualizado:** autenticação Auth0 real e matriz RBAC dos quatro perfis: PASS. Homologação integrada PostgreSQL/SignalR: pendente. PR #18 permanece aberto em Draft e sem merge. Production permanece HOLD.
