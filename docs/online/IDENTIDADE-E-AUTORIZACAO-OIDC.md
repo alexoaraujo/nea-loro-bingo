@@ -74,6 +74,20 @@ O provedor deve emitir tokens de acesso destinados à audiência configurada, co
 
 O cadastro e a atribuição de papéis devem ser feitos no provedor OIDC ou por processo administrativo confiável. A API não promove usuários nem confia em metadados de perfil editáveis pelo próprio jogador.
 
+## Evidência de homologação Auth0 real — 22/12/2026
+
+A execução GitHub Actions `51128243089` utilizou o tenant `nea-loto-bingo.us.auth0.com`, a SPA real e o middleware OIDC da API:
+
+- Preflight dos oito GitHub Secrets: PASS.
+- Build e inicialização da API .NET 10: PASS.
+- Inicialização da SPA e navegador Chromium: PASS.
+- Conta Administrador: login Auth0 concluído; consentimento inicial concedido; validação local de `iss`, `aud`, `exp`, claim `permissions`, `GET /api/v1/identidade`, papel derivado e matriz das três políticas protegidas passou. A ausência intencional de PostgreSQL foi tratada como HTTP 503 para operações autorizadas.
+- Conta Operador: autenticação recusada pelo Auth0 com `Wrong email or password`. Não classificar como falha de RBAC; revisar a credencial armazenada no secret `NEA_AUTH0_E2E_OPERATOR_PASSWORD`.
+- Jogador e Auditor: não executados nessa tentativa, pois o teste interrompe ao primeiro login recusado.
+- A matriz dos quatro papéis permanece incompleta; não declarar homologação real aprovada.
+
+A instrumentação de diagnóstico registra apenas origem/caminho e texto de erro sanitizado; não registra senha nem access token. Commits de correção da automação: `ff8a407b`, `8b1441ff`, `117f67ab`, `cd4f91af` e `e7d2a003`. PR #18 permanece aberto, sem merge.
+
 ## Limitações e pendências
 
 - A configuração real do tenant/provedor e a emissão de tokens de teste ainda não foram ligadas ao ambiente de homologação.
