@@ -23,6 +23,13 @@ BEGIN
 END;
 $role_setup$;
 
+-- Normaliza atributos mesmo quando os papéis já existiam como NOLOGIN
+-- ou com atributos mais permissivos. Senhas são geridas fora deste script.
+ALTER ROLE nea_loto_schema_owner NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE nea_loto_migrator LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE nea_loto_runtime LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE nea_loto_audit_reader LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+
 -- Um papel criado por um administrador CREATEROLE recebe ADMIN OPTION, mas
 -- nasce com SET FALSE. Habilita SET ROLE para que o administrador possa
 -- transferir o schema e conceder privilégios em objetos pertencentes ao owner.
