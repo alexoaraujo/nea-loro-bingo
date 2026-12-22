@@ -227,8 +227,30 @@ jobs:
               return (role, select, insert, update, delete, truncate);
           }
 
-          await Probe("NEA_HOMOLOGATION_RUNTIME_DATABASE_URL", "nea_loto_runtime", false);
-          await Probe("NEA_HOMOLOGATION_AUDIT_DATABASE_URL", "nea_loto_audit_reader", true);
+          var failures = new List<string>();
+          foreach (var probe in new[]
+          {
+              ("NEA_HOMOLOGATION_RUNTIME_DATABASE_URL", "nea_loto_runtime", false),
+              ("NEA_HOMOLOGATION_AUDIT_DATABASE_URL", "nea_loto_audit_reader", true)
+          })
+          {
+              try
+              {
+                  await Probe(probe.Item1, probe.Item2, probe.Item3);
+              }
+              catch (NpgsqlException exception)
+              {
+                  Console.WriteLine($"{probe.Item2}: FAIL; PostgreSQL SQLSTATE={exception.SqlState ?? "unknown"}; detalhes omitidos.");
+                  failures.Add(probe.Item2);
+              }
+              catch (Exception)
+              {
+                  Console.WriteLine($"{probe.Item2}: FAIL; configuração, conexão ou política não validada; detalhes omitidos.");
+                  failures.Add(probe.Item2);
+              }
+          }
+          if (failures.Count > 0)
+              throw new InvalidOperationException($"Falha na validação dos papéis: {string.Join(", ", failures)}.");
           CS
           dotnet run --configuration Release
 
