@@ -62,13 +62,63 @@ jobs:
           cat > Program.cs <<'CS'
           using Npgsql;
 
+          static NpgsqlConnectionStringBuilder ParseConnection(string raw, string variable)
+          {
+              raw = raw.Trim();
+              if (raw.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
+                  raw.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+              {
+                  var uri = new Uri(raw);
+                  var credentials = uri.UserInfo.Split(':', 2);
+                  if (credentials.Length != 2)
+                      throw new InvalidOperationException($"{variable}: URI sem credenciais no formato esperado.");
+                  var csUri = new NpgsqlConnectionStringBuilder
+                  {
+                      Host = uri.Host,
+                      Port = uri.IsDefaultPort ? 5432 : uri.Port,
+                      Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
+                      Username = Uri.UnescapeDataString(credentials[0]),
+                      Password = Uri.UnescapeDataString(credentials[1])
+                  };
+                  foreach (var item in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+                  {
+                      var pair = item.Split('=', 2);
+                      var key = Uri.UnescapeDataString(pair[0]).ToLowerInvariant();
+                      var value = pair.Length == 2 ? Uri.UnescapeDataString(pair[1]) : "";
+                      if (key == "sslmode")
+                          csUri.SslMode = value.Replace("-", "", StringComparison.Ordinal).ToLowerInvariant() switch
+                          {
+                              "verifyfull" => SslMode.VerifyFull,
+                              "verifyca" => SslMode.VerifyCA,
+                              "require" => SslMode.Require,
+                              "prefer" => SslMode.Prefer,
+                              "disable" => SslMode.Disable,
+                              _ => throw new InvalidOperationException($"{variable}: sslmode desconhecido.")
+                          };
+                      else if (key == "channel_binding")
+                          csUri.ChannelBinding = value.Equals("require", StringComparison.OrdinalIgnoreCase)
+                              ? ChannelBinding.Require
+                              : value.Equals("prefer", StringComparison.OrdinalIgnoreCase)
+                                  ? ChannelBinding.Prefer
+                                  : ChannelBinding.Disable;
+                  }
+                  return csUri;
+              }
+
+              try { return new NpgsqlConnectionStringBuilder(raw); }
+              catch (ArgumentException)
+              {
+                  throw new InvalidOperationException($"{variable}: formato inválido; use connection string ADO.NET e coloque Password entre aspas se contiver ponto e vírgula.");
+              }
+          }
+
           static async Task<(string Role, int Select, int Insert, int Update, int Delete, int Truncate)> Probe(string variable, string expectedRole, bool audit)
           {
               var raw = Environment.GetEnvironmentVariable(variable);
               if (string.IsNullOrWhiteSpace(raw))
                   throw new InvalidOperationException($"Secret {variable} ausente.");
 
-              var cs = new NpgsqlConnectionStringBuilder(raw);
+              var cs = ParseConnection(raw, variable);
               if (cs.Host != "ep-round-tooth-b6bv4f9o.c-2.sa-east-1.aws.neon.tech" ||
                   cs.Database != "nea_loto_bingo" ||
                   cs.Username != expectedRole ||
