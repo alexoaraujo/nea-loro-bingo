@@ -99,8 +99,7 @@ jobs:
         working-directory: apps/web
         run: npm install --no-audit --no-fund
 
-      - name: Instalar Playwright e Chromium
-        working-directory: apps/web
+      - name: Instalar Playwright e Chromium na raiz do repositório
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund playwright
           npx playwright install --with-deps chromium
