@@ -24,6 +24,7 @@ using Xunit;
 
 namespace NeaLotoBingo.Api.Testes;
 
+[Collection("BancoRuntime")]
 public sealed class BackplaneSignalRRedisTests
 {
     [Fact]
