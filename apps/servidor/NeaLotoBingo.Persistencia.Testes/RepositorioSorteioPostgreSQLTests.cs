@@ -75,6 +75,13 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         await _fonteDados.DisposeAsync();
     }
 
+    private static async Task<T> ScalarAsync<T>(NpgsqlConnection conexao, string sql)
+    {
+        await using var comando = new NpgsqlCommand(sql, conexao);
+        var valor = await comando.ExecuteScalarAsync();
+        return (T)Convert.ChangeType(valor!, typeof(T));
+    }
+
     [Fact]
     public async Task LedgerMigrationsValidaChecksumIdempotenciaEConcorrencia()
     {
