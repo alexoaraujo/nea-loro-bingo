@@ -82,10 +82,10 @@ public sealed class DuasInstanciasApiProgramSignalRTests
         Assert.Equal(HttpStatusCode.OK, (await httpB.GetAsync("/api/v1/saude")).StatusCode);
         using var prontidaoA = await httpA.GetAsync("/api/v1/prontidao");
         var corpoProntidaoA = await prontidaoA.Content.ReadAsStringAsync();
-        Assert.Equal(HttpStatusCode.OK, prontidaoA.StatusCode, corpoProntidaoA);
+        Assert.True(prontidaoA.StatusCode == HttpStatusCode.OK, corpoProntidaoA);
         using var prontidaoB = await httpB.GetAsync("/api/v1/prontidao");
         var corpoProntidaoB = await prontidaoB.Content.ReadAsStringAsync();
-        Assert.Equal(HttpStatusCode.OK, prontidaoB.StatusCode, corpoProntidaoB);
+        Assert.True(prontidaoB.StatusCode == HttpStatusCode.OK, corpoProntidaoB);
 
         await using var clienteB = new HubConnectionBuilder()
             .WithUrl(new Uri(instanciaB.Server.BaseAddress, "/hubs/bingo"), opcoes =>
