@@ -1,4 +1,4 @@
-services:
+﻿services:
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.167.0
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
@@ -29,7 +29,6 @@ services:
       - otel-collector
     restart: unless-stopped
 networks:
-  observability:
-    internal: true
+  observability: {}
 volumes:
   prometheus-data:

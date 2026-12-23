@@ -32,7 +32,7 @@ Pré-requisitos: Docker Engine e Docker Compose.
 4. Consulte Status > Targets: o target nea-loto-otel-collector deve estar UP.
 5. Importe grafana-dashboard-outbox.json no Grafana e selecione a fonte de dados Prometheus.
 
-As portas publicadas pelo Compose estão limitadas a 127.0.0.1; a rede Docker é interna. Não reutilize esta configuração HTTP local em Production.
+As portas publicadas pelo Compose estão limitadas a 127.0.0.1. A rede bridge é usada apenas pelo stack local; não publique esses serviços em interfaces externas. Não reutilize esta configuração HTTP local em Production.
 
 ## Configuração da API
 

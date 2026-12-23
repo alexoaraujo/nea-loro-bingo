@@ -88,7 +88,7 @@ Arquivos operacionais em infra/observabilidade/:
 - configuração de Production com TLS no receiver;
 - Prometheus scrape config e regras iniciais de alerta;
 - dashboard Grafana da Outbox;
-- Compose local com portas limitadas a loopback e rede Docker interna.
+- Compose local com portas limitadas a loopback.
 
 O workflow observabilidade-outbox.yml valida as configurações do Collector (Development e Production), Prometheus, regras, Compose e JSON do dashboard; também compila a API e executa smoke test real OTLP -> Collector -> Prometheus no GitHub Actions. O ambiente Windows conectado não possui Docker, portanto a validação local do Collector/Prometheus não foi executada.
 

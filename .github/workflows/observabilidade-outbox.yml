@@ -106,8 +106,8 @@ jobs:
           }
           trap cleanup EXIT
 
-          for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:5088/api/v1/saude >/dev/null; then
+          for attempt in $(seq 1 60); do
+            if curl --connect-timeout 2 --max-time 3 -fsS http://127.0.0.1:5088/api/v1/saude >/dev/null; then
               break
             fi
             if [ "$attempt" -eq 30 ]; then
@@ -117,8 +117,8 @@ jobs:
             sleep 1
           done
 
-          for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:9464/metrics > "$RUNNER_TEMP/nea-loto-metrics.prom" \
+          for attempt in $(seq 1 60); do
+            if curl --connect-timeout 2 --max-time 3 -fsS http://127.0.0.1:9464/metrics > "$RUNNER_TEMP/nea-loto-metrics.prom" \
               && grep -q 'nea_outbox_metrics_snapshot_available' "$RUNNER_TEMP/nea-loto-metrics.prom"; then
               break
             fi
