@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - security/auth0-rbac-validation-20261221
+      - infra/signalr-redis-outbox-multinstancia-20261223
     paths:
       - ".github/workflows/neon-homologation-connectivity.yml"
   pull_request:
@@ -61,6 +62,8 @@ jobs:
           dotnet add package Npgsql --version 9.0.4
           cat > Program.cs <<'CS'
           using Npgsql;
+          using System.Security.Cryptography;
+          using System.Text.RegularExpressions;
 
           static NpgsqlConnectionStringBuilder ParseConnection(string raw, string variable)
           {
@@ -222,6 +225,142 @@ jobs:
               if (!audit && (insert == 0 || delete != 0 || truncate != 0))
                   throw new InvalidOperationException("Runtime sem INSERT ou com DELETE/TRUNCATE inesperado.");
 
+              if (!audit)
+              {
+                  // Reconciliação do catálogo Neon estritamente READ ONLY: nenhuma migration,
+                  // DDL, ledger ou DML é executado por este probe.
+                  const string fingerprintSql = """
+                      WITH objetos AS (
+                          SELECT 'column'::text AS tipo, table_name||'.'||column_name AS nome,
+                                 ordinal_position::text||'|'||data_type||'|'||udt_name||'|'||
+                                 is_nullable||'|'||COALESCE(column_default,'') AS definicao
+                            FROM information_schema.columns
+                           WHERE table_schema='public' AND table_name <> 'nea_schema_migrations'
+                          UNION ALL
+                          SELECT 'constraint', c.relname||'.'||con.conname,
+                                 con.contype::text||'|'||pg_get_constraintdef(con.oid)
+                            FROM pg_constraint con
+                            JOIN pg_class c ON c.oid=con.conrelid
+                            JOIN pg_namespace n ON n.oid=c.relnamespace
+                           WHERE n.nspname='public' AND c.relname <> 'nea_schema_migrations'
+                          UNION ALL
+                          SELECT 'index', tablename||'.'||indexname, indexdef
+                            FROM pg_indexes
+                           WHERE schemaname='public' AND tablename <> 'nea_schema_migrations'
+                          UNION ALL
+                          SELECT 'function', p.proname||'('||pg_get_function_identity_arguments(p.oid)||')',
+                                 pg_get_functiondef(p.oid)
+                            FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+                           WHERE n.nspname='public' AND p.prokind IN ('f','p')
+                          UNION ALL
+                          SELECT 'trigger', event_object_table||'.'||trigger_name,
+                                 action_timing||'|'||event_manipulation||'|'||action_statement
+                            FROM information_schema.triggers
+                           WHERE trigger_schema='public' AND event_object_table <> 'nea_schema_migrations'
+                          UNION ALL
+                          SELECT 'view', table_name, COALESCE(view_definition,'')
+                            FROM information_schema.views WHERE table_schema='public'
+                          UNION ALL
+                          SELECT 'sequence', sequence_name,
+                                 data_type||'|'||start_value||'|'||minimum_value||'|'||
+                                 maximum_value||'|'||increment
+                            FROM information_schema.sequences WHERE sequence_schema='public'
+                      )
+                      SELECT COUNT(*)::bigint,
+                             md5(string_agg(tipo||'|'||nome||'|'||definicao,
+                                            E'\\n' ORDER BY tipo,nome,definicao))
+                        FROM objetos
+                      """;
+                  long objetos;
+                  string fingerprint;
+                  await using (var tx = await connection.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead))
+                  {
+                      await using (var readOnly = new NpgsqlCommand("SET TRANSACTION READ ONLY", connection, tx))
+                          await readOnly.ExecuteNonQueryAsync();
+                      await using (var catalog = new NpgsqlCommand(fingerprintSql, connection, tx))
+                      await using (var readerCatalog = await catalog.ExecuteReaderAsync())
+                      {
+                          if (!await readerCatalog.ReadAsync())
+                              throw new InvalidOperationException("Fingerprint do catálogo não retornado.");
+                          objetos = readerCatalog.GetInt64(0);
+                          fingerprint = readerCatalog.GetString(1);
+                      }
+
+                      var workspace = Environment.GetEnvironmentVariable("GITHUB_WORKSPACE")
+                          ?? throw new InvalidOperationException("GITHUB_WORKSPACE ausente.");
+                      var migrationsDirectory = Path.Combine(workspace,
+                          "apps/servidor/NeaLotoBingo.Persistencia.PostgreSQL/Migrations");
+                      var migrationFiles = Directory.GetFiles(migrationsDirectory, "*.sql")
+                          .Where(file => Regex.IsMatch(Path.GetFileName(file),
+                              @"^\\d{3,}_.+\\.sql$", RegexOptions.CultureInvariant))
+                          .OrderBy(Path.GetFileName, StringComparer.Ordinal)
+                          .ToArray();
+                      if (migrationFiles.Length != 22)
+                          throw new InvalidOperationException($"Quantidade de migrations divergente: {migrationFiles.Length}; esperado 22.");
+
+                      var checksums = new Dictionary<string, string>(StringComparer.Ordinal);
+                      foreach (var file in migrationFiles)
+                      {
+                          var bytes = await File.ReadAllBytesAsync(file);
+                          checksums.Add(Path.GetFileName(file),
+                              Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
+                      }
+
+                      var ledgerExists = (bool)(await new NpgsqlCommand(
+                          "SELECT to_regclass('public.nea_schema_migrations') IS NOT NULL",
+                          connection, tx).ExecuteScalarAsync() ?? false);
+                      var ledgerRows = 0;
+                      var divergences = new List<string>();
+                      if (ledgerExists)
+                      {
+                          await using var ledger = new NpgsqlCommand(
+                              "SELECT migration_id, checksum_sha256 FROM public.nea_schema_migrations",
+                              connection, tx);
+                          await using var ledgerReader = await ledger.ExecuteReaderAsync();
+                          var seen = new HashSet<string>(StringComparer.Ordinal);
+                          while (await ledgerReader.ReadAsync())
+                          {
+                              ledgerRows++;
+                              var id = ledgerReader.GetString(0);
+                              var checksum = ledgerReader.GetString(1).Trim();
+                              seen.Add(id);
+                              if (!checksums.TryGetValue(id, out var expected) || expected != checksum)
+                                  divergences.Add($"Divergência de migration no ledger: {id}");
+                          }
+                          foreach (var id in checksums.Keys)
+                              if (!seen.Contains(id))
+                                  divergences.Add($"Migration ausente no ledger: {id}");
+                      }
+                      await tx.CommitAsync();
+
+                      var evidencePath = Path.Combine(
+                          Environment.GetEnvironmentVariable("RUNNER_TEMP") ?? Path.GetTempPath(),
+                          "nea-neon-baseline-readonly.txt");
+                      var evidence = new List<string>
+                      {
+                          $"database={database}",
+                          $"role={role}",
+                          $"catalog_objects={objetos}",
+                          $"catalog_fingerprint={fingerprint}",
+                          $"expected_objects=506",
+                          $"expected_fingerprint=91aa7b5027f248f89d7762f5009eb726",
+                          $"migrations_files={migrationFiles.Length}",
+                          $"ledger_exists={ledgerExists}",
+                          $"ledger_rows={ledgerRows}",
+                          $"ledger_consistent={!ledgerExists || divergences.Count == 0}"
+                      };
+                      evidence.AddRange(checksums.Select(pair => $"migration_sha256 {pair.Key} {pair.Value}"));
+                      evidence.AddRange(divergences);
+                      await File.WriteAllLinesAsync(evidencePath, evidence);
+
+                      Console.WriteLine($"Neon catalog READ ONLY: objetos={objetos}; fingerprint={fingerprint}; migrations={migrationFiles.Length}; ledgerExists={ledgerExists}; ledgerRows={ledgerRows}; divergencias={divergences.Count}.");
+                      if (objetos != 506 || fingerprint != "91aa7b5027f248f89d7762f5009eb726")
+                          throw new InvalidOperationException("Catálogo Neon diverge da baseline documentada; nenhuma alteração foi realizada.");
+                      if (ledgerExists && divergences.Count > 0)
+                          throw new InvalidOperationException("Ledger Neon divergente; nenhuma alteração foi realizada.");
+                  }
+              }
+
               Console.WriteLine($"{expectedRole}: conexão PASS; TLS cliente-Neon PASS (Npgsql VerifyFull); Channel Binding Require; SELECT em {select} tabelas; INSERT={insert}, UPDATE={update}, DELETE={delete}, TRUNCATE={truncate}; CREATE DB/schema negado; atributos administrativos negados.");
               return (role, select, insert, update, delete, truncate);
           }
@@ -257,6 +396,14 @@ jobs:
               throw new InvalidOperationException($"Falha na validação dos papéis: {string.Join(", ", failures)}.");
           CS
           dotnet run --configuration Release
+
+      - name: Publicar evidência da reconciliação Neon READ ONLY
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: neon-baseline-readonly-reconciliation
+          path: ${{ runner.temp }}/nea-neon-baseline-readonly.txt
+          if-no-files-found: ignore
 
       - name: Compilar API .NET 10
         run: dotnet build apps/servidor/NeaLotoBingo.Api/NeaLotoBingo.Api.csproj --configuration Release
