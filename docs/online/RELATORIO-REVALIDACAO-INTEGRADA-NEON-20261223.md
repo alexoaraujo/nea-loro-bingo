@@ -1,0 +1,81 @@
+# Relatório de revalidação integrada — NEA Loto Bingo Online
+
+**Data de referência:** 2026-12-23 UTC  
+**Branch de evidência:** `security/auth0-rbac-validation-20261221`  
+**Commit validado:** `1bcd88f023ba626d7e1b060c976d45f878d42b96`  
+**Branch deste relatório:** `docs/relatorio-integracao-neon-20261223`
+
+## 1. Resultado
+
+A revalidação de credenciais PostgreSQL, prontidão da API e integração Auth0/Neon/SignalR foi concluída com sucesso nos workflows abaixo. Esta evidência não constitui autorização de merge ou promoção.
+
+| Execução | Escopo | Resultado |
+|---|---|---|
+| [51215207227](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51215207227) | Runtime/Auditor PostgreSQL e API | SUCCESS |
+| [51215207235](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51215207235) | Auth0 + API + PostgreSQL Neon + SignalR | SUCCESS |
+| [51215207433](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51215207433) | Auth0 real e RBAC | SUCCESS |
+| [51215207437](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51215207437) | Servidor .NET 10 e backup/restore descartável | SUCCESS |
+| [51215207192](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51215207192) | Web React/PWA | SUCCESS |
+
+## 2. PostgreSQL Neon — autenticação e privilégios
+
+Logs do job 158191399524 confirmam:
+
+- `nea_loto_runtime`: conexão PASS.
+- `nea_loto_audit_reader`: conexão PASS.
+- TLS cliente-Neon via Npgsql `VerifyFull`: PASS para ambos.
+- Channel Binding Require: aplicado para ambos.
+- Runtime: SELECT em 20 tabelas; INSERT=20; UPDATE=8; DELETE=0; TRUNCATE=0.
+- Auditor: SELECT em 20 tabelas; INSERT=0; UPDATE=0; DELETE=0; TRUNCATE=0.
+- CREATE DB/schema negado e atributos administrativos negados.
+- API compilada: 0 Warning(s), 0 Error(s).
+- Endpoint `/api/v1/prontidao`: HTTP 200; `{"estado":"pronto","detalhe":"Banco de dados acessível."}`.
+
+Os valores das credenciais não são registrados neste documento.
+
+## 3. Integração ponta a ponta
+
+Logs dos jobs 158191399825 e 158191400349 confirmam o escopo Auth0 real + API .NET + PostgreSQL Neon + SignalR WebSocket.
+
+- Admin: identidade API PASS, replay autorizado HTTP 200, um evento retornado, WebSocket PASS.
+- Operador: identidade API PASS, replay autorizado HTTP 200, um evento retornado, WebSocket PASS.
+- Jogador: identidade API PASS, replay administrativo negado HTTP 403, sem eventos retornados, WebSocket PASS.
+- Auditor: identidade API PASS, replay autorizado HTTP 200, um evento retornado, WebSocket PASS.
+
+O workflow 51215207433 também confirma login Auth0, validação issuer/audience/expiração, claim permissions e identidade da API para as quatro identidades de teste.
+
+## 4. Regressão de premiações especiais
+
+A execução [50646171574](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/50646171574), associada à branch `test/premiacao-especial-e2e`, terminou SUCCESS.
+
+Testes observados nos logs:
+
+| Suíte | PASS | FAIL | SKIP |
+|---|---:|---:|---:|
+| Persistência PostgreSQL 18 | 66 | 0 | 0 |
+| Domínio | 42 | 0 | 0 |
+| API | 33 | 0 | 0 |
+| **Total** | **141** | **0** | **0** |
+
+O teste `RodadaEspecialApuraQuadraDuplaLinhaBingoEConsolacaoNaOrdemCorreta` validou a sequência de Quadra (bola 4), Linha (7), Dupla-Linha (12), Bingo principal (15) e Consolação (16), além de confirmar o resultado do acumulado como elegível na bola 15. A execução inclui PostgreSQL 18 descartável e o job separado de backup/restauração descartável.
+
+Este teste cobre o cenário de premiação especial da branch indicada; não substitui a homologação de todas as regras funcionais e combinações de empate.
+
+## 5. Limites e pendências remanescentes
+
+1. Ledger persistente de migrations com versão, SHA-256, execução transacional, bloqueio concorrente e detecção de checksum divergente ainda não foi comprovado como implementado.
+2. A cadeia completa das 22 migrations deve ter uma execução única e rastreável em PostgreSQL 18 descartável, com relatório de constraints, triggers e rollback.
+3. A regra de mínimo de dois jogadores por rodada precisa de evidência específica no domínio/API e teste negativo com zero e um participante. O teste especial usa dois jogadores, mas isso isoladamente não comprova a regra de bloqueio.
+4. Reconexão, replay e deduplicação sob interrupção real e múltiplas instâncias ainda requerem homologação específica.
+5. Backup/restore real da branch Neon, com medição RPO/RTO, permanece pendente. O job de backup/restore aprovado opera somente em bancos descartáveis do CI.
+6. Homologação multiplataforma, acessibilidade e dispositivos reais permanece pendente.
+
+## 6. Segurança e governança
+
+- Nenhuma migration ou dado foi aplicado à branch Neon `main` nesta revalidação.
+- Nenhuma alteração foi feita no SQL Server legado, no projeto Sorteio ou no clone dbBingo.
+- A PR #18 permanece Draft.
+- A PR #16 permanece Draft.
+- Não foi realizado merge, promoção ou deploy de produção.
+
+**PRODUCTION: HOLD até homologação integral e aceite formal.**
