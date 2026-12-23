@@ -30,9 +30,9 @@ Todas as réplicas precisam usar o mesmo Redis lógico e o mesmo prefixo de cana
 
 ## Evidências automatizadas
 
-O workflow dedicado `.github/workflows/signalr-redis-multinstancia.yml` provisiona Redis 7 efêmero e executa teste com duas aplicações ASP.NET Core independentes: o cliente conecta à instância B e recebe uma mensagem enviada pelo `IHubContext` da instância A. O teste comprova o backplane Redis entre servidores distintos.
+O workflow dedicado `.github/workflows/signalr-redis-multinstancia.yml` provisiona PostgreSQL 18 e Redis 7 efêmeros. Ele executa dois testes: (a) distribuição SignalR direta entre dois hosts; (b) dois hosts ASP.NET Core independentes, cada um com o serviço real `PublicadorOutboxSignalR`, compartilhando o mesmo PostgreSQL e Redis. O teste (b) insere uma rodada com participantes, persiste uma bola por `RepositorioSorteioPostgreSQL` (que gera a mensagem Outbox real) e confirma que o cliente autenticado conectado ao Hub da instância B recebe o evento publicado por um dos dois trabalhadores, além de verificar a confirmação da linha na Outbox.
 
-A suíte PostgreSQL existente já contém teste concorrente de reserva Outbox com múltiplos publicadores, verificando que mensagens distintas são reservadas sem duplicidade de ID. Isso verifica a coordenação por `SKIP LOCKED`, mas não equivale a iniciar dois processos completos da API.
+A suíte PostgreSQL existente também contém teste concorrente de reserva de 1.000 mensagens por 10 publicadores, verificando que as mensagens são reservadas sem duplicidade de ID. O teste novo cobre o fluxo Outbox → SignalR/Redis entre dois hosts de teste; não instancia o `Program.cs` completo com todas as rotas, middlewares e configuração OIDC de produção.
 
 ## Critérios ainda necessários para aceite integral
 
