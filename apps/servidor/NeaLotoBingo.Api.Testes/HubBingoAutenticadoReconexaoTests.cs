@@ -79,6 +79,16 @@ public sealed class HubBingoAutenticadoReconexaoTests
         await conexao.StartAsync();
         Assert.Equal(HubConnectionState.Connected, conexao.State);
 
+        // Captura o cursor confirmado antes da interrupção.
+        using var http = new HttpClient { BaseAddress = new Uri(url) };
+        http.DefaultRequestHeaders.Add("X-Test-Auth", "valid");
+        var respostaInicial = await http.GetAsync(
+            $"/api/v1/rodadas/{rodadaId}/eventos?aposSequencia=0&limite=100");
+        respostaInicial.EnsureSuccessStatusCode();
+        using var jsonInicial = JsonDocument.Parse(await respostaInicial.Content.ReadAsStringAsync());
+        var cursorInicial = jsonInicial.RootElement.GetProperty("ultimaSequencia").GetInt32();
+        Assert.Equal(1, cursorInicial);
+
         await primeiraAplicacao.StopAsync();
         await primeiraAplicacao.DisposeAsync();
 
@@ -98,10 +108,8 @@ public sealed class HubBingoAutenticadoReconexaoTests
             await reconectada.Task.WaitAsync(TimeSpan.FromSeconds(20));
             Assert.Equal(HubConnectionState.Connected, conexao.State);
 
-            using var http = new HttpClient { BaseAddress = new Uri(url) };
-            http.DefaultRequestHeaders.Add("X-Test-Auth", "valid");
             var resposta = await http.GetAsync(
-                $"/api/v1/rodadas/{rodadaId}/eventos?aposSequencia=0&limite=100");
+                $"/api/v1/rodadas/{rodadaId}/eventos?aposSequencia={cursorInicial}&limite=100");
             resposta.EnsureSuccessStatusCode();
 
             using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
