@@ -1,0 +1,131 @@
+name: E2E integrado Auth0 + Neon + SignalR
+
+on:
+  push:
+    branches:
+      - security/auth0-rbac-validation-20261221
+    paths:
+      - "scripts/auth0-neon-signalr-e2e.mjs"
+      - ".github/workflows/auth0-neon-signalr-e2e.yml"
+      - "apps/servidor/NeaLotoBingo.Api/**"
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "scripts/auth0-neon-signalr-e2e.mjs"
+      - ".github/workflows/auth0-neon-signalr-e2e.yml"
+      - "apps/servidor/NeaLotoBingo.Api/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auth0-neon-signalr-e2e-${{ github.ref }}
+  queue: max
+
+jobs:
+  e2e-integrado:
+    name: Quatro papéis, persistência real e WebSocket
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEA_DATABASE_URL: ${{ secrets.NEA_HOMOLOGATION_RUNTIME_DATABASE_URL }}
+      NEA_OIDC_AUTHORITY: https://nea-loto-bingo.us.auth0.com/
+      NEA_OIDC_AUDIENCE: https://api.nea-loto-bingo.com
+      ASPNETCORE_URLS: http://127.0.0.1:7001
+      ASPNETCORE_ENVIRONMENT: Production
+      NEA_E2E_WEB_URL: http://localhost:5173/
+      NEA_E2E_API_URL: http://127.0.0.1:7001
+      NEA_AUTH0_E2E_ADMIN_USERNAME: ${{ secrets.NEA_AUTH0_E2E_ADMIN_USERNAME }}
+      NEA_AUTH0_E2E_ADMIN_PASSWORD: ${{ secrets.NEA_AUTH0_E2E_ADMIN_PASSWORD }}
+      NEA_AUTH0_E2E_OPERATOR_USERNAME: ${{ secrets.NEA_AUTH0_E2E_OPERATOR_USERNAME }}
+      NEA_AUTH0_E2E_OPERATOR_PASSWORD: ${{ secrets.NEA_AUTH0_E2E_OPERATOR_PASSWORD }}
+      NEA_AUTH0_E2E_PLAYER_USERNAME: ${{ secrets.NEA_AUTH0_E2E_PLAYER_USERNAME }}
+      NEA_AUTH0_E2E_PLAYER_PASSWORD: ${{ secrets.NEA_AUTH0_E2E_PLAYER_PASSWORD }}
+      NEA_AUTH0_E2E_AUDITOR_USERNAME: ${{ secrets.NEA_AUTH0_E2E_AUDITOR_USERNAME }}
+      NEA_AUTH0_E2E_AUDITOR_PASSWORD: ${{ secrets.NEA_AUTH0_E2E_AUDITOR_PASSWORD }}
+
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v5
+
+      - name: Exigir secrets sem imprimir valores
+        shell: bash
+        run: |
+          ausentes=()
+          for nome in NEA_DATABASE_URL NEA_AUTH0_E2E_ADMIN_USERNAME NEA_AUTH0_E2E_ADMIN_PASSWORD NEA_AUTH0_E2E_OPERATOR_USERNAME NEA_AUTH0_E2E_OPERATOR_PASSWORD NEA_AUTH0_E2E_PLAYER_USERNAME NEA_AUTH0_E2E_PLAYER_PASSWORD NEA_AUTH0_E2E_AUDITOR_USERNAME NEA_AUTH0_E2E_AUDITOR_PASSWORD; do
+            [[ -n "${!nome}" ]] || ausentes+=("$nome")
+          done
+          if (( ${#ausentes[@]} > 0 )); then
+            printf '::error::Secrets ausentes: %s\n' "${ausentes[*]}"
+            exit 1
+          fi
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Compilar API
+        run: dotnet build apps/servidor/NeaLotoBingo.Api/NeaLotoBingo.Api.csproj --configuration Release
+
+      - name: Iniciar API contra Neon homologação
+        shell: bash
+        run: |
+          dotnet run --project apps/servidor/NeaLotoBingo.Api/NeaLotoBingo.Api.csproj --configuration Release --no-build > "$RUNNER_TEMP/nea-integrado-api.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/nea-integrado-api.pid"
+          for tentativa in $(seq 1 45); do
+            status=$(curl --silent --output "$RUNNER_TEMP/nea-integrado-ready.json" --write-out '%{http_code}' http://127.0.0.1:7001/api/v1/prontidao || true)
+            if [[ "$status" == "200" ]] && grep -q '"pronto"' "$RUNNER_TEMP/nea-integrado-ready.json"; then
+              echo "API pronta com PostgreSQL Neon."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::API não ficou pronta; log sanitizado:"
+          sed -E 's/(Password|Pwd)=[^; ]+/\1=[REDACTED]/Ig' "$RUNNER_TEMP/nea-integrado-api.log" | tail -n 80
+          exit 1
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+
+      - name: Instalar dependências Web
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund
+
+      - name: Instalar Playwright e Chromium
+        working-directory: apps/web
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+
+      - name: Disponibilizar módulos para o teste E2E
+        run: ln -s "$GITHUB_WORKSPACE/apps/web/node_modules" "$GITHUB_WORKSPACE/node_modules"
+
+      - name: Iniciar SPA para login Auth0 real
+        working-directory: apps/web
+        shell: bash
+        run: |
+          VITE_OIDC_AUTHORITY="$NEA_OIDC_AUTHORITY" VITE_OIDC_CLIENT_ID="NL5DxXHupVUChts2nqWGhBMg33CYYj0h" VITE_OIDC_AUDIENCE="$NEA_OIDC_AUDIENCE" VITE_OIDC_REDIRECT_URI="http://localhost:5173/" npm run dev -- --host 0.0.0.0 --port 5173 --strictPort > "$RUNNER_TEMP/nea-integrado-web.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/nea-integrado-web.pid"
+          for tentativa in $(seq 1 45); do
+            if curl --fail --silent http://localhost:5173/ > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/nea-integrado-web.log"
+          exit 1
+
+      - name: Executar E2E Auth0 + Neon + SignalR
+        run: node scripts/auth0-neon-signalr-e2e.mjs
+
+      - name: Publicar diagnóstico sanitizado
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: auth0-neon-signalr-diagnostico
+          path: |
+            ${{ runner.temp }}/nea-integrado-api.log
+            ${{ runner.temp }}/nea-integrado-web.log
+          if-no-files-found: ignore
