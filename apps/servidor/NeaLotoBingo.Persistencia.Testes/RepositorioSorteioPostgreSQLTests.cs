@@ -280,6 +280,66 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ResumoOutboxExponeIdadeLatenciaTentativasELeases()
+    {
+        var rodadaId = Guid.NewGuid();
+        var agora = DateTimeOffset.UtcNow;
+        var reservaEm = agora.AddMinutes(1);
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        {
+            await using (var rodada = new NpgsqlCommand(
+                "INSERT INTO rodadas (id, estado) VALUES (@id, 'ABERTA')", conexao))
+            {
+                rodada.Parameters.AddWithValue("id", rodadaId);
+                await rodada.ExecuteNonQueryAsync();
+            }
+
+            await using (var participantes = new NpgsqlCommand("""
+                INSERT INTO participantes_rodada
+                    (rodada_id, usuario_sub, associado_por, associado_em_utc)
+                VALUES
+                    (@id, @usuario, 'e2e|telemetria-outbox', @agora),
+                    (@id, 'auth0|segundo-jogador-telemetria', 'e2e|telemetria-outbox', @agora)
+                """, conexao))
+            {
+                participantes.Parameters.AddWithValue("id", rodadaId);
+                participantes.Parameters.AddWithValue("usuario", $"auth0|telemetria-{Guid.NewGuid():N}");
+                participantes.Parameters.AddWithValue("agora", agora);
+                await participantes.ExecuteNonQueryAsync();
+            }
+        }
+
+        var sorteio = new RepositorioSorteioPostgreSQL(_fonteDados);
+        await sorteio.PersistirProximaBolaAsync(
+            rodadaId, 68, $"outbox-telemetria-{Guid.NewGuid():N}",
+            agora, CancellationToken.None);
+
+        var outbox = new RepositorioOutboxPostgreSQL(_fonteDados);
+        var mensagem = Assert.Single(await outbox.ReservarLoteAsync(
+            "worker-telemetria-resumo", 1, TimeSpan.FromMinutes(10),
+            reservaEm, CancellationToken.None));
+        Assert.True(await outbox.MarcarPublicadaAsync(
+            mensagem.Id, "worker-telemetria-resumo",
+            reservaEm.AddSeconds(1), CancellationToken.None));
+
+        var resumo = await outbox.ObterResumoOperacionalAsync(
+            reservaEm.AddSeconds(2), CancellationToken.None);
+
+        Assert.True(resumo.Pendentes >= 0);
+        Assert.True(resumo.ReservadasAtivas >= 0);
+        Assert.True(resumo.DisponiveisParaPublicacao >= 0);
+        Assert.True(resumo.FalhasPermanentes >= 0);
+        Assert.True(resumo.IdadeMensagemPendenteMaisAntigaSegundos is null
+            || resumo.IdadeMensagemPendenteMaisAntigaSegundos >= 0);
+        Assert.NotNull(resumo.P95LatenciaPublicacaoMs24h);
+        Assert.True(resumo.P95LatenciaPublicacaoMs24h >= 0);
+        Assert.NotNull(resumo.MediaTentativas24h);
+        Assert.True(resumo.MediaTentativas24h >= 1);
+        Assert.True(resumo.ReservasExpiradas >= 0);
+        Assert.True(resumo.FalhasComErro24h >= 0);
+    }
+
+    [Fact]
     public async Task FalhaDeMigrationReverteDDLRegistroEPermiteRetomada()
     {
         var diretorioTemporario = Path.Combine(
