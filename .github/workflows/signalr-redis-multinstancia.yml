@@ -64,7 +64,7 @@ jobs:
         run: dotnet build apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj --configuration Release --no-restore
 
       - name: Testar entrega cruzada entre instâncias
-        run: dotnet test apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj --configuration Release --no-build --no-restore --filter "FullyQualifiedName~BackplaneSignalRRedisTests" --logger "console;verbosity=normal" --logger "trx;LogFileName=signalr-redis.trx"
+        run: dotnet test apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj --configuration Release --no-build --no-restore --filter "FullyQualifiedName~BackplaneSignalRRedisTests|FullyQualifiedName~DuasInstanciasApiProgramSignalRTests" --logger "console;verbosity=normal" --logger "trx;LogFileName=signalr-redis.trx"
 
       - name: Publicar evidência TRX
         if: always()
