@@ -1,0 +1,61 @@
+name: Integração SignalR Redis — duas instâncias
+
+on:
+  push:
+    branches:
+      - infra/signalr-redis-outbox-multinstancia-20261223
+    paths:
+      - "apps/servidor/NeaLotoBingo.Api/**"
+      - "apps/servidor/NeaLotoBingo.Api.Testes/**"
+      - ".github/workflows/signalr-redis-multinstancia.yml"
+  pull_request:
+    paths:
+      - "apps/servidor/NeaLotoBingo.Api/**"
+      - "apps/servidor/NeaLotoBingo.Api.Testes/**"
+      - ".github/workflows/signalr-redis-multinstancia.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signalr-redis-duas-instancias:
+    name: Redis backplane entre duas instâncias ASP.NET Core
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      NEA_TEST_REDIS_CONNECTION: localhost:6379,abortConnect=true,connectRetry=5,connectTimeout=5000
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v5
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restaurar testes da API
+        run: dotnet restore apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj
+
+      - name: Compilar API e testes
+        run: dotnet build apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj --configuration Release --no-restore
+
+      - name: Testar entrega cruzada entre instâncias
+        run: dotnet test apps/servidor/NeaLotoBingo.Api.Testes/NeaLotoBingo.Api.Testes.csproj --configuration Release --no-build --no-restore --filter "FullyQualifiedName~BackplaneSignalRRedisTests" --logger "console;verbosity=normal" --logger "trx;LogFileName=signalr-redis.trx"
+
+      - name: Publicar evidência TRX
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: evidencia-signalr-redis-duas-instancias
+          path: "**/TestResults/signalr-redis.trx"
+          if-no-files-found: ignore
