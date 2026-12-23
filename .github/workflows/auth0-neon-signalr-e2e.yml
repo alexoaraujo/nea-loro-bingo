@@ -93,7 +93,7 @@ jobs:
 
       - name: Instalar dependências Web
         working-directory: apps/web
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Instalar Playwright e Chromium
         working-directory: apps/web
