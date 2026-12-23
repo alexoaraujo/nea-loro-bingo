@@ -138,6 +138,7 @@ public sealed class VerificadorBaselinePostgreSQL(NpgsqlDataSource fonteDados)
 
         bool ledgerExiste;
         long registrosLedger = 0;
+        var divergenciasLedger = new List<string>();
         await using (var comando = new NpgsqlCommand(
             "SELECT to_regclass('public.nea_schema_migrations') IS NOT NULL",
             conexao, transacao))
@@ -145,17 +146,43 @@ public sealed class VerificadorBaselinePostgreSQL(NpgsqlDataSource fonteDados)
 
         if (ledgerExiste)
         {
+            var checksumsEsperados = migrations.ToDictionary(
+                item => item.Identificador,
+                item => item.ChecksumSha256,
+                StringComparer.Ordinal);
+            var checksumsRegistrados = new HashSet<string>(StringComparer.Ordinal);
+
             await using var comando = new NpgsqlCommand(
-                "SELECT COUNT(*) FROM public.nea_schema_migrations", conexao, transacao);
-            registrosLedger = (long)(await comando.ExecuteScalarAsync(cancellationToken)
-                ?? throw new InvalidOperationException("Não foi possível contar o ledger."));
+                "SELECT migration_id, checksum_sha256 FROM public.nea_schema_migrations",
+                conexao, transacao);
+            await using var leitorLedger = await comando.ExecuteReaderAsync(cancellationToken);
+            while (await leitorLedger.ReadAsync(cancellationToken))
+            {
+                registrosLedger++;
+                var identificador = leitorLedger.GetString(0);
+                var checksum = leitorLedger.GetString(1).Trim();
+                checksumsRegistrados.Add(identificador);
+
+                if (!checksumsEsperados.TryGetValue(identificador, out var esperado))
+                    divergenciasLedger.Add($"Migration inesperada no ledger: {identificador}.");
+                else if (!string.Equals(checksum, esperado, StringComparison.Ordinal))
+                    divergenciasLedger.Add($"Checksum divergente no ledger: {identificador}.");
+            }
+
+            foreach (var identificador in checksumsEsperados.Keys)
+            {
+                if (!checksumsRegistrados.Contains(identificador))
+                    divergenciasLedger.Add($"Migration ausente no ledger: {identificador}.");
+            }
         }
 
         await transacao.CommitAsync(cancellationToken);
 
+        var ledgerConsistente = !ledgerExiste || divergenciasLedger.Count == 0;
         var corresponde = migrations.Count == MigrationsEsperadas
             && quantidadeObjetos == ObjetosEsperados
-            && string.Equals(fingerprint, FingerprintEsperado, StringComparison.Ordinal);
+            && string.Equals(fingerprint, FingerprintEsperado, StringComparison.Ordinal)
+            && ledgerConsistente;
 
         return new ResultadoValidacaoBaseline(
             migrations.Count,
@@ -164,6 +191,8 @@ public sealed class VerificadorBaselinePostgreSQL(NpgsqlDataSource fonteDados)
             corresponde,
             ledgerExiste,
             registrosLedger,
+            ledgerConsistente,
+            divergenciasLedger,
             migrations);
     }
 }
@@ -177,4 +206,6 @@ public sealed record ResultadoValidacaoBaseline(
     bool CorrespondeAoBaseline,
     bool LedgerExiste,
     long RegistrosLedger,
+    bool LedgerConsistente,
+    IReadOnlyList<string> DivergenciasLedger,
     IReadOnlyList<ChecksumMigrationBaseline> Migrations);
