@@ -1,4 +1,4 @@
-# Backplane SignalR Redis e Outbox multi-instância
+﻿# Backplane SignalR Redis e Outbox multi-instância
 
 ## Estado
 
@@ -77,13 +77,29 @@ Resultado real:
 
 A estrutura real do Neon corresponde à baseline documentada. A ausência do ledger permanece explícita. Nenhuma migration, DDL, criação de ledger ou alteração de dados foi executada. A adoção do ledger exige revisão formal de ACLs/ownership e autorização específica.
 
+## Exportação OTLP e observabilidade Outbox
+
+A API possui exportação OTLP opt-in com OpenTelemetry .NET 1.22.0. O envio é desabilitado por padrão; ao habilitar NEA_OTEL_METRICS_ENABLED=true, exige endpoint OTLP válido e, em Production, HTTPS. Não foi criado endpoint HTTP público /metrics na API.
+
+O Meter NeaLotoBingo.Outbox exporta counters de tentativas, confirmações, falhas, adiamentos, ACK perdido e histograma de duração. Gauges de snapshot incluem pendentes, reservas ativas, disponíveis, falhas permanentes, idade da pendência mais antiga, latência P95, média de tentativas, leases expirados, erros em 24h e idade/frescor do snapshot. A coleta consulta PostgreSQL a cada 15 segundos por réplica (configurável entre 5 e 300 segundos) e mantém o último snapshot em caso de falha transitória.
+
+Arquivos operacionais em infra/observabilidade/:
+- OpenTelemetry Collector com receiver OTLP e exporter Prometheus;
+- configuração de Production com TLS no receiver;
+- Prometheus scrape config e regras iniciais de alerta;
+- dashboard Grafana da Outbox;
+- Compose local com portas limitadas a loopback e rede Docker interna.
+
+O workflow observabilidade-outbox.yml valida as configurações do Collector (Development e Production), Prometheus, regras, Compose e JSON do dashboard; também compila a API e executa smoke test real OTLP -> Collector -> Prometheus no GitHub Actions. O ambiente Windows conectado não possui Docker, portanto a validação local do Collector/Prometheus não foi executada.
+
+Os instrumentos não incluem IDs de usuário, mensagem ou rodada como labels. PostgreSQL continua sendo a fonte de verdade; métricas são telemetria operacional e não substituem auditoria, Outbox ou replay persistido.
 ## Pendências para homologação integral
 
 1. Validar Redis gerenciado com TLS, autenticação, rede privada e failover.
-2. Configurar exporter Prometheus/OTLP, dashboards e alertas. Os instrumentos `System.Diagnostics.Metrics` e logs estruturados foram adicionados; backlog, idade, latência P95, tentativas, leases expirados e falhas também estão disponíveis no resumo operacional administrativo.
+2. Executar e inspecionar o workflow de validação do Collector/Prometheus e um smoke test OTLP end-to-end; Docker não está instalado no ambiente local.
 3. Implementar deduplicação por `mensagemOutboxId`/`eventoId` nos clientes reais e validar reconexão/replay em dispositivos.
 4. Revisar ACLs/ownership e preparar proposta de adoção do ledger; não executar migrations sem autorização específica.
 5. Certificar PITR, RPO e RTO.
 6. Concluir testes físicos Android/iOS, tablets, navegadores e leitores de tela.
 
-**Production permanece HOLD.** Os testes de duas instâncias, dois processos reais, crash antes do ACK, reentrega, métricas locais e baseline Neon READ ONLY estão aprovados nas execuções indicadas. Redis gerenciado/failover, exporter e alertas centralizados, deduplicação nos clientes reais, PITR/RPO/RTO e homologação física multiplataforma continuam pendentes.
+**Production permanece HOLD.** Os testes de duas instâncias, dois processos reais, crash antes do ACK, reentrega, métricas locais e baseline Neon READ ONLY estão aprovados nas execuções indicadas. Permanecem pendentes Redis gerenciado/failover, smoke test OTLP/Prometheus, deduplicação nos clientes reais, PITR/RPO/RTO e homologação física multiplataforma.

@@ -1,0 +1,30 @@
+{
+  "id": null,
+  "uid": "nea-loto-outbox",
+  "title": "NEA Loto - Outbox e SignalR",
+  "tags": ["nea-loto", "outbox", "signalr"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "description": "Fonte de dados Prometheus",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {"id":1,"title":"Mensagens pendentes","type":"timeseries","datasource":{"type":"prometheus","uid":"${DS_PROMETHEUS}"},"targets":[{"expr":"nea_outbox_messages_pending","legendFormat":"pendentes","refId":"A"}],"gridPos":{"h":8,"w":12,"x":0,"y":0}},
+    {"id":2,"title":"Idade da mensagem pendente mais antiga (s)","type":"timeseries","datasource":{"type":"prometheus","uid":"${DS_PROMETHEUS}"},"targets":[{"expr":"nea_outbox_messages_oldest_pending_age_seconds","legendFormat":"idade","refId":"A"}],"gridPos":{"h":8,"w":12,"x":12,"y":0}},
+    {"id":3,"title":"Latência P95 de publicação (ms)","type":"timeseries","datasource":{"type":"prometheus","uid":"${DS_PROMETHEUS}"},"targets":[{"expr":"nea_outbox_publish_latency_p95_milliseconds","legendFormat":"P95","refId":"A"}],"gridPos":{"h":8,"w":12,"x":0,"y":8}},
+    {"id":4,"title":"Falhas de publicação por minuto","type":"timeseries","datasource":{"type":"prometheus","uid":"${DS_PROMETHEUS}"},"targets":[{"expr":"rate(nea_outbox_publish_failures_total[5m]) * 60","legendFormat":"falhas/min","refId":"A"}],"gridPos":{"h":8,"w":12,"x":12,"y":8}},
+    {"id":5,"title":"Leases expirados","type":"timeseries","datasource":{"type":"prometheus","uid":"${DS_PROMETHEUS}"},"targets":[{"expr":"nea_outbox_leases_expired","legendFormat":"leases","refId":"A"}],"gridPos":{"h":8,"w":8,"x":0,"y":16}},
+    {"id":6,"title":"Falhas permanentes","type":"timeseries","datasource":{"type":"prometheus","uid":"${DS_PROMETHEUS}"},"targets":[{"expr":"nea_outbox_messages_permanent_failure","legendFormat":"falhas permanentes","refId":"A"}],"gridPos":{"h":8,"w":8,"x":8,"y":16}},
+    {"id":7,"title":"Idade do snapshot de métricas (s)","type":"timeseries","datasource":{"type":"prometheus","uid":"${DS_PROMETHEUS}"},"targets":[{"expr":"nea_outbox_metrics_snapshot_age_seconds","legendFormat":"idade","refId":"A"}],"gridPos":{"h":8,"w":8,"x":16,"y":16}}
+  ]
+}
