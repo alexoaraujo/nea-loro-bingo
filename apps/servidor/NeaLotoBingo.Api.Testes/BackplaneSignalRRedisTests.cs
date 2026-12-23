@@ -67,4 +67,4 @@ public sealed class BackplaneSignalRRedisTests
     }
 }
 
-public sealed class HubDistribuicaoTeste : Hub;
+public sealed class HubDistribuicaoTeste : Hub { }
