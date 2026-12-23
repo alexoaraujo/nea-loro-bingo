@@ -180,18 +180,36 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
                   FROM information_schema.sequences
                  WHERE sequence_schema='public'
             )
-            SELECT COUNT(*)::bigint,
+            SELECT tipo, COUNT(*)::bigint,
                    md5(string_agg(tipo||'|'||nome||'|'||definicao,
-                                  E'\n' ORDER BY tipo,nome,definicao))
+                                  E'\\n' ORDER BY nome,definicao))
               FROM objetos
+             GROUP BY tipo
+             ORDER BY tipo
             """;
+
+        var esperados = new Dictionary<string, (long Quantidade, string Fingerprint)>
+        {
+            ["column"] = (151, "ffe2ff42dd99c728128ec99072a88afe"),
+            ["constraint"] = (258, "54d38e760680fb0cf70b114ec75f484b"),
+            ["function"] = (7, "2f02a697b3c10f56f83143cb225795dd"),
+            ["index"] = (59, "ceece70a237797ad224af0be14c86ab1"),
+            ["trigger"] = (31, "5e03e0dc9b3069a303113fa7a57d8c27")
+        };
 
         await using var conexao = await _fonteDados.OpenConnectionAsync();
         await using var comando = new NpgsqlCommand(sql, conexao);
         await using var leitor = await comando.ExecuteReaderAsync();
-        Assert.True(await leitor.ReadAsync());
-        Assert.Equal(506L, leitor.GetInt64(0));
-        Assert.Equal("91aa7b5027f248f89d7762f5009eb726", leitor.GetString(1));
+        var encontrados = 0;
+        while (await leitor.ReadAsync())
+        {
+            var tipo = leitor.GetString(0);
+            Assert.True(esperados.TryGetValue(tipo, out var esperado), $"Categoria inesperada: {tipo}");
+            Assert.Equal(esperado.Quantidade, leitor.GetInt64(1));
+            Assert.Equal(esperado.Fingerprint, leitor.GetString(2));
+            encontrados++;
+        }
+        Assert.Equal(esperados.Count, encontrados);
     }
 
     [Fact]
