@@ -7,6 +7,7 @@ Implementação isolada em `infra/signalr-redis-outbox-multinstancia-20261223`. 
 ## Decisão técnica
 
 - O SignalR usa Redis como backplane quando `NEA_SIGNALR_REDIS_CONNECTION` está configurada.
+- Provider: `Microsoft.AspNetCore.SignalR.StackExchangeRedis` 10.0.16 para .NET 10; a versão 10.0.0 foi removida após o restore identificar advisories de segurança transitivos. A versão 10.0.16 declara MessagePack >= 2.5.303.
 - O prefixo de canal Redis é fixo por aplicação: `nea-loto-bingo`, isolando os canais deste produto no Redis compartilhado.
 - `NEA_API_INSTANCE_MODE` aceita somente `single` ou `multi`; o padrão é `single` para preservar instalações locais existentes.
 - Em modo `multi`, a API falha durante a inicialização se `NEA_SIGNALR_REDIS_CONNECTION` estiver ausente. Isso impede que uma implantação com réplicas inicie silenciosamente com backplanes locais incompatíveis.
