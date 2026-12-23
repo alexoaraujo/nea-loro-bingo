@@ -62,12 +62,14 @@ jobs:
           docker run --rm \
             -v "$PWD/infra/observabilidade/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
             -v "$PWD/infra/observabilidade/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro" \
+            --entrypoint=promtool \
             prom/prometheus:v3.13.7 \
-            promtool check config /etc/prometheus/prometheus.yml
+            check config /etc/prometheus/prometheus.yml
           docker run --rm \
             -v "$PWD/infra/observabilidade/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro" \
+            --entrypoint=promtool \
             prom/prometheus:v3.13.7 \
-            promtool check rules /etc/prometheus/alert-rules.yml
+            check rules /etc/prometheus/alert-rules.yml
 
       - name: Validar Docker Compose
         run: docker compose -f infra/observabilidade/docker-compose.yml config --quiet
