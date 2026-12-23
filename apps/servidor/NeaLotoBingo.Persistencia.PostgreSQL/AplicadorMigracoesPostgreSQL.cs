@@ -54,6 +54,34 @@ public sealed class AplicadorMigracoesPostgreSQL(NpgsqlDataSource fonteDados)
             await bloqueio.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        var papelProprietarioExiste = false;
+        await using (var verificarPapel = new NpgsqlCommand(
+            "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nea_loto_schema_owner')",
+            conexao, transacao))
+            papelProprietarioExiste = (bool)(await verificarPapel.ExecuteScalarAsync(cancellationToken) ?? false);
+
+        if (papelProprietarioExiste)
+        {
+            string papelAtual;
+            await using (var consultarPapelAtual = new NpgsqlCommand("SELECT current_user", conexao, transacao))
+                papelAtual = (string)(await consultarPapelAtual.ExecuteScalarAsync(cancellationToken)
+                    ?? throw new InvalidOperationException("Não foi possível identificar o papel PostgreSQL atual."));
+
+            if (!string.Equals(papelAtual, "nea_loto_schema_owner", StringComparison.Ordinal))
+            {
+                await using var podeAssumir = new NpgsqlCommand(
+                    "SELECT pg_has_role(current_user, 'nea_loto_schema_owner', 'SET')",
+                    conexao, transacao);
+                if (!(bool)(await podeAssumir.ExecuteScalarAsync(cancellationToken) ?? false))
+                    throw new InvalidOperationException(
+                        "O executor deve ser nea_loto_schema_owner ou possuir SET ROLE para esse papel.");
+
+                await using var assumirPapel = new NpgsqlCommand(
+                    "SET ROLE nea_loto_schema_owner", conexao, transacao);
+                await assumirPapel.ExecuteNonQueryAsync(cancellationToken);
+            }
+        }
+
         await using (var criarLedger = new NpgsqlCommand("""
             CREATE TABLE IF NOT EXISTS public.nea_schema_migrations (
                 migration_id VARCHAR(200) PRIMARY KEY,
@@ -67,6 +95,28 @@ public sealed class AplicadorMigracoesPostgreSQL(NpgsqlDataSource fonteDados)
         {
             await criarLedger.ExecuteNonQueryAsync(cancellationToken);
         }
+
+        await using (var revogarPublico = new NpgsqlCommand(
+            "REVOKE ALL PRIVILEGES ON TABLE public.nea_schema_migrations FROM PUBLIC",
+            conexao, transacao))
+            await revogarPublico.ExecuteNonQueryAsync(cancellationToken);
+
+        await using (var revogarPapeisAplicacao = new NpgsqlCommand("""
+            DO $ledger_privileges$
+            BEGIN
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nea_loto_runtime') THEN
+                    REVOKE ALL PRIVILEGES ON TABLE public.nea_schema_migrations FROM nea_loto_runtime;
+                END IF;
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nea_loto_audit_reader') THEN
+                    REVOKE ALL PRIVILEGES ON TABLE public.nea_schema_migrations FROM nea_loto_audit_reader;
+                END IF;
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nea_loto_migrator') THEN
+                    REVOKE ALL PRIVILEGES ON TABLE public.nea_schema_migrations FROM nea_loto_migrator;
+                END IF;
+            END
+            $ledger_privileges$;
+            """, conexao, transacao))
+            await revogarPapeisAplicacao.ExecuteNonQueryAsync(cancellationToken);
 
         string executor;
         await using (var consultarExecutor = new NpgsqlCommand("SELECT current_user", conexao, transacao))
