@@ -8,7 +8,7 @@ Implementação isolada em `infra/signalr-redis-outbox-multinstancia-20261223`. 
 
 - O SignalR usa Redis como backplane quando `NEA_SIGNALR_REDIS_CONNECTION` está configurada.
 - Provider: `Microsoft.AspNetCore.SignalR.StackExchangeRedis` 10.0.16 para .NET 10; a versão 10.0.0 foi removida após o restore identificar advisories de segurança transitivos. A versão 10.0.16 declara MessagePack >= 2.5.303.
-- O prefixo de canal Redis é fixo por aplicação: `nea-loto-bingo`, isolando os canais deste produto no Redis compartilhado.
+- O prefixo de canal Redis é configurável por `NEA_SIGNALR_REDIS_CHANNEL_PREFIX` (padrão `nea-loto-bingo`); cada ambiente deve usar prefixo exclusivo se compartilhar o mesmo Redis lógico, evitando fanout cruzado entre homologação e produção.
 - `NEA_API_INSTANCE_MODE` aceita somente `single` ou `multi`; o padrão é `single` para preservar instalações locais existentes.
 - Em modo `multi`, a API falha durante a inicialização se `NEA_SIGNALR_REDIS_CONNECTION` estiver ausente. Isso impede que uma implantação com réplicas inicie silenciosamente com backplanes locais incompatíveis.
 - Em produção, a conexão Redis deve usar endpoint gerenciado, autenticação, TLS, política de rede privada e segredo injetado pelo ambiente. Nenhum endpoint ou segredo real é versionado.
@@ -25,6 +25,7 @@ Para execução local de uma única instância, omitir `NEA_API_INSTANCE_MODE` (
 
 - `NEA_API_INSTANCE_MODE=multi`
 - `NEA_SIGNALR_REDIS_CONNECTION` com connection string Redis protegida e TLS quando suportado pelo provedor.
+- `NEA_SIGNALR_REDIS_CHANNEL_PREFIX` exclusivo para o ambiente, caso mais de um ambiente compartilhe o mesmo Redis lógico.
 - `NEA_DATABASE_URL` apontando para o mesmo banco PostgreSQL em todas as réplicas.
 
 Todas as réplicas precisam usar o mesmo Redis lógico e o mesmo prefixo de canal. Não habilitar modo multi sem validar conectividade, autenticação, latência, disponibilidade e política de failover do Redis.
