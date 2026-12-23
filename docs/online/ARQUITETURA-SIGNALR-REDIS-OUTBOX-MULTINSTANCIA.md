@@ -44,10 +44,10 @@ Execução [51241058402](https://github.com/alexoaraujo/nea-loto-bingo/actions/r
 
 | Suíte | Resultado |
 |---|---:|
-| PostgreSQL integração | 78/78 |
+| PostgreSQL integração | 80/80 |
 | Domínio | 42/42 |
-| API HTTP | 64/64 |
-| **Total** | **184/184** |
+| API HTTP | 66/66 |
+| **Total** | **188/188** |
 
 Os testes de catálogo e do verificador read-only da baseline também passaram. O job de backup/restore foi executado em PostgreSQL 18 descartável; não certifica restore Neon.
 
@@ -75,4 +75,4 @@ O ledger \`public.nea_schema_migrations\` ainda não existe na branch Neon. O ve
 5. Adotar o ledger na branch Neon somente após reconciliação final e aprovação específica.
 6. Certificar PITR, RPO e RTO e concluir testes multiplataforma/acessibilidade.
 
-**Production permanece HOLD.** O teste multi-instância de dois hosts completos da API e a prova de Outbox/Redis estão aprovados em CI, mas Redis gerenciado, failover, telemetria, deduplicação no cliente e recuperação Neon continuam pendentes.
+**Production permanece HOLD.** Os testes de duas instâncias, dois processos reais, crash antes do ACK, reentrega, métricas locais e baseline Neon READ ONLY estão aprovados nas execuções indicadas. Redis gerenciado/failover, exporter e alertas centralizados, deduplicação nos clientes reais, PITR/RPO/RTO e homologação física multiplataforma continuam pendentes.
