@@ -306,9 +306,10 @@ jobs:
                               Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
                       }
 
-                      var ledgerExists = (bool)(await new NpgsqlCommand(
+                      await using var ledgerCheck = new NpgsqlCommand(
                           "SELECT to_regclass('public.nea_schema_migrations') IS NOT NULL",
-                          connection, tx).ExecuteScalarAsync() ?? false);
+                          connection, tx);
+                      var ledgerExists = (bool)(await ledgerCheck.ExecuteScalarAsync() ?? false);
                       var ledgerRows = 0;
                       var divergences = new List<string>();
                       if (ledgerExists)
