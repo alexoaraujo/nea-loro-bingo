@@ -64,7 +64,10 @@ try
         Console.WriteLine($"Objetos catalogados: {resultado.ObjetosCatalogados}");
         Console.WriteLine($"Fingerprint: {resultado.Fingerprint}");
         Console.WriteLine($"Ledger existente: {resultado.LedgerExiste}; registros: {resultado.RegistrosLedger}");
-        Console.WriteLine($"Ledger consistente com os arquivos: {resultado.LedgerConsistente}");
+        if (resultado.LedgerExiste)
+            Console.WriteLine($"Ledger consistente com os arquivos: {resultado.LedgerConsistente}");
+        else
+            Console.WriteLine("Ledger ausente; validação do schema não realiza adoção nem gravação.");
         foreach (var divergencia in resultado.DivergenciasLedger)
             Console.WriteLine($"DIVERGÊNCIA {divergencia}");
         Console.WriteLine($"Baseline correspondente: {resultado.CorrespondeAoBaseline}");
