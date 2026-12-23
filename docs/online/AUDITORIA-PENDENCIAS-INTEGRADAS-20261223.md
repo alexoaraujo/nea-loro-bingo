@@ -1,0 +1,135 @@
+# Auditoria das pendencias integradas — NEA Loto Bingo Online
+
+**Data de verificacao:** 2026-12-23 UTC  
+**Branch de codigo avaliada:** `security/auth0-rbac-validation-20261221`  
+**Commit de codigo:** `1bcd88f023ba626d7e1b060c976d45f878d42b96`  
+**Branch Neon:** `homologacao-neon-20261222` (`br-long-lab-b6tjaf0o`)  
+**Banco:** `nea_loto_bingo`, PostgreSQL 18  
+**Branch deste documento:** `docs/auditoria-pendencias-integradas-20261223`
+
+## 1. Resultado executivo
+
+A integracao Auth0 + API .NET + PostgreSQL Neon + SignalR possui execucao ponta a ponta aprovada no CI. Permanecem lacunas de integridade de migrations, regra de minimo de participantes, reconexao/replay sob falha e backup/restauracao real do Neon. Este documento registra apenas evidencias verificadas; nao autoriza merge, promocao ou deploy.
+
+## 2. Evidencias positivas revalidadas
+
+| Evidencia | Resultado observado |
+|---|---|
+| Workflow 51215207227 — conexoes Runtime/Auditor e prontidao API | SUCCESS |
+| Job 158191399524 — autenticacao Runtime | PASS; TLS VerifyFull; Channel Binding Require |
+| Job 158191399524 — autenticacao Auditor | PASS; TLS VerifyFull; Channel Binding Require |
+| Job 158191399524 — privilegios Runtime | SELECT=20; INSERT=20; UPDATE=8; DELETE=0; TRUNCATE=0 |
+| Job 158191399524 — privilegios Auditor | SELECT=20; INSERT=0; UPDATE=0; DELETE=0; TRUNCATE=0 |
+| Job 158191399524 — build API | 0 warnings; 0 errors |
+| Job 158191399524 — /api/v1/prontidao | HTTP 200; banco acessivel |
+| Workflow 51215207235 — Auth0 + API + Neon + SignalR | SUCCESS |
+| Job 158191399825 — matriz integrada | Admin/Operador/Auditor replay HTTP 200; Jogador HTTP 403; WebSocket PASS nos quatro papeis |
+| Workflow 51215207433 — Auth0 real e derivacao RBAC | SUCCESS; logins e claims PASS; os endpoints de negocio retornaram 503 quando o banco foi intencionalmente omitido nesse workflow |
+
+As execucoes e logs foram consultados diretamente no GitHub Actions. Os valores de secrets nao foram lidos nem reproduzidos.
+
+## 3. Reconciliacao da divergencia de credenciais
+
+O documento `RESULTADO-TESTE-CREDENCIAIS-NEON-20261222.md` registra uma tentativa anterior com SQLSTATE `28P01` para Runtime e Auditor. Entretanto, a execucao posterior 51215207227, no mesmo commit de codigo, autenticou ambos os papeis, validou TLS/Channel Binding, validou os privilegios e iniciou a API com HTTP 200.
+
+Conclusao: a falha anterior e historica e foi superada pela execucao posterior bem-sucedida. A descricao da PR #18 ainda apresenta a falha sem destacar a revalidacao posterior; deve ser reconciliada para evitar leitura contraditoria. Nao se deve remover o registro historico da falha.
+
+## 4. Inspecao read-only da branch Neon
+
+A branch permaneceu READY durante a consulta. O catalogo retornou 20 tabelas de aplicacao no schema `public`.
+
+Consultas read-only confirmaram:
+
+- Nenhuma tabela de ledger/historico de migrations foi encontrada entre as tabelas de aplicacao.
+- A tabela `participantes_rodada` tem PK composta por `(rodada_id, usuario_sub)`, FK para `rodadas`, campos obrigatorios e checks de integridade textual/revogacao.
+- As constraints existentes em `participantes_rodada` nao expressam cardinalidade minima de dois participantes por rodada.
+- A consulta retornou dois registros de participantes na branch de homologacao. A existencia desses registros sinteticos nao comprova rejeicao de rodadas com zero ou um participante.
+- Nenhuma escrita foi executada nesta inspecao.
+
+## 5. Pendencias P0 — bloqueiam aceite integral
+
+### P0.1 — Ledger de migrations
+
+Implementar no codigo de migracao, nao apenas criar uma tabela manualmente:
+
+1. Identificador estavel e unico da migration.
+2. SHA-256 do conteudo canonico do arquivo.
+3. Registro de versao, checksum, instante UTC, duracao e identidade do executor.
+4. Aplicacao transacional quando suportada pela migration.
+5. Lock consultivo transacional para impedir duas execucoes concorrentes.
+6. Deteccao de migration ja aplicada com checksum divergente (falha fechada).
+7. Reexecucao idempotente sem duplicar efeitos.
+8. Recuperacao documentada apos interrupcao.
+9. Permissoes exclusivas do papel migrator/schema owner; runtime e auditor sem escrita no ledger.
+10. Relatorio final de migrations aplicadas, ignoradas e falhas.
+
+Aceite: executar a cadeia integral em PostgreSQL 18 descartavel, duas execucoes sequenciais e duas tentativas concorrentes; validar checksum adulterado, falha intermediaria, rollback e retomada. Comparar catalogos antes/depois e guardar logs/manifesto SHA-256.
+
+### P0.2 — Minimo de dois participantes
+
+A regra deve ser imposta no dominio e no limite transacional que inicia a rodada; nao confiar apenas na interface.
+
+Casos obrigatorios:
+- zero participantes: inicio rejeitado;
+- um participante: inicio rejeitado;
+- dois participantes distintos e ativos: inicio permitido;
+- participante duplicado: nao aumenta a contagem;
+- participante revogado/inativo: nao conta;
+- duas requisicoes concorrentes de inicio: apenas uma transicao valida;
+- participantes alterados apos inicio: regra de estado deve impedir inconsistencias.
+
+Aceite: testes unitarios do dominio, integracao PostgreSQL e API HTTP com as respostas contratuais documentadas. O teste de premiações especiais com dois jogadores nao cobre os casos negativos.
+
+## 6. Pendencias P1 — necessarias antes da homologacao integral
+
+### P1.1 — SignalR e recuperacao de eventos
+
+O teste atual comprova conexao WebSocket e replay autorizado em uma sessao; nao comprova tolerancia a interrupcao.
+
+Adicionar cenarios automatizados:
+- desconectar durante publicacao e reconectar com ultimo cursor confirmado;
+- recuperar eventos perdidos sem lacunas;
+- nao duplicar efeitos ao receber evento repetido;
+- ordenar eventos por sequencia persistida;
+- dois clientes concorrentes na mesma rodada;
+- reiniciar API durante uma publicacao;
+- duas instancias API com outbox compartilhada e distribuicao coordenada;
+- validar isolamento de grupos/salas e autorizacao apos reconexao.
+
+Aceite: demonstrar continuidade do cursor, ausencia de perda e idempotencia com logs correlacionados por rodada/evento.
+
+### P1.2 — Backup e restore Neon real
+
+O backup/restore atualmente aprovado usa PostgreSQL descartavel no CI. Nao e evidencia de backup/restore do Neon.
+
+Aceite: procedimento operacional aprovado, backup identificavel e verificavel, restauracao em branch isolada, comparacao de checksums/contagens/invariantes e medicao RPO/RTO. Nenhuma restauracao real foi iniciada nesta etapa; requer aprovacao operacional explicita.
+
+### P1.3 — Concorrencia e integridade do sorteio
+
+Testar chamadas concorrentes de sorteio, persistencia antes da publicacao, ausencia de numeros repetidos, sequencia monotona, recuperacao apos falha entre commit e broadcast, e consistencia do outbox.
+
+### P1.4 — Acessibilidade e multiplataforma
+
+Executar matriz em navegadores desktop/mobile e dispositivos reais; validar teclado, leitor de tela, contraste, zoom, orientacao, conexao instavel e telas de painel.
+
+## 7. Governanca e limites desta etapa
+
+- Nenhuma migration ou dado foi escrito na branch Neon nesta auditoria.
+- Nenhuma alteracao foi feita na branch Neon `main`.
+- Nenhum merge foi realizado.
+- PR #18 e PR #16 permanecem Draft.
+- Nenhum deploy foi iniciado.
+- Production permanece **HOLD**.
+
+## 8. Proxima sequencia tecnica
+
+1. Localizar e revisar os pontos exatos de entrada do executor de migrations e do inicio/transicao de rodada no repositorio.
+2. Implementar ledger e testes no branch de trabalho isolado.
+3. Implementar a validacao de dois participantes no dominio/API e testes negativos.
+4. Executar CI completo em PostgreSQL 18 descartavel.
+5. Executar reconexao/replay e concorrencia com instrumentacao.
+6. Atualizar a descricao da PR #18 para reconciliar o erro historico 28P01 com a revalidacao posterior PASS.
+7. Solicitar aprovacao operacional especifica antes de backup/restore real do Neon.
+8. Manter Production HOLD ate todos os criterios e aceite formal.
+
+**Status final desta auditoria: integracao basica PASS; homologacao integral PENDENTE; Production HOLD.**
