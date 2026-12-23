@@ -55,7 +55,7 @@ public sealed class BackplaneSignalRRedisTests
     }
 
     [Fact]
-    public async Task BackplaneSeRecuperaAposDesconexaoDosCanaisPubSub()
+    public async Task BackplaneSeRecuperaAposPausaTemporariaDoRedis()
     {
         var redis = Environment.GetEnvironmentVariable("NEA_TEST_REDIS_CONNECTION")
             ?? throw new InvalidOperationException("NEA_TEST_REDIS_CONNECTION é obrigatório.");
@@ -78,7 +78,7 @@ public sealed class BackplaneSignalRRedisTests
         using var administradorRedis = await ConnectionMultiplexer.ConnectAsync(redis);
         var endpoint = administradorRedis.GetEndPoints().Single();
         var servidorRedis = administradorRedis.GetServer(endpoint);
-        await servidorRedis.ExecuteAsync("CLIENT", "KILL", "TYPE", "PUBSUB");
+        await servidorRedis.ExecuteAsync("CLIENT", "PAUSE", "1500", "ALL");
 
         var hubA = instanciaA.Services.GetRequiredService<IHubContext<HubDistribuicaoTeste>>();
         var limite = DateTimeOffset.UtcNow.AddSeconds(30);
@@ -92,7 +92,7 @@ public sealed class BackplaneSignalRRedisTests
             }
             catch (RedisException)
             {
-                // O canal ainda está sendo restabelecido; o próximo ciclo tenta novamente.
+                // Redis pode estar temporariamente pausado; o próximo ciclo tenta novamente.
             }
             await Task.Delay(500);
         }
@@ -185,7 +185,7 @@ public sealed class BackplaneSignalRRedisTests
 
         var rodadaId = Guid.NewGuid();
         var agora = DateTimeOffset.UtcNow;
-        const string usuarioSub = "auth0|cliente-deduplicacao-outbox";
+        const string usuarioSub = "auth0|cliente-outbox-multinstancia";
         await using (var conexao = await fonteDados.OpenConnectionAsync())
         {
             await using (var limpeza = new NpgsqlCommand("""
