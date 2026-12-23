@@ -17,7 +17,7 @@ Implementação em branch isolada \`infra/signalr-redis-outbox-multinstancia-202
 
 Cada réplica executa \`PublicadorOutboxSignalR\`. A reserva concorrente usa \`FOR UPDATE SKIP LOCKED\`, identificador do publicador e lease no PostgreSQL. A confirmação é persistida após o envio ao SignalR.
 
-A entrega é **pelo menos uma vez**, não exatamente uma vez. Se o processo cair depois do envio e antes do ACK, o lease expira e outra réplica pode reenviar. O envelope preserva \`eventoId\`/ID imutável da mensagem. Consumidores devem deduplicar por esse ID; o teste comprova que duas entregas físicas têm o mesmo ID e que um consumidor de referência produz um único efeito lógico. A deduplicação ainda precisa ser integrada e validada no cliente real.
+A entrega é **pelo menos uma vez**, não exatamente uma vez. Se houver interrupção depois do envio e antes do ACK, o lease expira e outra réplica pode reenviar. A CI atual exercita essa janela por expiração controlada do lease; ainda não encerra um processo de sistema operacional nesse ponto. O envelope preserva \`eventoId\`/ID imutável da mensagem. Consumidores devem deduplicar por esse ID; o teste comprova que duas entregas físicas têm o mesmo ID e que um consumidor de referência produz um único efeito lógico. A deduplicação ainda precisa ser integrada e validada no cliente real.
 
 O PostgreSQL continua sendo a fonte de verdade e o histórico persistido. Redis transporta a distribuição entre conexões e réplicas; não substitui a Outbox nem o replay persistido.
 
@@ -36,7 +36,7 @@ Testes:
 4. \`FalhaAposEnvioAntesDoAckReentregaMesmoEventoParaDeduplicacao\`: simula queda depois do envio e antes do ACK; o lease expira, a mensagem é reentregue com o mesmo ID e o consumidor de referência deduplica.
 5. \`DuasInstanciasCompletasProgramCompartilhamOutboxEBackplane\`: duas instâncias de \`Program.cs\` completo via \`WebApplicationFactory\`, com pipeline e rotas reais, esquema de autenticação de teste, dois trabalhadores Outbox, PostgreSQL e Redis compartilhados. O cliente autenticado conectado à instância B recebe a bola persistida. Health e readiness das duas instâncias também são verificados.
 
-O teste completo de Program usa TestServer/WebApplicationFactory, não dois processos de sistema operacional nem OIDC real. O OIDC real é verificado separadamente pelos workflows Auth0.
+O teste completo de Program usa duas instâncias WebApplicationFactory/TestServer no mesmo processo, não dois processos de sistema operacional. O esquema de autenticação é de teste; OIDC real é verificado separadamente pelos workflows Auth0. O OIDC real é verificado separadamente pelos workflows Auth0.
 
 ### CI completo do servidor
 
