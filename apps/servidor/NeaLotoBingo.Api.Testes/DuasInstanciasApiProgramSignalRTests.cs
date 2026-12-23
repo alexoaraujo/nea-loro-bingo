@@ -134,6 +134,7 @@ public sealed class DuasInstanciasApiProgramSignalRTests
                 await Task.Delay(100);
         }
         Assert.True(publicada, "A Outbox não foi confirmada como publicada pelas instâncias completas da API.");
+        await clienteB.StopAsync();
     }
 
 
