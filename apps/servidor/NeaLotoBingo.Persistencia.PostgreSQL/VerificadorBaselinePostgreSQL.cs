@@ -96,6 +96,35 @@ public sealed class VerificadorBaselinePostgreSQL(NpgsqlDataSource fonteDados)
             "SET TRANSACTION READ ONLY", conexao, transacao))
             await somenteLeitura.ExecuteNonQueryAsync(cancellationToken);
 
+        bool papelProprietarioExiste;
+        await using (var verificarPapel = new NpgsqlCommand(
+            "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nea_loto_schema_owner')",
+            conexao, transacao))
+            papelProprietarioExiste = (bool)(await verificarPapel.ExecuteScalarAsync(cancellationToken) ?? false);
+
+        if (papelProprietarioExiste)
+        {
+            string papelAtual;
+            await using (var consultarPapelAtual = new NpgsqlCommand(
+                "SELECT current_user", conexao, transacao))
+                papelAtual = (string)(await consultarPapelAtual.ExecuteScalarAsync(cancellationToken)
+                    ?? throw new InvalidOperationException("Não foi possível identificar o papel PostgreSQL atual."));
+
+            if (!string.Equals(papelAtual, "nea_loto_schema_owner", StringComparison.Ordinal))
+            {
+                await using var podeAssumir = new NpgsqlCommand(
+                    "SELECT pg_has_role(current_user, 'nea_loto_schema_owner', 'SET')",
+                    conexao, transacao);
+                if (!(bool)(await podeAssumir.ExecuteScalarAsync(cancellationToken) ?? false))
+                    throw new InvalidOperationException(
+                        "O verificador exige nea_loto_schema_owner ou associação SET a esse papel.");
+
+                await using var assumirPapel = new NpgsqlCommand(
+                    "SET ROLE nea_loto_schema_owner", conexao, transacao);
+                await assumirPapel.ExecuteNonQueryAsync(cancellationToken);
+            }
+        }
+
         long quantidadeObjetos;
         string fingerprint;
         await using (var comando = new NpgsqlCommand(SqlFingerprint, conexao, transacao))
