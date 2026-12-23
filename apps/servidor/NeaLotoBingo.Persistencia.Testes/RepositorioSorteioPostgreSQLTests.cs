@@ -62,61 +62,398 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         _painelPublico = new RepositorioPainelPublicoPostgreSQL(_fonteDados, _apuracao);
         _reivindicacoes = new RepositorioReivindicacoesGanhadorPostgreSQL(_fonteDados);
 
-        await using var conexao = await _fonteDados.OpenConnectionAsync();
-        await using (var bloqueio = new NpgsqlCommand(
-            "SELECT pg_advisory_lock(20261220, 20)", conexao))
-        {
-            await bloqueio.ExecuteNonQueryAsync();
-        }
+        var diretorioMigracoes = AppContext.BaseDirectory;
+        var aplicador = new AplicadorMigracoesPostgreSQL(_fonteDados);
+        var resultadoMigracoes = await aplicador.AplicarAsync(diretorioMigracoes);
+        if (resultadoMigracoes.Count != 22)
+            throw new InvalidOperationException($"Esperadas 22 migrations; encontradas {resultadoMigracoes.Count}.");
 
-        try
-        {
-            await using (var historico = new NpgsqlCommand(
-                """
-                CREATE TABLE IF NOT EXISTS public.nea_test_migrations (
-                    migration_name VARCHAR(200) PRIMARY KEY,
-                    applied_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW()
-                )
-                """, conexao))
-            {
-                await historico.ExecuteNonQueryAsync();
-            }
-
-            foreach (var migrationPath in Directory.GetFiles(AppContext.BaseDirectory, "*.sql")
-                         .OrderBy(Path.GetFileName, StringComparer.Ordinal))
-            {
-                var nome = Path.GetFileName(migrationPath);
-                await using (var consulta = new NpgsqlCommand(
-                    "SELECT EXISTS (SELECT 1 FROM public.nea_test_migrations WHERE migration_name = @nome)",
-                    conexao))
-                {
-                    consulta.Parameters.AddWithValue("nome", nome);
-                    if ((bool)(await consulta.ExecuteScalarAsync() ?? false))
-                        continue;
-                }
-
-                var migration = await File.ReadAllTextAsync(migrationPath);
-                await using (var comando = new NpgsqlCommand(migration, conexao))
-                    await comando.ExecuteNonQueryAsync();
-
-                await using var registro = new NpgsqlCommand(
-                    "INSERT INTO public.nea_test_migrations (migration_name) VALUES (@nome)",
-                    conexao);
-                registro.Parameters.AddWithValue("nome", nome);
-                await registro.ExecuteNonQueryAsync();
-            }
-        }
-        finally
-        {
-            await using var desbloqueio = new NpgsqlCommand(
-                "SELECT pg_advisory_unlock(20261220, 20)", conexao);
-            await desbloqueio.ExecuteNonQueryAsync();
-        }
     }
 
     public async Task DisposeAsync()
     {
         await _fonteDados.DisposeAsync();
+    }
+
+    private static async Task<T> ScalarAsync<T>(NpgsqlConnection conexao, string sql)
+    {
+        await using var comando = new NpgsqlCommand(sql, conexao);
+        var valor = await comando.ExecuteScalarAsync();
+        return (T)Convert.ChangeType(valor!, typeof(T));
+    }
+
+    [Fact]
+    public async Task LedgerMigrationsValidaChecksumIdempotenciaEConcorrencia()
+    {
+        var aplicador = new AplicadorMigracoesPostgreSQL(_fonteDados);
+        var diretorio = AppContext.BaseDirectory;
+        var primeira = await aplicador.AplicarAsync(diretorio);
+        Assert.Equal(22, primeira.Count);
+        Assert.All(primeira, item => Assert.False(item.AplicadaNestaExecucao));
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        var quantidadeAntes = await ScalarAsync<long>(
+            conexao, "SELECT COUNT(*) FROM public.nea_schema_migrations;");
+        Assert.Equal(22L, quantidadeAntes);
+
+        var nome = primeira[0].Identificador;
+        var checksumOriginal = primeira[0].ChecksumSha256;
+        await using (var adulterar = new NpgsqlCommand("""
+            UPDATE public.nea_schema_migrations
+               SET checksum_sha256 = repeat('0', 64)
+             WHERE migration_id = @id
+            """, conexao))
+        {
+            adulterar.Parameters.AddWithValue("id", nome);
+            Assert.Equal(1, await adulterar.ExecuteNonQueryAsync());
+        }
+
+        try
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => aplicador.AplicarAsync(diretorio));
+        }
+        finally
+        {
+            await using var restaurar = new NpgsqlCommand("""
+                UPDATE public.nea_schema_migrations
+                   SET checksum_sha256 = @checksum
+                 WHERE migration_id = @id
+                """, conexao);
+            restaurar.Parameters.AddWithValue("checksum", checksumOriginal);
+            restaurar.Parameters.AddWithValue("id", nome);
+            await restaurar.ExecuteNonQueryAsync();
+        }
+
+        var execucoesConcorrentes = await Task.WhenAll(
+            aplicador.AplicarAsync(diretorio),
+            aplicador.AplicarAsync(diretorio));
+        Assert.All(execucoesConcorrentes.SelectMany(x => x),
+            item => Assert.False(item.AplicadaNestaExecucao));
+
+        var quantidadeDepois = await ScalarAsync<long>(
+            conexao, "SELECT COUNT(*) FROM public.nea_schema_migrations;");
+        Assert.Equal(quantidadeAntes, quantidadeDepois);
+    }
+
+    [Fact]
+    public async Task BaselineCatalogoPublicoCorrespondeAsVinteEDuasMigrations()
+    {
+        const string sql = """
+            WITH objetos AS (
+                SELECT 'column'::text AS tipo, table_name||'.'||column_name AS nome,
+                       ordinal_position::text||'|'||data_type||'|'||udt_name||'|'||
+                       is_nullable||'|'||COALESCE(column_default,'') AS definicao
+                  FROM information_schema.columns
+                 WHERE table_schema='public' AND table_name <> 'nea_schema_migrations'
+                UNION ALL
+                SELECT 'constraint', c.relname||'.'||con.conname,
+                       con.contype::text||'|'||pg_get_constraintdef(con.oid)
+                  FROM pg_constraint con
+                  JOIN pg_class c ON c.oid=con.conrelid
+                  JOIN pg_namespace n ON n.oid=c.relnamespace
+                 WHERE n.nspname='public' AND c.relname <> 'nea_schema_migrations'
+                UNION ALL
+                SELECT 'index', tablename||'.'||indexname, indexdef
+                  FROM pg_indexes
+                 WHERE schemaname='public' AND tablename <> 'nea_schema_migrations'
+                UNION ALL
+                SELECT 'function', p.proname||'('||pg_get_function_identity_arguments(p.oid)||')',
+                       pg_get_functiondef(p.oid)
+                  FROM pg_proc p
+                  JOIN pg_namespace n ON n.oid=p.pronamespace
+                 WHERE n.nspname='public' AND p.prokind IN ('f','p')
+                UNION ALL
+                SELECT 'trigger', event_object_table||'.'||trigger_name,
+                       action_timing||'|'||event_manipulation||'|'||action_statement
+                  FROM information_schema.triggers
+                 WHERE trigger_schema='public'
+                   AND event_object_table <> 'nea_schema_migrations'
+                UNION ALL
+                SELECT 'view', table_name, COALESCE(view_definition,'')
+                  FROM information_schema.views
+                 WHERE table_schema='public'
+                UNION ALL
+                SELECT 'sequence', sequence_name,
+                       data_type||'|'||start_value||'|'||minimum_value||'|'||
+                       maximum_value||'|'||increment
+                  FROM information_schema.sequences
+                 WHERE sequence_schema='public'
+            )
+            SELECT tipo, COUNT(*)::bigint,
+                   md5(string_agg(tipo||'|'||nome||'|'||definicao,
+                                  E'\n' ORDER BY nome,definicao))
+              FROM objetos
+             GROUP BY tipo
+             ORDER BY tipo
+            """;
+
+        var esperados = new Dictionary<string, (long Quantidade, string Fingerprint)>
+        {
+            ["column"] = (151, "ffe2ff42dd99c728128ec99072a88afe"),
+            ["constraint"] = (258, "54d38e760680fb0cf70b114ec75f484b"),
+            ["function"] = (7, "2f02a697b3c10f56f83143cb225795dd"),
+            ["index"] = (59, "ceece70a237797ad224af0be14c86ab1"),
+            ["trigger"] = (31, "5e03e0dc9b3069a303113fa7a57d8c27")
+        };
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(sql, conexao);
+        await using var leitor = await comando.ExecuteReaderAsync();
+        var encontrados = 0;
+        while (await leitor.ReadAsync())
+        {
+            var tipo = leitor.GetString(0);
+            Assert.True(esperados.TryGetValue(tipo, out var esperado), $"Categoria inesperada: {tipo}");
+            Assert.Equal(esperado.Quantidade, leitor.GetInt64(1));
+            Assert.Equal(esperado.Fingerprint, leitor.GetString(2));
+            encontrados++;
+        }
+        Assert.Equal(esperados.Count, encontrados);
+    }
+
+    [Fact]
+    public async Task VerificadorBaselineEReadOnlyEReconheceLedgerCompleto()
+    {
+        var verificador = new VerificadorBaselinePostgreSQL(_fonteDados);
+        var resultado = await verificador.VerificarAsync(AppContext.BaseDirectory);
+
+        Assert.True(resultado.CorrespondeAoBaseline);
+        Assert.Equal(22, resultado.QuantidadeMigrations);
+        Assert.Equal(506L, resultado.ObjetosCatalogados);
+        Assert.Equal(VerificadorBaselinePostgreSQL.FingerprintEsperado, resultado.Fingerprint);
+        Assert.True(resultado.LedgerExiste);
+        Assert.Equal(22L, resultado.RegistrosLedger);
+        Assert.True(resultado.LedgerConsistente);
+        Assert.Empty(resultado.DivergenciasLedger);
+        Assert.Equal(22, resultado.Migrations.Count);
+    }
+
+    [Fact]
+    public async Task VerificadorRejeitaChecksumDivergenteNoLedgerSemAlterarSchema()
+    {
+        const string identificador = "001_fundacao_sorteio.sql";
+        var caminho = Path.Combine(AppContext.BaseDirectory, "Migrations", identificador);
+        var checksumOriginal = Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(
+                await File.ReadAllBytesAsync(caminho))).ToLowerInvariant();
+        var checksumIncorreto = new string('0', 64);
+        Assert.NotEqual(checksumOriginal, checksumIncorreto);
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var alterar = new NpgsqlCommand("""
+            UPDATE public.nea_schema_migrations
+               SET checksum_sha256 = @incorreto
+             WHERE migration_id = @id
+            """, conexao))
+        {
+            alterar.Parameters.AddWithValue("incorreto", checksumIncorreto);
+            alterar.Parameters.AddWithValue("id", identificador);
+            Assert.Equal(1, await alterar.ExecuteNonQueryAsync());
+        }
+
+        try
+        {
+            var verificador = new VerificadorBaselinePostgreSQL(_fonteDados);
+            var resultado = await verificador.VerificarAsync(AppContext.BaseDirectory);
+
+            Assert.False(resultado.CorrespondeAoBaseline);
+            Assert.False(resultado.LedgerConsistente);
+            Assert.Contains(resultado.DivergenciasLedger,
+                item => item.Contains(identificador, StringComparison.Ordinal)
+                    && item.Contains("Checksum divergente", StringComparison.Ordinal));
+            Assert.Equal(506L, resultado.ObjetosCatalogados);
+            Assert.Equal(VerificadorBaselinePostgreSQL.FingerprintEsperado, resultado.Fingerprint);
+        }
+        finally
+        {
+            await using var conexao = await _fonteDados.OpenConnectionAsync();
+            await using var restaurar = new NpgsqlCommand("""
+                UPDATE public.nea_schema_migrations
+                   SET checksum_sha256 = @checksum
+                 WHERE migration_id = @id
+                """, conexao);
+            restaurar.Parameters.AddWithValue("checksum", checksumOriginal);
+            restaurar.Parameters.AddWithValue("id", identificador);
+            Assert.Equal(1, await restaurar.ExecuteNonQueryAsync());
+        }
+    }
+
+    [Fact]
+    public async Task ResumoOutboxExponeIdadeLatenciaTentativasELeases()
+    {
+        var rodadaId = Guid.NewGuid();
+        var agora = DateTimeOffset.UtcNow;
+        var reservaEm = agora.AddMinutes(1);
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        {
+            await using (var rodada = new NpgsqlCommand(
+                "INSERT INTO rodadas (id, estado) VALUES (@id, 'ABERTA')", conexao))
+            {
+                rodada.Parameters.AddWithValue("id", rodadaId);
+                await rodada.ExecuteNonQueryAsync();
+            }
+
+            await using (var participantes = new NpgsqlCommand("""
+                INSERT INTO participantes_rodada
+                    (rodada_id, usuario_sub, associado_por, associado_em_utc)
+                VALUES
+                    (@id, @usuario, 'e2e|telemetria-outbox', @agora),
+                    (@id, 'auth0|segundo-jogador-telemetria', 'e2e|telemetria-outbox', @agora)
+                """, conexao))
+            {
+                participantes.Parameters.AddWithValue("id", rodadaId);
+                participantes.Parameters.AddWithValue("usuario", $"auth0|telemetria-{Guid.NewGuid():N}");
+                participantes.Parameters.AddWithValue("agora", agora);
+                await participantes.ExecuteNonQueryAsync();
+            }
+        }
+
+        var sorteio = new RepositorioSorteioPostgreSQL(_fonteDados);
+        for (var numero = 68; numero <= 70; numero++)
+        {
+            await sorteio.PersistirProximaBolaAsync(
+                rodadaId, numero, $"outbox-telemetria-{Guid.NewGuid():N}",
+                agora, CancellationToken.None);
+        }
+
+        const string publicador = "worker-telemetria-resumo";
+        var outbox = new RepositorioOutboxPostgreSQL(_fonteDados);
+        var lote = await outbox.ReservarLoteAsync(
+            publicador, 3, TimeSpan.FromMinutes(10),
+            reservaEm, CancellationToken.None);
+        Assert.Equal(3, lote.Count);
+
+        Assert.True(await outbox.MarcarPublicadaAsync(
+            lote[0].Id, publicador, reservaEm.AddSeconds(1), CancellationToken.None));
+
+        Assert.True(await outbox.RegistrarFalhaAsync(
+            lote[1].Id, publicador, "falha de telemetria controlada",
+            CancellationToken.None, reservaEm.AddSeconds(2),
+            maxTentativas: 10,
+            atrasoBase: TimeSpan.FromMilliseconds(1),
+            atrasoMaximo: TimeSpan.FromSeconds(1)));
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var expirar = new NpgsqlCommand("""
+            UPDATE outbox_mensagens
+               SET reservada_ate_utc = @expirada
+             WHERE id = @id AND reservada_por = @publicador
+            """, conexao))
+        {
+            expirar.Parameters.AddWithValue("expirada", reservaEm.AddSeconds(1));
+            expirar.Parameters.AddWithValue("id", lote[2].Id);
+            expirar.Parameters.AddWithValue("publicador", publicador);
+            Assert.Equal(1, await expirar.ExecuteNonQueryAsync());
+        }
+
+        var resumo = await outbox.ObterResumoOperacionalAsync(
+            reservaEm.AddSeconds(10), CancellationToken.None);
+
+        Assert.True(resumo.Pendentes >= 2);
+        Assert.True(resumo.ReservadasAtivas >= 0);
+        Assert.True(resumo.DisponiveisParaPublicacao >= 2);
+        Assert.True(resumo.FalhasPermanentes >= 0);
+        Assert.True(resumo.MensagemPendenteMaisAntigaUtc.HasValue);
+        Assert.True(resumo.IdadeMensagemPendenteMaisAntigaSegundos!.Value >= 0);
+        Assert.NotNull(resumo.P95LatenciaPublicacaoMs24h);
+        Assert.True(resumo.P95LatenciaPublicacaoMs24h!.Value >= 0);
+        Assert.NotNull(resumo.MediaTentativas24h);
+        // A média global das últimas 24h pode incluir mensagens ainda não tentadas (0).
+        // O teste garante que a métrica existe e não produz valores negativos.
+        Assert.True(resumo.MediaTentativas24h!.Value >= 0);
+        Assert.True(resumo.ReservasExpiradas >= 1);
+        Assert.True(resumo.FalhasComErro24h >= 1);
+    }
+
+    [Fact]
+    public async Task FalhaDeMigrationReverteDDLRegistroEPermiteRetomada()
+    {
+        var diretorioTemporario = Path.Combine(
+            Path.GetTempPath(), $"nea-migrations-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(diretorioTemporario);
+
+        try
+        {
+            foreach (var origem in Directory.GetFiles(AppContext.BaseDirectory, "*.sql")
+                         .Where(path => System.Text.RegularExpressions.Regex.IsMatch(
+                             Path.GetFileName(path), @"^\d{3,}_.+\.sql$")))
+            {
+                File.Copy(origem, Path.Combine(diretorioTemporario, Path.GetFileName(origem)));
+            }
+
+            var migrationFalha = Path.Combine(diretorioTemporario, "023_falha_controlada.sql");
+            await File.WriteAllTextAsync(migrationFalha, """
+                CREATE TABLE public.nea_migration_atomicity_probe (
+                    id INTEGER PRIMARY KEY
+                );
+                SELECT 1 / 0;
+                """);
+
+            var aplicador = new AplicadorMigracoesPostgreSQL(_fonteDados);
+            await Assert.ThrowsAsync<PostgresException>(
+                () => aplicador.AplicarAsync(diretorioTemporario));
+
+            await using var conexao = await _fonteDados.OpenConnectionAsync();
+            var tabelaCriada = await ScalarAsync<bool>(
+                conexao,
+                "SELECT to_regclass('public.nea_migration_atomicity_probe') IS NOT NULL;");
+            Assert.False(tabelaCriada);
+
+            var registroParcial = await ScalarAsync<long>(
+                conexao,
+                "SELECT COUNT(*) FROM public.nea_schema_migrations WHERE migration_id = '023_falha_controlada.sql';");
+            Assert.Equal(0L, registroParcial);
+
+            File.Delete(migrationFalha);
+            var retomada = await aplicador.AplicarAsync(diretorioTemporario);
+            Assert.Equal(22, retomada.Count);
+            Assert.All(retomada, item => Assert.False(item.AplicadaNestaExecucao));
+        }
+        finally
+        {
+            Directory.Delete(diretorioTemporario, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task TransicaoParaSorteandoExigeDoisJogadoresDistintosEAtivos()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await _rodadas.CriarAsync(
+            "oidc|operador-minimo-transicao", agora, CancellationToken.None);
+
+        await _rodadas.TransicionarAsync(
+            rodadaId, EstadoRodada.Pronta, "Preparar.", "oidc|operador-minimo-transicao",
+            false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, EstadoRodada.Aberta, "Abrir.", "oidc|operador-minimo-transicao",
+            false, agora.AddSeconds(2), CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _rodadas.TransicionarAsync(
+                rodadaId, EstadoRodada.Sorteando, "Iniciar sem jogadores.",
+                "oidc|operador-minimo-transicao", false, agora.AddSeconds(3), CancellationToken.None));
+
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|minimo-transicao-1", "oidc|operador-minimo-transicao",
+            agora.AddSeconds(4), CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _rodadas.TransicionarAsync(
+                rodadaId, EstadoRodada.Sorteando, "Iniciar com um jogador.",
+                "oidc|operador-minimo-transicao", false, agora.AddSeconds(5), CancellationToken.None));
+
+        await _participacoes.AssociarAsync(
+            rodadaId, "oidc|minimo-transicao-2", "oidc|operador-minimo-transicao",
+            agora.AddSeconds(6), CancellationToken.None);
+
+        var transicao = await _rodadas.TransicionarAsync(
+            rodadaId, EstadoRodada.Sorteando, "Iniciar com dois jogadores.",
+            "oidc|operador-minimo-transicao", false, agora.AddSeconds(7), CancellationToken.None);
+
+        Assert.Equal(EstadoRodada.Sorteando, transicao.EstadoAtual);
+        Assert.Equal("SORTEANDO", await ObterEstadoAsync(rodadaId));
     }
 
     [Fact]

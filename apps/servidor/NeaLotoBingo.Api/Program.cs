@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.IdentityModel.Tokens;
@@ -21,8 +21,42 @@ using NeaLotoBingo.Dominio.Sorteio;
 using NeaLotoBingo.Persistencia.PostgreSQL;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 using Npgsql;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
 
 var construtor = WebApplication.CreateBuilder(args);
+
+var valorOtlpHabilitado = construtor.Configuration["NEA_OTEL_METRICS_ENABLED"];
+var otlpHabilitado = string.IsNullOrWhiteSpace(valorOtlpHabilitado)
+    ? false
+    : bool.TryParse(valorOtlpHabilitado, out var otlpInterpretado)
+        ? otlpInterpretado
+        : throw new InvalidOperationException("NEA_OTEL_METRICS_ENABLED deve ser 'true' ou 'false'.");
+
+if (otlpHabilitado)
+{
+    MetricasOutbox.Inicializar();
+    var endpointOtlp = construtor.Configuration["OTEL_EXPORTER_OTLP_METRICS_ENDPOINT"]
+        ?? construtor.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"];
+
+    if (!Uri.TryCreate(endpointOtlp, UriKind.Absolute, out var uriOtlp) ||
+        (uriOtlp.Scheme != Uri.UriSchemeHttps && uriOtlp.Scheme != Uri.UriSchemeHttp))
+    {
+        throw new InvalidOperationException(
+            "OTLP habilitado exige OTEL_EXPORTER_OTLP_METRICS_ENDPOINT ou OTEL_EXPORTER_OTLP_ENDPOINT válido.");
+    }
+
+    if (construtor.Environment.IsProduction() && uriOtlp.Scheme != Uri.UriSchemeHttps)
+    {
+        throw new InvalidOperationException("OTLP em Production exige endpoint HTTPS.");
+    }
+
+    construtor.Services.AddOpenTelemetry()
+        .ConfigureResource(recurso => recurso.AddService("nea-loto-bingo-api"))
+        .WithMetrics(metricas => metricas
+            .AddMeter(MetricasOutbox.NomeMeter)
+            .AddOtlpExporter());
+}
 
 construtor.Services.AddOpenApi();
 
@@ -47,6 +81,8 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
     construtor.Services.AddSingleton<RepositorioEventosRodadaPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioOutboxPostgreSQL>();
     construtor.Services.AddHostedService<PublicadorOutboxSignalR>();
+    if (otlpHabilitado)
+        construtor.Services.AddHostedService<ColetorMetricasOutbox>();
     construtor.Services.AddHostedService<TrabalhadorAgendamentoRodadas>();
 }
 
@@ -126,7 +162,7 @@ construtor.Services.AddAuthorization(opcoes =>
         politica.RequireAuthenticatedUser().RequireRole("administrador", "auditor"));
 });
 
-construtor.Services.AddSignalR();
+ConfiguracaoSignalR.Adicionar(construtor.Services, construtor.Configuration, construtor.Environment);
 construtor.Services.AddSingleton<IUserIdProvider, IdentificadorSignalRPorSub>();
 
 var aplicacao = construtor.Build();

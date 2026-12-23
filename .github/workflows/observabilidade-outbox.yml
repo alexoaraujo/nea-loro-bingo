@@ -1,0 +1,134 @@
+﻿name: Observabilidade Outbox — Collector e Prometheus
+
+on:
+  push:
+    branches:
+      - infra/signalr-redis-outbox-multinstancia-20261223
+    paths:
+      - "infra/observabilidade/**"
+      - "apps/servidor/NeaLotoBingo.Api/**"
+      - "apps/servidor/NeaLotoBingo.Api.Testes/**"
+      - ".github/workflows/observabilidade-outbox.yml"
+  pull_request:
+    paths:
+      - "infra/observabilidade/**"
+      - "apps/servidor/NeaLotoBingo.Api/**"
+      - "apps/servidor/NeaLotoBingo.Api.Testes/**"
+      - ".github/workflows/observabilidade-outbox.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validar-observabilidade:
+    name: Validar Collector, Prometheus, regras e dashboard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Validar configuração OpenTelemetry Collector (Development)
+        run: |
+          docker run --rm \
+            -v "$PWD/infra/observabilidade/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro" \
+            otel/opentelemetry-collector-contrib:0.167.0 \
+            validate --config=/etc/otelcol-contrib/config.yaml
+
+      - name: Criar certificado efêmero para validar configuração Production
+        run: |
+          mkdir -p "$RUNNER_TEMP/otel-tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -keyout "$RUNNER_TEMP/otel-tls/tls.key" \
+            -out "$RUNNER_TEMP/otel-tls/tls.crt" \
+            -subj "/CN=otel-collector-validation"
+
+      - name: Validar configuração OpenTelemetry Collector (Production)
+        run: |
+          docker run --rm \
+            -e NEA_OTEL_RECEIVER_CERT_FILE=/tls/tls.crt \
+            -e NEA_OTEL_RECEIVER_KEY_FILE=/tls/tls.key \
+            -v "$PWD/infra/observabilidade/otel-collector.production.yaml:/etc/otelcol-contrib/config.yaml:ro" \
+            -v "$RUNNER_TEMP/otel-tls:/tls:ro" \
+            otel/opentelemetry-collector-contrib:0.167.0 \
+            validate --config=/etc/otelcol-contrib/config.yaml
+
+      - name: Validar configuração e regras Prometheus
+        run: |
+          docker run --rm \
+            -v "$PWD/infra/observabilidade/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+            -v "$PWD/infra/observabilidade/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro" \
+            --entrypoint=promtool \
+            prom/prometheus:v3.13.7 \
+            check config /etc/prometheus/prometheus.yml
+          docker run --rm \
+            -v "$PWD/infra/observabilidade/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro" \
+            --entrypoint=promtool \
+            prom/prometheus:v3.13.7 \
+            check rules /etc/prometheus/alert-rules.yml
+
+      - name: Validar Docker Compose
+        run: docker compose -f infra/observabilidade/docker-compose.yml config --quiet
+
+      - name: Validar JSON do dashboard Grafana
+        run: python -c "import json,pathlib; json.loads(pathlib.Path('infra/observabilidade/grafana-dashboard-outbox.json').read_text(encoding='utf-8')); print('GRAFANA_DASHBOARD_JSON_OK')"
+
+      - name: Restaurar e compilar API
+        run: |
+          dotnet restore apps/servidor/NeaLotoBingo.Api/NeaLotoBingo.Api.csproj
+          dotnet build apps/servidor/NeaLotoBingo.Api/NeaLotoBingo.Api.csproj -c Release --no-restore
+
+      - name: Subir Collector e Prometheus locais
+        run: docker compose -f infra/observabilidade/docker-compose.yml up -d
+
+      - name: Smoke test OTLP até Prometheus
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ASPNETCORE_ENVIRONMENT=Development
+          export ASPNETCORE_URLS=http://127.0.0.1:5088
+          export NEA_OTEL_METRICS_ENABLED=true
+          export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317
+          export OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+          export OTEL_METRIC_EXPORT_INTERVAL=5000
+
+          dotnet run --no-build --no-launch-profile -c Release --project apps/servidor/NeaLotoBingo.Api/NeaLotoBingo.Api.csproj \
+            > "$RUNNER_TEMP/nea-loto-api.log" 2>&1 &
+          api_pid=$!
+
+          cleanup() {
+            kill "$api_pid" 2>/dev/null || true
+            docker compose -f infra/observabilidade/docker-compose.yml down -v
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 60); do
+            if curl --connect-timeout 2 --max-time 3 -fsS http://127.0.0.1:5088/api/v1/saude >/dev/null; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              cat "$RUNNER_TEMP/nea-loto-api.log"
+              exit 1
+            fi
+            sleep 1
+          done
+
+          for attempt in $(seq 1 60); do
+            if curl --connect-timeout 2 --max-time 3 -fsS http://127.0.0.1:9464/metrics > "$RUNNER_TEMP/nea-loto-metrics.prom" \
+              && grep -q 'nea_outbox_metrics_snapshot_available' "$RUNNER_TEMP/nea-loto-metrics.prom"; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              cat "$RUNNER_TEMP/nea-loto-api.log"
+              docker compose -f infra/observabilidade/docker-compose.yml logs
+              exit 1
+            fi
+            sleep 1
+          done
+
+          grep 'nea_outbox_metrics_snapshot_available' "$RUNNER_TEMP/nea-loto-metrics.prom"
+          echo "OTLP_TO_PROMETHEUS_SMOKE_OK"

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useRef, useState } from "react";
 import {
   HubConnectionBuilder,
   HubConnectionState,
@@ -7,6 +7,7 @@ import {
 } from "@microsoft/signalr";
 import { obterEventos } from "../api/cliente";
 import type { EventoRodada } from "../modelos";
+import { deveBuscarProximaPagina, mesclarEventosRodada } from "../utilitarios/eventosRodada";
 
 const baseApi = import.meta.env.VITE_API_URL ?? "";
 
@@ -23,16 +24,17 @@ export function useEventosRodada(token: string | undefined, rodadaId: string) {
     try {
       let continuar = true;
       while (continuar) {
-        const resposta = await obterEventos(token, rodadaId, cursor.current);
+        const cursorAnterior = cursor.current;
+        const resposta = await obterEventos(token, rodadaId, cursorAnterior);
         if (resposta.eventos.length > 0) {
-          setEventos((atuais) => {
-            const porId = new Map(atuais.map((evento) => [evento.eventoId, evento]));
-            for (const evento of resposta.eventos) porId.set(evento.eventoId, evento);
-            return [...porId.values()].sort((a, b) => a.sequencia - b.sequencia);
-          });
+          setEventos((atuais) => mesclarEventosRodada(atuais, resposta.eventos));
         }
-        cursor.current = Math.max(cursor.current, resposta.ultimaSequencia);
-        continuar = resposta.eventos.length === 200 && resposta.ultimaSequencia > 0;
+        cursor.current = Math.max(cursorAnterior, resposta.ultimaSequencia);
+        continuar = deveBuscarProximaPagina(
+          resposta.eventos.length,
+          cursorAnterior,
+          resposta.ultimaSequencia
+        );
       }
       setErro(null);
     } catch (falha) {
@@ -49,6 +51,7 @@ export function useEventosRodada(token: string | undefined, rodadaId: string) {
     if (!token || !rodadaId) return;
 
     let ativo = true;
+    let temporizador: number | undefined;
     const urlHub = baseApi ? `${baseApi.replace(/\/$/, "")}/hubs/bingo` : "/hubs/bingo";
     const novaConexao = new HubConnectionBuilder()
       .withUrl(urlHub, { accessTokenFactory: () => token })
@@ -57,6 +60,30 @@ export function useEventosRodada(token: string | undefined, rodadaId: string) {
       .build();
 
     conexao.current = novaConexao;
+
+    const agendarReconexao = () => {
+      if (temporizador !== undefined) return;
+      temporizador = window.setTimeout(() => {
+        temporizador = undefined;
+        void iniciar();
+      }, 5000);
+    };
+
+    const iniciar = async () => {
+      if (!ativo || novaConexao.state !== HubConnectionState.Disconnected) return;
+      try {
+        await novaConexao.start();
+        if (!ativo) return;
+        setConectado(true);
+        setErro(null);
+        await recuperar();
+      } catch (falha: unknown) {
+        if (!ativo) return;
+        setConectado(false);
+        setErro(falha instanceof Error ? falha.message : "Falha ao conectar ao painel em tempo real.");
+        agendarReconexao();
+      }
+    };
 
     novaConexao.on("EventoRodada", () => {
       if (ativo) void recuperar();
@@ -74,31 +101,9 @@ export function useEventosRodada(token: string | undefined, rodadaId: string) {
     });
 
     novaConexao.onclose(() => {
-      if (ativo) setConectado(false);
-    });
-
-    let temporizador: number | undefined;
-
-    const iniciar = async () => {
-      if (!ativo || novaConexao.state !== HubConnectionState.Disconnected) return;
-      try {
-        await novaConexao.start();
-        if (!ativo) return;
-        setConectado(true);
-        setErro(null);
-        await recuperar();
-      } catch (falha: unknown) {
-        if (!ativo) return;
-        setConectado(false);
-        setErro(falha instanceof Error ? falha.message : "Falha ao conectar ao painel em tempo real.");
-        temporizador = window.setTimeout(() => void iniciar(), 5000);
-      }
-    };
-
-    novaConexao.onclose(() => {
       if (!ativo) return;
       setConectado(false);
-      temporizador = window.setTimeout(() => void iniciar(), 5000);
+      agendarReconexao();
     });
 
     void iniciar();

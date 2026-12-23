@@ -22,6 +22,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="../NeaLotoBingo.Persistencia.PostgreSQL/Migrations/*.sql" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../NeaLotoBingo.Persistencia.PostgreSQL/Migrations/*.sql" Link="Migrations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../NeaLotoBingo.Persistencia.PostgreSQL/Seguranca/*.sql" Link="Seguranca/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

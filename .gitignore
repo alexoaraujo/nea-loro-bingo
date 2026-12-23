@@ -13,3 +13,6 @@ build/
 *.qss~
 .idea/
 .vscode/
+**/bin/
+**/obj/
+.vs/
