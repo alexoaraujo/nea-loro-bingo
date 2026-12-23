@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using NeaLotoBingo.Api.TempoReal;
@@ -62,6 +63,7 @@ public sealed class PublicadorOutboxSignalR(
 
     private async Task PublicarAsync(OutboxMensagem mensagem, CancellationToken cancellationToken)
     {
+        var inicioTimestamp = MetricasOutbox.IniciarTentativa(mensagem.TipoEvento);
         try
         {
             using var documento = JsonDocument.Parse(mensagem.ConteudoJson);
@@ -81,6 +83,10 @@ public sealed class PublicadorOutboxSignalR(
                 await _repositorio.AdiarSemDestinatariosAsync(
                     mensagem.Id, _identificadorPublicador,
                     DateTimeOffset.UtcNow, TimeSpan.FromSeconds(5), cancellationToken);
+                MetricasOutbox.AdiarSemDestinatarios(mensagem.TipoEvento);
+                logger.LogInformation(
+                    "Mensagem Outbox {MensagemId} adiada: rodada {RodadaId} sem destinatários ativos.",
+                    mensagem.Id, mensagem.AgregadoId);
                 return;
             }
 
@@ -118,10 +124,18 @@ public sealed class PublicadorOutboxSignalR(
 
             if (!confirmado)
             {
+                MetricasOutbox.RegistrarAckPerdido(mensagem.TipoEvento);
                 logger.LogWarning(
                     "A mensagem {MensagemId} foi enviada, mas a reserva não pôde ser confirmada. Pode ocorrer duplicidade.",
                     mensagem.Id);
+                return;
             }
+
+            MetricasOutbox.Confirmar(mensagem.TipoEvento, inicioTimestamp);
+            logger.LogInformation(
+                "Mensagem Outbox {MensagemId} publicada e confirmada. Tipo {TipoEvento}; rodada {RodadaId}; tentativas {Tentativas}; duraçãoMs {DuracaoMs:F2}.",
+                mensagem.Id, mensagem.TipoEvento, mensagem.AgregadoId,
+                mensagem.Tentativas, Stopwatch.GetElapsedTime(inicioTimestamp).TotalMilliseconds);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -129,7 +143,10 @@ public sealed class PublicadorOutboxSignalR(
         }
         catch (Exception erro)
         {
-            logger.LogError(erro, "Falha ao publicar mensagem {MensagemId}.", mensagem.Id);
+            MetricasOutbox.RegistrarFalha(mensagem.TipoEvento);
+            logger.LogError(erro,
+                "Falha ao publicar mensagem Outbox {MensagemId}. Tipo {TipoEvento}; rodada {RodadaId}; tentativa {Tentativas}.",
+                mensagem.Id, mensagem.TipoEvento, mensagem.AgregadoId, mensagem.Tentativas);
             try
             {
                 await _repositorio.RegistrarFalhaAsync(
