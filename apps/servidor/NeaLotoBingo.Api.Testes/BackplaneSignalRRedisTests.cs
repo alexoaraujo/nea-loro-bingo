@@ -124,6 +124,167 @@ public sealed class BackplaneSignalRRedisTests
         Assert.Single(eventosRecebidos);
     }
 
+    [Fact]
+    public async Task FalhaAposEnvioAntesDoAckReentregaMesmoEventoParaDeduplicacao()
+    {
+        var redis = Environment.GetEnvironmentVariable("NEA_TEST_REDIS_CONNECTION")
+            ?? throw new InvalidOperationException("NEA_TEST_REDIS_CONNECTION é obrigatório.");
+        var postgres = Environment.GetEnvironmentVariable("NEA_TEST_DATABASE_URL")
+            ?? throw new InvalidOperationException("NEA_TEST_DATABASE_URL é obrigatório.");
+        await using var fonteDados = NpgsqlDataSource.Create(postgres);
+        var aplicador = new AplicadorMigracoesPostgreSQL(fonteDados);
+        await aplicador.AplicarAsync(Path.Combine(AppContext.BaseDirectory, "Migrations"));
+
+        var rodadaId = Guid.NewGuid();
+        var agora = DateTimeOffset.UtcNow;
+        const string usuarioSub = "auth0|cliente-deduplicacao-outbox";
+        await using (var conexao = await fonteDados.OpenConnectionAsync())
+        {
+            await using (var limpeza = new NpgsqlCommand("""
+                UPDATE outbox_mensagens
+                   SET publicada_em_utc = @agora,
+                       reservada_por = NULL,
+                       reservada_ate_utc = NULL
+                 WHERE publicada_em_utc IS NULL
+                """, conexao))
+            {
+                limpeza.Parameters.AddWithValue("agora", agora);
+                await limpeza.ExecuteNonQueryAsync();
+            }
+
+            await using (var rodada = new NpgsqlCommand(
+                "INSERT INTO rodadas (id, estado) VALUES (@id, 'ABERTA')", conexao))
+            {
+                rodada.Parameters.AddWithValue("id", rodadaId);
+                await rodada.ExecuteNonQueryAsync();
+            }
+            await using (var participantes = new NpgsqlCommand("""
+                INSERT INTO participantes_rodada
+                    (rodada_id, usuario_sub, associado_por, associado_em_utc)
+                VALUES
+                    (@id, @usuario, 'e2e|fixture', @agora),
+                    (@id, 'auth0|segundo-jogador-deduplicacao', 'e2e|fixture', @agora)
+                """, conexao))
+            {
+                participantes.Parameters.AddWithValue("id", rodadaId);
+                participantes.Parameters.AddWithValue("usuario", usuarioSub);
+                participantes.Parameters.AddWithValue("agora", agora);
+                await participantes.ExecuteNonQueryAsync();
+            }
+        }
+
+        var sorteio = new RepositorioSorteioPostgreSQL(fonteDados);
+        await sorteio.PersistirProximaBolaAsync(
+            rodadaId, 42, $"outbox-crash-ack-{Guid.NewGuid():N}", agora,
+            CancellationToken.None);
+
+        var outbox = new RepositorioOutboxPostgreSQL(fonteDados);
+        var reservaInicial = await outbox.ReservarLoteAsync(
+            "worker-crash-apos-envio", 1, TimeSpan.FromMinutes(10), agora,
+            CancellationToken.None);
+        var mensagem = Assert.Single(reservaInicial);
+
+        var prefixo = $"nea-crash-ack-{Guid.NewGuid():N}";
+        var (portaA, portaB) = ObterPortasLivres();
+        await using var instanciaA = await CriarInstanciaOutboxAsync(portaA, redis, prefixo, fonteDados);
+        await using var instanciaB = await CriarInstanciaOutboxAsync(portaB, redis, prefixo, fonteDados);
+        await using var cliente = new HubConnectionBuilder()
+            .WithUrl($"http://127.0.0.1:{portaB}/hubs/bingo", opcoes =>
+            {
+                opcoes.Transports = HttpTransportType.WebSockets;
+                opcoes.Headers.Add("X-Test-Auth", "valid");
+            })
+            .Build();
+
+        var entregas = new ConcurrentQueue<JsonElement>();
+        var duasEntregas = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        cliente.On<JsonElement>("EventoRodada", evento =>
+        {
+            entregas.Enqueue(evento.Clone());
+            if (entregas.Count >= 2)
+                duasEntregas.TrySetResult(true);
+        });
+        await cliente.StartAsync();
+
+        var conteudo = JsonDocument.Parse(mensagem.ConteudoJson).RootElement.Clone();
+        var eventoId = conteudo.TryGetProperty("evento_id", out var idElemento)
+            && idElemento.TryGetGuid(out var idPersistido)
+                ? idPersistido
+                : mensagem.Id;
+        var hubA = instanciaA.Services.GetRequiredService<IHubContext<HubBingo>>();
+        var envelope = new
+        {
+            eventoId,
+            mensagemOutboxId = mensagem.Id,
+            rodadaId = mensagem.AgregadoId,
+            tipoEvento = mensagem.TipoEvento,
+            criadoEmUtc = mensagem.CriadaEmUtc,
+            conteudo
+        };
+
+        // O primeiro envio chega ao cliente, mas o processo cai antes do ACK no banco.
+        await hubA.Clients.Users(new[] { usuarioSub })
+            .SendAsync("EventoRodada", envelope);
+        var primeiraEntrega = await WaitForDeliveryAsync(entregas, 1, TimeSpan.FromSeconds(10));
+        Assert.Equal(eventoId, primeiraEntrega.GetProperty("eventoId").GetGuid());
+
+        await using (var conexao = await fonteDados.OpenConnectionAsync())
+        await using (var expirar = new NpgsqlCommand("""
+            UPDATE outbox_mensagens
+               SET reservada_ate_utc = @expirada
+             WHERE id = @id AND reservada_por = @publicador
+            """, conexao))
+        {
+            expirar.Parameters.AddWithValue("expirada", agora.AddSeconds(-1));
+            expirar.Parameters.AddWithValue("id", mensagem.Id);
+            expirar.Parameters.AddWithValue("publicador", "worker-crash-apos-envio");
+            Assert.Equal(1, await expirar.ExecuteNonQueryAsync());
+        }
+
+        var reservaRecuperada = await outbox.ReservarLoteAsync(
+            "worker-recuperado-apos-crash", 1, TimeSpan.FromMinutes(10),
+            agora.AddSeconds(1), CancellationToken.None);
+        var mensagemRecuperada = Assert.Single(reservaRecuperada);
+        Assert.Equal(mensagem.Id, mensagemRecuperada.Id);
+
+        var hubB = instanciaB.Services.GetRequiredService<IHubContext<HubBingo>>();
+        await hubB.Clients.Users(new[] { usuarioSub })
+            .SendAsync("EventoRodada", envelope);
+
+        await duasEntregas.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var recebidas = entregas.ToArray();
+        Assert.Equal(2, recebidas.Length);
+        Assert.All(recebidas, evento =>
+        {
+            Assert.Equal(eventoId, evento.GetProperty("eventoId").GetGuid());
+            Assert.Equal(mensagem.Id, evento.GetProperty("mensagemOutboxId").GetGuid());
+        });
+
+        // O consumidor deve deduplicar pelo eventoId: duas entregas físicas,
+        // um único efeito lógico. O ACK pertence ao publicador que recuperou o lease.
+        var idsProcessados = new HashSet<Guid>();
+        var efeitosLogicos = recebidas.Count(evento =>
+            idsProcessados.Add(evento.GetProperty("eventoId").GetGuid()));
+        Assert.Equal(1, efeitosLogicos);
+        Assert.True(await outbox.MarcarPublicadaAsync(
+            mensagem.Id, "worker-recuperado-apos-crash",
+            agora.AddSeconds(2), CancellationToken.None));
+    }
+
+    private static async Task<JsonElement> WaitForDeliveryAsync(
+        ConcurrentQueue<JsonElement> entregas, int quantidade, TimeSpan limite)
+    {
+        var encerraEm = DateTimeOffset.UtcNow.Add(limite);
+        while (DateTimeOffset.UtcNow < encerraEm)
+        {
+            if (entregas.Count >= quantidade)
+                return entregas.ElementAt(quantidade - 1);
+            await Task.Delay(25);
+        }
+        throw new TimeoutException($"Esperadas {quantidade} entregas SignalR.");
+    }
+
     private static async Task AguardarOutboxPublicadaAsync(
         NpgsqlDataSource fonteDados, Guid rodadaId)
     {
