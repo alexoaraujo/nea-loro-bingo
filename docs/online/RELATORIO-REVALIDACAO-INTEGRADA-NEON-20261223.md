@@ -88,3 +88,13 @@ Após a consolidação deste relatório, a PR #20 recebeu teste autenticado de r
 Workflow [51230313010](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51230313010), HEAD `35bbf6e9d159f12728c99b5ded2747ec8e35f6ca`: PostgreSQL integração 76/76; domínio 42/42; API HTTP 55/55; total 173/173, sem falhas ou skips. O job independente de backup/restauração PostgreSQL 18 descartável também passou. Essa evidência não é backup/restore real do Neon.
 
 O ledger transacional e a regra de mínimo de dois participantes também estão implementados/testados na PR #20, ainda Draft e não integrada. O backplane Redis e o fluxo Outbox entre dois hosts de integração passaram na PR #21/CI 51232835620; a validação com Program.cs completo, falhas/recuperação Redis e configuração gerenciada permanecem pendentes. A reconciliação da baseline das 22 migrations manuais no Neon e a certificação PITR/RPO/RTO também permanecem pendentes. PR #21 está Draft e sem merge. Production continua HOLD.
+
+
+## 8. Atualização — regressão do backplane/Outbox na PR #21
+
+A branch isolada da PR #21 concluiu:
+- CI Redis dedicado [51233441793](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51233441793): 2/2 PASS.
+- CI completo do servidor [51233441782](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51233441782): PostgreSQL 76/76, domínio 42/42, API HTTP 57/57; total 175/175, zero falhas/skips; build sem warnings/erros.
+- E2E integrado Auth0 + Neon + SignalR [51233441799](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51233441799): SUCCESS.
+
+A prova Redis/Outbox continua em dois hosts de integração com os componentes reais Hub e PublicadorOutboxSignalR; não inicia o Program.cs completo com OIDC e todas as rotas. Crash entre envio/ack, deduplicação pós-crash, indisponibilidade/recuperação Redis, fail-closed automatizado e Redis gerenciado TLS permanecem pendentes. PR #21 Draft, sem merge. O backup/restore do CI é PostgreSQL descartável, não Neon. Production HOLD.
