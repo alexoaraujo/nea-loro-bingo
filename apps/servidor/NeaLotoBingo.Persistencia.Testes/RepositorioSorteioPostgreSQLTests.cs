@@ -182,7 +182,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
             )
             SELECT COUNT(*)::bigint,
                    md5(string_agg(tipo||'|'||nome||'|'||definicao,
-                                  E'\\n' ORDER BY tipo,nome,definicao))
+                                  E'\n' ORDER BY tipo,nome,definicao))
               FROM objetos
             """;
 
