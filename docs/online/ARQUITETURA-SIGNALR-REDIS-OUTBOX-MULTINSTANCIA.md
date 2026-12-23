@@ -11,13 +11,13 @@ Implementação em branch isolada \`infra/signalr-redis-outbox-multinstancia-202
 - Em modo \`multi\`, a API falha fechado se \`NEA_SIGNALR_REDIS_CONNECTION\` estiver ausente.
 - \`NEA_SIGNALR_REDIS_CHANNEL_PREFIX\` é configurável (padrão \`nea-loto-bingo\`). Cada ambiente deve usar prefixo exclusivo se compartilhar o mesmo Redis lógico.
 - Todas as réplicas compartilham o mesmo PostgreSQL e Redis lógico.
-- Fora de Development/Testing, modo multi exige `ssl=true` e senha/ACL no `NEA_SIGNALR_REDIS_CONNECTION`; a inicialização falha fechada se TLS ou autenticação estiverem ausentes. O segredo não é versionado. Redis gerenciado, rede privada, certificado/hostname e política de failover ainda precisam ser validados em ambiente isolado.
+- Fora de Development/Testing, modo multi exige ssl=true e senha/ACL no NEA_SIGNALR_REDIS_CONNECTION; recomenda-se usuário ACL dedicado (user=nea_signalr). A inicialização falha fechada se TLS ou autenticação estiverem ausentes. O backplane configura AbortOnConnectFail=false, pelo menos cinco tentativas de conexão, timeout mínimo de 5 s, KeepAlive de 60 s e política de reconexão exponencial de 5 s. O segredo não é versionado. Redis gerenciado, rede privada, certificado/hostname e failover do provedor ainda precisam ser validados em ambiente isolado.
 
 ## Outbox e semântica
 
 Cada réplica executa \`PublicadorOutboxSignalR\`. A reserva concorrente usa \`FOR UPDATE SKIP LOCKED\`, identificador do publicador e lease no PostgreSQL. A confirmação é persistida após o envio ao SignalR.
 
-A entrega é **pelo menos uma vez**, não exatamente uma vez. Se houver interrupção depois do envio e antes do ACK, o lease expira e outra réplica pode reenviar. A CI cobre tanto a expiração controlada do lease quanto o encerramento abrupto de um processo real após envio e antes do ACK. O teste de dois processos confirma a recuperação pela outra réplica e duas entregas físicas com o mesmo identificador. Consumidores devem deduplicar por `mensagemOutboxId`/`eventoId`; o consumidor de referência produz um único efeito lógico. A deduplicação ainda precisa ser integrada e validada nos clientes reais.
+A entrega é **pelo menos uma vez**, não exatamente uma vez. Se houver interrupção depois do envio e antes do ACK, o lease expira e outra réplica pode reenviar. A CI cobre tanto a expiração controlada do lease quanto o encerramento abrupto de um processo real após envio e antes do ACK. O teste de dois processos confirma a recuperação pela outra réplica e duas entregas físicas com o mesmo identificador. O cliente Web usa eventoId como chave idempotente: páginas de replay são mescladas sem duplicar ou substituir eventos já aceitos e a lista final é ordenada pela sequência persistida. O hook recupera o histórico após reconexão; o painel público atualiza seu snapshot e reinscreve a rodada. Testes Vitest cobrem reentrega repetida, payload conflitante para o mesmo ID e páginas fora de ordem. Clientes nativos adicionais e validação física em dispositivos ainda não fazem parte desta etapa.
 
 O PostgreSQL continua sendo a fonte de verdade e o histórico persistido. Redis transporta a distribuição entre conexões e réplicas; não substitui a Outbox nem o replay persistido.
 
@@ -81,7 +81,7 @@ A estrutura real do Neon corresponde à baseline documentada. A ausência do led
 
 A API possui exportação OTLP opt-in com OpenTelemetry .NET 1.22.0. O envio é desabilitado por padrão; ao habilitar NEA_OTEL_METRICS_ENABLED=true, exige endpoint OTLP válido e, em Production, HTTPS. Não foi criado endpoint HTTP público /metrics na API.
 
-O Meter NeaLotoBingo.Outbox exporta counters de tentativas, confirmações, falhas, adiamentos, ACK perdido e histograma de duração. Gauges de snapshot incluem pendentes, reservas ativas, disponíveis, falhas permanentes, idade da pendência mais antiga, latência P95, média de tentativas, leases expirados, erros em 24h e idade/frescor do snapshot. A coleta consulta PostgreSQL a cada 15 segundos por réplica (configurável entre 5 e 300 segundos) e mantém o último snapshot em caso de falha transitória.
+O Meter NeaLotoBingo.Outbox exporta counters de tentativas, confirmações, falhas, adiamentos, ACK perdido e histograma de duração. Gauges de snapshot incluem pendentes, reservas ativas, disponíveis, falhas permanentes, idade da pendência mais antiga, latência P95, média de tentativas, leases expirados, erros em 24h e idade/frescor do snapshot. Quando OTLP está habilitado e a conexão PostgreSQL está configurada, a coleta consulta PostgreSQL a cada 15 segundos por réplica (configurável entre 5 e 300 segundos) e mantém o último snapshot em caso de falha transitória.
 
 Arquivos operacionais em infra/observabilidade/:
 - OpenTelemetry Collector com receiver OTLP e exporter Prometheus;
@@ -97,9 +97,9 @@ Os instrumentos não incluem IDs de usuário, mensagem ou rodada como labels. Po
 
 1. Validar Redis gerenciado com TLS, autenticação, rede privada e failover.
 2. Executar e inspecionar o workflow de validação do Collector/Prometheus e um smoke test OTLP end-to-end; Docker não está instalado no ambiente local.
-3. Implementar deduplicação por `mensagemOutboxId`/`eventoId` nos clientes reais e validar reconexão/replay em dispositivos.
+3. Validar reconexão/replay em navegadores e dispositivos físicos; replicar o contrato de idempotência em clientes nativos futuros.
 4. Revisar ACLs/ownership e preparar proposta de adoção do ledger; não executar migrations sem autorização específica.
 5. Certificar PITR, RPO e RTO.
 6. Concluir testes físicos Android/iOS, tablets, navegadores e leitores de tela.
 
-**Production permanece HOLD.** Os testes de duas instâncias, dois processos reais, crash antes do ACK, reentrega, métricas locais e baseline Neon READ ONLY estão aprovados nas execuções indicadas. Permanecem pendentes Redis gerenciado/failover, smoke test OTLP/Prometheus, deduplicação nos clientes reais, PITR/RPO/RTO e homologação física multiplataforma.
+**Production permanece HOLD.** Backplane Redis multi-instância, dois processos reais, crash antes do ACK, replay/deduplicação do cliente Web, E2E Auth0 + Neon + SignalR e smoke OTLP/Prometheus estão aprovados. Permanecem pendentes Redis gerenciado/failover do provedor, validação física multiplataforma e certificação PITR/RPO/RTO.

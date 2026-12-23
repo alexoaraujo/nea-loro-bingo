@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -84,7 +84,7 @@ public sealed class ConfiguracaoSignalRTests
     {
         var configuracao = CriarConfiguracao(
             ("NEA_API_INSTANCE_MODE", "multi"),
-            ("NEA_SIGNALR_REDIS_CONNECTION", "localhost:6379,ssl=true,password=segredo"),
+            ("NEA_SIGNALR_REDIS_CONNECTION", "localhost:6379,ssl=true,user=nea_signalr,password=segredo"),
             ("NEA_SIGNALR_REDIS_CHANNEL_PREFIX", "nea-production-test"));
         var resultado = ConfiguracaoSignalR.Adicionar(
             new ServiceCollection(), configuracao, new AmbienteFake());

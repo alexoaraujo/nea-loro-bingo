@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.SignalR;
+﻿using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -47,6 +47,11 @@ public static class ConfiguracaoSignalR
         {
             signalR.AddStackExchangeRedis(conexaoRedis, opcoes =>
             {
+                opcoes.Configuration.AbortOnConnectFail = false;
+                opcoes.Configuration.ConnectRetry = Math.Max(opcoes.Configuration.ConnectRetry, 5);
+                opcoes.Configuration.ConnectTimeout = Math.Max(opcoes.Configuration.ConnectTimeout, 5000);
+                opcoes.Configuration.KeepAlive = 60;
+                opcoes.Configuration.ReconnectRetryPolicy = new ExponentialRetry(5000);
                 opcoes.Configuration.ChannelPrefix = RedisChannel.Literal(prefixoCanal);
             });
         }

@@ -81,7 +81,8 @@ if (!string.IsNullOrWhiteSpace(conexaoBanco))
     construtor.Services.AddSingleton<RepositorioEventosRodadaPostgreSQL>();
     construtor.Services.AddSingleton<RepositorioOutboxPostgreSQL>();
     construtor.Services.AddHostedService<PublicadorOutboxSignalR>();
-    construtor.Services.AddHostedService<ColetorMetricasOutbox>();
+    if (otlpHabilitado)
+        construtor.Services.AddHostedService<ColetorMetricasOutbox>();
     construtor.Services.AddHostedService<TrabalhadorAgendamentoRodadas>();
 }
 
