@@ -75,7 +75,7 @@ public sealed class BackplaneSignalRRedisTests
         clienteB.On<string>("Evento", payload => recebido.TrySetResult(payload));
         await clienteB.StartAsync();
 
-        await using var administradorRedis = await ConnectionMultiplexer.ConnectAsync(redis);
+        using var administradorRedis = await ConnectionMultiplexer.ConnectAsync(redis);
         var endpoint = administradorRedis.GetEndPoints().Single();
         var servidorRedis = administradorRedis.GetServer(endpoint);
         await servidorRedis.ExecuteAsync("CLIENT", "KILL", "TYPE", "PUBSUB");
