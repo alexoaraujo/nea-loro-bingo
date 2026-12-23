@@ -113,7 +113,7 @@ public sealed class AplicadorMigracoesPostgreSQL(NpgsqlDataSource fonteDados)
                 IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nea_loto_migrator') THEN
                     EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public.nea_schema_migrations FROM nea_loto_migrator';
                 END IF;
-            END
+            END;
             $ledger_privileges$;
             """, conexao, transacao))
             await revogarPapeisAplicacao.ExecuteNonQueryAsync(cancellationToken);
