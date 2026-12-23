@@ -50,20 +50,22 @@ Consultas read-only confirmaram:
 
 ### P0.1 — Ledger de migrations
 
-Implementar no codigo de migracao, nao apenas criar uma tabela manualmente:
+**Implementado na PR #20 (Draft), com CI PASS:** 
 
-1. Identificador estavel e unico da migration.
-2. SHA-256 do conteudo canonico do arquivo.
-3. Registro de versao, checksum, instante UTC, duracao e identidade do executor.
-4. Aplicacao transacional quando suportada pela migration.
-5. Lock consultivo transacional para impedir duas execucoes concorrentes.
-6. Deteccao de migration ja aplicada com checksum divergente (falha fechada).
-7. Reexecucao idempotente sem duplicar efeitos.
-8. Recuperacao documentada apos interrupcao.
-9. Permissoes exclusivas do papel migrator/schema owner; runtime e auditor sem escrita no ledger.
-10. Relatorio final de migrations aplicadas, ignoradas e falhas.
+1. Identificador estável por arquivo numerado.
+2. SHA-256 do conteúdo exato do arquivo.
+3. Registro de versão, checksum, instante UTC, duração e executor.
+4. Cadeia transacional única: DDL e ledger confirmados juntos.
+5. Lock consultivo transacional para serializar execuções concorrentes.
+6. Divergência de checksum rejeitada em modo fail-closed.
+7. Reexecução idempotente.
+8. Falha injetada após DDL: rollback comprovado e retomada posterior PASS.
+9. Ledger protegido de PUBLIC, Runtime, Auditor e Migrator; executor assume schema_owner.
+10. CLI separado, sem auto-migration no startup da API, com TLS VerifyFull e Channel Binding Require.
 
-Aceite: executar a cadeia integral em PostgreSQL 18 descartavel, duas execucoes sequenciais e duas tentativas concorrentes; validar checksum adulterado, falha intermediaria, rollback e retomada. Comparar catalogos antes/depois e guardar logs/manifesto SHA-256.
+Evidência: workflow [51221101005](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51221101005) SUCCESS; 76/76 testes de integração PostgreSQL 18, incluindo ledger/checksum/concorrência/rollback; build do CLI PASS. A PR #20 ainda está em Draft e não foi integrada.
+
+**Limite de adoção:** a branch Neon de homologação existente recebeu as 22 migrations manualmente e não possui ledger. O CLI não deve ser executado nessa branch até a baseline ser reconciliada e aprovada. Nenhuma escrita foi feita no Neon.
 
 ### P0.2 — Minimo de dois participantes
 
@@ -80,7 +82,7 @@ Casos obrigatorios:
 - duas requisicoes concorrentes de inicio: apenas uma transicao valida;
 - participantes alterados apos inicio: regra de estado deve impedir inconsistencias.
 
-Aceite: testes unitarios do dominio, integracao PostgreSQL e API HTTP com as respostas contratuais documentadas. O teste de persistencia existente cobre zero, um e dois participantes; a PR #20 adiciona teste explicito da transicao para `SORTEANDO` com zero, um e dois participantes. A homologacao desses novos testes depende do CI da PR #20.
+Aceite verificado no PostgreSQL 18 descartável: o teste existente de primeira bola e o novo teste da transição para `SORTEANDO` cobrem zero, um e dois participantes; ambos PASS no workflow 51221101005. O conjunto de integração passou 76/76. A implementação permanece em PR #20 Draft, sem merge.
 
 ## 6. Pendencias P1 — necessarias antes da homologacao integral
 
