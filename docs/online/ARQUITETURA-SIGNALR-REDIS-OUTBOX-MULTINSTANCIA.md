@@ -17,7 +17,7 @@ Implementação em branch isolada \`infra/signalr-redis-outbox-multinstancia-202
 
 Cada réplica executa \`PublicadorOutboxSignalR\`. A reserva concorrente usa \`FOR UPDATE SKIP LOCKED\`, identificador do publicador e lease no PostgreSQL. A confirmação é persistida após o envio ao SignalR.
 
-A entrega é **pelo menos uma vez**, não exatamente uma vez. Se houver interrupção depois do envio e antes do ACK, o lease expira e outra réplica pode reenviar. A CI atual exercita essa janela por expiração controlada do lease; ainda não encerra um processo de sistema operacional nesse ponto. O envelope preserva \`eventoId\`/ID imutável da mensagem. Consumidores devem deduplicar por esse ID; o teste comprova que duas entregas físicas têm o mesmo ID e que um consumidor de referência produz um único efeito lógico. A deduplicação ainda precisa ser integrada e validada no cliente real.
+A entrega é **pelo menos uma vez**, não exatamente uma vez. Se houver interrupção depois do envio e antes do ACK, o lease expira e outra réplica pode reenviar. A CI cobre tanto a expiração controlada do lease quanto o encerramento abrupto de um processo real após envio e antes do ACK. O teste de dois processos confirma a recuperação pela outra réplica e duas entregas físicas com o mesmo identificador. Consumidores devem deduplicar por `mensagemOutboxId`/`eventoId`; o consumidor de referência produz um único efeito lógico. A deduplicação ainda precisa ser integrada e validada nos clientes reais.
 
 O PostgreSQL continua sendo a fonte de verdade e o histórico persistido. Redis transporta a distribuição entre conexões e réplicas; não substitui a Outbox nem o replay persistido.
 
