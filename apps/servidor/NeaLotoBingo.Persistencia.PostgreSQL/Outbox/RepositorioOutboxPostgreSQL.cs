@@ -239,7 +239,7 @@ public sealed class RepositorioOutboxPostgreSQL(NpgsqlDataSource fonteDados)
                         WHERE publicada_em_utc IS NULL
                           AND falha_permanente_em_utc IS NULL)))::double precision,
                 PERCENTILE_CONT(0.95) WITHIN GROUP (
-                    ORDER BY EXTRACT(EPOCH FROM (publicada_em_utc - criada_em_utc)) * 1000)
+                    ORDER BY (EXTRACT(EPOCH FROM (publicada_em_utc - criada_em_utc)) * 1000)::double precision)
                     FILTER (WHERE publicada_em_utc >= @agora - INTERVAL '24 hours'),
                 (AVG(tentativas)
                     FILTER (WHERE criada_em_utc >= @agora - INTERVAL '24 hours'))::double precision,
