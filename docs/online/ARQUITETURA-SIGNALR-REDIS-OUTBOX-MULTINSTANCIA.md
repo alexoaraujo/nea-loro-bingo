@@ -31,7 +31,7 @@ Todas as réplicas precisam usar o mesmo Redis lógico e o mesmo prefixo de cana
 
 ## Evidências automatizadas
 
-O workflow dedicado `.github/workflows/signalr-redis-multinstancia.yml` provisiona PostgreSQL 18 e Redis 7 efêmeros. Ele executa dois testes: (a) distribuição SignalR direta entre dois hosts; (b) dois hosts ASP.NET Core independentes, cada um com o serviço real `PublicadorOutboxSignalR`, compartilhando o mesmo PostgreSQL e Redis. O teste (b) insere uma rodada com participantes, persiste uma bola por `RepositorioSorteioPostgreSQL` (que gera a mensagem Outbox real) e confirma que o cliente autenticado conectado ao Hub da instância B recebe o evento publicado por um dos dois trabalhadores, além de verificar a confirmação da linha na Outbox.
+O workflow dedicado `.github/workflows/signalr-redis-multinstancia.yml` provisiona PostgreSQL 18 e Redis 7 efêmeros. O workflow completo `.github/workflows/servidor-dotnet.yml` também provisiona Redis para executar a suíte total de testes da API, incluindo os dois novos testes. Ele executa dois testes: (a) distribuição SignalR direta entre dois hosts; (b) dois hosts ASP.NET Core independentes, cada um com o serviço real `PublicadorOutboxSignalR`, compartilhando o mesmo PostgreSQL e Redis. O teste (b) insere uma rodada com participantes, persiste uma bola por `RepositorioSorteioPostgreSQL` (que gera a mensagem Outbox real) e confirma que o cliente autenticado conectado ao Hub da instância B recebe o evento publicado por um dos dois trabalhadores, além de verificar a confirmação da linha na Outbox.
 
 A suíte PostgreSQL existente também contém teste concorrente de reserva de 1.000 mensagens por 10 publicadores, verificando que as mensagens são reservadas sem duplicidade de ID. O teste novo cobre o fluxo Outbox → SignalR/Redis entre dois hosts de teste; não instancia o `Program.cs` completo com todas as rotas, middlewares e configuração OIDC de produção.
 
@@ -48,7 +48,7 @@ A suíte PostgreSQL existente também contém teste concorrente de reserva de 1.
   - `OutboxPublicadaPorUmaDeDuasInstanciasChegaAoClienteDaOutra`: PASS. O teste executa dois hosts ASP.NET Core, dois trabalhadores reais `PublicadorOutboxSignalR`, uma base PostgreSQL compartilhada, Redis compartilhado, persiste uma bola que gera uma mensagem Outbox e confirma recebimento no cliente conectado ao outro host.
 - Artefato TRX: `evidencia-signalr-redis-duas-instancias`, SHA-256 `9b4939963b09437e295e8b94b9f993d10daea889702a8013c47efcfe0a9f85f6`.
 
-O CI foi inicialmente bloqueado por advisories NuGet e depois por uma dependência ausente no host de teste. As causas foram corrigidas, sem desabilitar a auditoria de vulnerabilidades. O commit final compilou e os dois testes passaram.
+O CI foi inicialmente bloqueado por advisories NuGet e depois por uma dependência ausente no host de teste. As causas foram corrigidas, sem desabilitar a auditoria de vulnerabilidades. O CI dedicado também passou no PR com SHA final da branch [51233090366](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51233090366), 2/2 testes PASS. O workflow completo do servidor recebeu Redis como serviço de teste; sua execução [51233441782](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51233441782) está em andamento para validar toda a regressão no mesmo ambiente.
 
 ## Critérios ainda necessários para aceite integral
 
