@@ -268,7 +268,7 @@ jobs:
                       )
                       SELECT COUNT(*)::bigint,
                              md5(string_agg(tipo||'|'||nome||'|'||definicao,
-                                            E'\\n' ORDER BY tipo,nome,definicao))
+                                            E'\n' ORDER BY tipo,nome,definicao))
                         FROM objetos
                       """;
                   long objetos;
@@ -292,7 +292,7 @@ jobs:
                           "apps/servidor/NeaLotoBingo.Persistencia.PostgreSQL/Migrations");
                       var migrationFiles = Directory.GetFiles(migrationsDirectory, "*.sql")
                           .Where(file => Regex.IsMatch(Path.GetFileName(file),
-                              @"^\\d{3,}_.+\\.sql$", RegexOptions.CultureInvariant))
+                              @"^\d{3,}_.+\.sql$", RegexOptions.CultureInvariant))
                           .OrderBy(Path.GetFileName, StringComparer.Ordinal)
                           .ToArray();
                       if (migrationFiles.Length != 22)
