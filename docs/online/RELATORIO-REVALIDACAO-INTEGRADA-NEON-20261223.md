@@ -79,3 +79,12 @@ Este teste cobre o cenário de premiação especial da branch indicada; não sub
 - Não foi realizado merge, promoção ou deploy de produção.
 
 **PRODUCTION: HOLD até homologação integral e aceite formal.**
+
+
+## 7. Atualização posterior — PR #20 e CI 51230313010
+
+Após a consolidação deste relatório, a PR #20 recebeu teste autenticado de reconexão e replay persistido. O cliente captura o cursor inicial, perde a conexão com a primeira instância, enquanto quatro eventos são persistidos, reconecta e recupera os eventos posteriores ao cursor via HTTP com o mesmo `sub`. O teste passou.
+
+Workflow [51230313010](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51230313010), HEAD `35bbf6e9d159f12728c99b5ded2747ec8e35f6ca`: PostgreSQL integração 76/76; domínio 42/42; API HTTP 55/55; total 173/173, sem falhas ou skips. O job independente de backup/restauração PostgreSQL 18 descartável também passou. Essa evidência não é backup/restore real do Neon.
+
+O ledger transacional e a regra de mínimo de dois participantes também estão implementados/testados na PR #20, ainda Draft e não integrada. O backplane SignalR, o teste de duas instâncias completas, a reconciliação da baseline das 22 migrations manuais no Neon, e a certificação PITR/RPO/RTO permanecem pendentes. Production continua HOLD.
