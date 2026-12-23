@@ -58,7 +58,7 @@ Foi acrescentado ao conjunto de testes PostgreSQL 18 o teste `BaselineCatalogoPu
 2. exclui somente a futura tabela de ledger `nea_schema_migrations` da impressão digital;
 3. exige 506 objetos e o fingerprint `91aa7b5027f248f89d7762f5009eb726`.
 
-O teste passou no CI 51239797918? Não: essa execução falhou por um teste de reconexão do painel público, mas o TRX registra o teste de baseline como PASS. A comparação por categoria passou em PostgreSQL 18 descartável e foi mantida como verificação independente.
+O teste de baseline e a comparação por categoria passaram em PostgreSQL 18 descartável no run 51239797918; o workflow completo teve falha independente no teste de reconexão do painel público. O TRX confirmou PASS específico do teste de baseline.
 
 Também foi implementado `VerificadorBaselinePostgreSQL`, em transação READ ONLY, com visibilidade integral via `SET ROLE nea_loto_schema_owner` quando permitido. O CLI agora exige `--validar-baseline` para validar e `--aplicar` para executar DDL; sem modo explícito apenas mostra ajuda. O novo teste `VerificadorBaselineEReadOnlyEReconheceLedgerCompleto` está em CI.
 
