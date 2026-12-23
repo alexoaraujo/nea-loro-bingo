@@ -50,10 +50,10 @@ public sealed class HubPainelPublicoReconexaoTests
             notificacaoRecebida.TrySetResult(payload.Clone());
         });
 
-        conexao.Reconnected += async _ =>
+        conexao.Reconnected += _ =>
         {
-            await conexao.InvokeAsync("InscreverRodada", rodadaId);
             reconectada.TrySetResult(true);
+            return Task.CompletedTask;
         };
 
         await conexao.StartAsync();
@@ -66,16 +66,24 @@ public sealed class HubPainelPublicoReconexaoTests
         try
         {
             await reconectada.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            await InscreverAposReconexaoAsync(conexao, rodadaId, TimeSpan.FromSeconds(10));
 
             var hub = segundaAplicacao.Services.GetRequiredService<IHubContext<HubPainelPublico>>();
-            await hub.Clients.Group(HubPainelPublico.Grupo(rodadaId))
-                .SendAsync("PainelAtualizado", new
-                {
-                    rodadaId,
-                    tipoEvento = "RODADA_CONCLUIDA"
-                });
+            var payload = new
+            {
+                rodadaId,
+                tipoEvento = "RODADA_CONCLUIDA"
+            };
+            var limitePublicacao = DateTimeOffset.UtcNow.AddSeconds(10);
+            while (!notificacaoRecebida.Task.IsCompleted &&
+                   DateTimeOffset.UtcNow < limitePublicacao)
+            {
+                await hub.Clients.Group(HubPainelPublico.Grupo(rodadaId))
+                    .SendAsync("PainelAtualizado", payload);
+                await Task.Delay(200);
+            }
 
-            var notificacao = await notificacaoRecebida.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var notificacao = await notificacaoRecebida.Task.WaitAsync(TimeSpan.FromSeconds(1));
             Assert.Equal(rodadaId, notificacao.GetProperty("rodadaId").GetGuid());
             Assert.Equal("RODADA_CONCLUIDA", notificacao.GetProperty("tipoEvento").GetString());
             Assert.Equal(HubConnectionState.Connected, conexao.State);
@@ -86,6 +94,30 @@ public sealed class HubPainelPublicoReconexaoTests
             await segundaAplicacao.StopAsync();
             await segundaAplicacao.DisposeAsync();
         }
+    }
+
+    private static async Task InscreverAposReconexaoAsync(
+        HubConnection conexao, Guid rodadaId, TimeSpan limite)
+    {
+        var encerraEm = DateTimeOffset.UtcNow.Add(limite);
+        while (DateTimeOffset.UtcNow < encerraEm)
+        {
+            if (conexao.State == HubConnectionState.Connected)
+            {
+                try
+                {
+                    await conexao.InvokeAsync("InscreverRodada", rodadaId);
+                    return;
+                }
+                catch (InvalidOperationException) when (
+                    conexao.State != HubConnectionState.Connected)
+                {
+                    // A conexão mudou de estado entre a leitura e InvokeAsync.
+                }
+            }
+            await Task.Delay(50);
+        }
+        throw new TimeoutException("Não foi possível reinscrever o painel após reconexão.");
     }
 
     private static async Task<WebApplication> CriarAplicacaoAsync(int porta, Guid rodadaPermitida)

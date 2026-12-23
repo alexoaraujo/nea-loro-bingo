@@ -1,0 +1,31 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+        tls:
+          cert_file: ${env:NEA_OTEL_RECEIVER_CERT_FILE}
+          key_file: ${env:NEA_OTEL_RECEIVER_KEY_FILE}
+      http:
+        endpoint: 0.0.0.0:4318
+        tls:
+          cert_file: ${env:NEA_OTEL_RECEIVER_CERT_FILE}
+          key_file: ${env:NEA_OTEL_RECEIVER_KEY_FILE}
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  batch:
+    timeout: 5s
+    send_batch_size: 1024
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:9464
+    metric_expiration: 5m
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [prometheus]

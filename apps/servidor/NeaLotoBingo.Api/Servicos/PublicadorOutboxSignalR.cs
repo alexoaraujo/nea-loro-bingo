@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Hosting;
 using NeaLotoBingo.Api.TempoReal;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 using NeaLotoBingo.Persistencia.PostgreSQL;
@@ -17,14 +19,32 @@ public sealed class PublicadorOutboxSignalR(
     IHubContext<HubPainelPublico> hubPainelPublico,
     RepositorioParticipacaoRodadaPostgreSQL participacoes,
     RepositorioPainelPublicoPostgreSQL painelPublico,
-    ILogger<PublicadorOutboxSignalR> logger) : BackgroundService
+    ILogger<PublicadorOutboxSignalR> logger,
+    IHostEnvironment ambiente,
+    IConfiguration configuracao) : BackgroundService
 {
     private readonly RepositorioOutboxPostgreSQL _repositorio = new(fonteDados);
     private readonly string _identificadorPublicador =
         $"nea-api-{Environment.MachineName}-{Guid.NewGuid():N}";
+    private readonly bool _encerrarAposEnvio =
+        ambiente.IsEnvironment("Testing") &&
+        bool.TryParse(configuracao["NEA_TEST_OUTBOX_CRASH_AFTER_SEND"], out var encerrar) &&
+        encerrar;
+    private readonly int _duracaoReservaSegundos = LerConfiguracaoTeste(
+        ambiente, configuracao, "NEA_TEST_OUTBOX_LEASE_SECONDS", 600, 1, 600);
+    private readonly int _atrasoInicialSegundos = LerConfiguracaoTeste(
+        ambiente, configuracao, "NEA_TEST_OUTBOX_START_DELAY_SECONDS", 0, 0, 60);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (_atrasoInicialSegundos > 0)
+        {
+            logger.LogWarning(
+                "Atraso inicial de teste do publicador Outbox: {AtrasoSegundos}s.",
+                _atrasoInicialSegundos);
+            await Task.Delay(TimeSpan.FromSeconds(_atrasoInicialSegundos), stoppingToken);
+        }
+
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -32,7 +52,7 @@ public sealed class PublicadorOutboxSignalR(
                 var lote = await _repositorio.ReservarLoteAsync(
                     _identificadorPublicador,
                     limite: 5,
-                    duracaoReserva: TimeSpan.FromMinutes(10),
+                    duracaoReserva: TimeSpan.FromSeconds(_duracaoReservaSegundos),
                     DateTimeOffset.UtcNow,
                     stoppingToken);
 
@@ -60,8 +80,29 @@ public sealed class PublicadorOutboxSignalR(
         }
     }
 
+    private static int LerConfiguracaoTeste(
+        IHostEnvironment ambiente,
+        IConfiguration configuracao,
+        string chave,
+        int padrao,
+        int minimo,
+        int maximo)
+    {
+        if (!ambiente.IsEnvironment("Testing") ||
+            string.IsNullOrWhiteSpace(configuracao[chave]))
+            return padrao;
+
+        if (!int.TryParse(configuracao[chave], out var valor) ||
+            valor < minimo || valor > maximo)
+            throw new InvalidOperationException(
+                $"{chave} deve ser um inteiro entre {minimo} e {maximo} no ambiente Testing.");
+
+        return valor;
+    }
+
     private async Task PublicarAsync(OutboxMensagem mensagem, CancellationToken cancellationToken)
     {
+        var inicioTimestamp = MetricasOutbox.IniciarTentativa(mensagem.TipoEvento);
         try
         {
             using var documento = JsonDocument.Parse(mensagem.ConteudoJson);
@@ -81,6 +122,10 @@ public sealed class PublicadorOutboxSignalR(
                 await _repositorio.AdiarSemDestinatariosAsync(
                     mensagem.Id, _identificadorPublicador,
                     DateTimeOffset.UtcNow, TimeSpan.FromSeconds(5), cancellationToken);
+                MetricasOutbox.AdiarSemDestinatarios(mensagem.TipoEvento);
+                logger.LogInformation(
+                    "Mensagem Outbox {MensagemId} adiada: rodada {RodadaId} sem destinatários ativos.",
+                    mensagem.Id, mensagem.AgregadoId);
                 return;
             }
 
@@ -112,16 +157,34 @@ public sealed class PublicadorOutboxSignalR(
                     }, cancellationToken);
             }
 
+            // Failpoint exclusivo de testes: encerra o processo depois do envio ao
+            // SignalR e antes do ACK PostgreSQL, para exercitar recuperação por lease.
+            if (_encerrarAposEnvio)
+            {
+                logger.LogCritical(
+                    "Failpoint de teste: encerrando o processo após enviar a mensagem Outbox {MensagemId}, antes do ACK.",
+                    mensagem.Id);
+                Environment.FailFast("NEA_TEST_OUTBOX_CRASH_AFTER_SEND");
+            }
+
             var confirmado = await _repositorio.MarcarPublicadaAsync(
                 mensagem.Id, _identificadorPublicador,
                 DateTimeOffset.UtcNow, cancellationToken);
 
             if (!confirmado)
             {
+                MetricasOutbox.RegistrarAckPerdido(mensagem.TipoEvento);
                 logger.LogWarning(
                     "A mensagem {MensagemId} foi enviada, mas a reserva não pôde ser confirmada. Pode ocorrer duplicidade.",
                     mensagem.Id);
+                return;
             }
+
+            MetricasOutbox.Confirmar(mensagem.TipoEvento, inicioTimestamp);
+            logger.LogInformation(
+                "Mensagem Outbox {MensagemId} publicada e confirmada. Tipo {TipoEvento}; rodada {RodadaId}; tentativas {Tentativas}; duraçãoMs {DuracaoMs:F2}.",
+                mensagem.Id, mensagem.TipoEvento, mensagem.AgregadoId,
+                mensagem.Tentativas, Stopwatch.GetElapsedTime(inicioTimestamp).TotalMilliseconds);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -129,7 +192,10 @@ public sealed class PublicadorOutboxSignalR(
         }
         catch (Exception erro)
         {
-            logger.LogError(erro, "Falha ao publicar mensagem {MensagemId}.", mensagem.Id);
+            MetricasOutbox.RegistrarFalha(mensagem.TipoEvento);
+            logger.LogError(erro,
+                "Falha ao publicar mensagem Outbox {MensagemId}. Tipo {TipoEvento}; rodada {RodadaId}; tentativa {Tentativas}.",
+                mensagem.Id, mensagem.TipoEvento, mensagem.AgregadoId, mensagem.Tentativas);
             try
             {
                 await _repositorio.RegistrarFalhaAsync(

@@ -2,7 +2,9 @@ name: Testes do servidor .NET
 
 on:
   push:
-    branches: [platform/online-foundation]
+    branches:
+      - platform/online-foundation
+      - infra/signalr-redis-outbox-multinstancia-20261223
     paths:
       - "apps/servidor/**"
       - ".github/workflows/servidor-dotnet.yml"
@@ -33,6 +35,15 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 15
       postgres-security:
         image: postgres:18-alpine
         env:
@@ -48,6 +59,7 @@ jobs:
           --health-retries 10
     env:
       NEA_TEST_DATABASE_URL: Host=localhost;Port=5432;Database=nea_loto_bingo_teste;Username=postgres;Password=postgres
+      NEA_TEST_REDIS_CONNECTION: localhost:6379,abortConnect=true,connectRetry=5,connectTimeout=5000
       NEA_SECURITY_TEST_DATABASE_URL: Host=localhost;Port=5433;Database=nea_security_teste;Username=postgres;Password=postgres
     steps:
       - name: Obter código

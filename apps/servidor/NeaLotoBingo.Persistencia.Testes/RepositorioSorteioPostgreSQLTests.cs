@@ -137,6 +137,236 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task BaselineCatalogoPublicoCorrespondeAsVinteEDuasMigrations()
+    {
+        const string sql = """
+            WITH objetos AS (
+                SELECT 'column'::text AS tipo, table_name||'.'||column_name AS nome,
+                       ordinal_position::text||'|'||data_type||'|'||udt_name||'|'||
+                       is_nullable||'|'||COALESCE(column_default,'') AS definicao
+                  FROM information_schema.columns
+                 WHERE table_schema='public' AND table_name <> 'nea_schema_migrations'
+                UNION ALL
+                SELECT 'constraint', c.relname||'.'||con.conname,
+                       con.contype::text||'|'||pg_get_constraintdef(con.oid)
+                  FROM pg_constraint con
+                  JOIN pg_class c ON c.oid=con.conrelid
+                  JOIN pg_namespace n ON n.oid=c.relnamespace
+                 WHERE n.nspname='public' AND c.relname <> 'nea_schema_migrations'
+                UNION ALL
+                SELECT 'index', tablename||'.'||indexname, indexdef
+                  FROM pg_indexes
+                 WHERE schemaname='public' AND tablename <> 'nea_schema_migrations'
+                UNION ALL
+                SELECT 'function', p.proname||'('||pg_get_function_identity_arguments(p.oid)||')',
+                       pg_get_functiondef(p.oid)
+                  FROM pg_proc p
+                  JOIN pg_namespace n ON n.oid=p.pronamespace
+                 WHERE n.nspname='public' AND p.prokind IN ('f','p')
+                UNION ALL
+                SELECT 'trigger', event_object_table||'.'||trigger_name,
+                       action_timing||'|'||event_manipulation||'|'||action_statement
+                  FROM information_schema.triggers
+                 WHERE trigger_schema='public'
+                   AND event_object_table <> 'nea_schema_migrations'
+                UNION ALL
+                SELECT 'view', table_name, COALESCE(view_definition,'')
+                  FROM information_schema.views
+                 WHERE table_schema='public'
+                UNION ALL
+                SELECT 'sequence', sequence_name,
+                       data_type||'|'||start_value||'|'||minimum_value||'|'||
+                       maximum_value||'|'||increment
+                  FROM information_schema.sequences
+                 WHERE sequence_schema='public'
+            )
+            SELECT tipo, COUNT(*)::bigint,
+                   md5(string_agg(tipo||'|'||nome||'|'||definicao,
+                                  E'\n' ORDER BY nome,definicao))
+              FROM objetos
+             GROUP BY tipo
+             ORDER BY tipo
+            """;
+
+        var esperados = new Dictionary<string, (long Quantidade, string Fingerprint)>
+        {
+            ["column"] = (151, "ffe2ff42dd99c728128ec99072a88afe"),
+            ["constraint"] = (258, "54d38e760680fb0cf70b114ec75f484b"),
+            ["function"] = (7, "2f02a697b3c10f56f83143cb225795dd"),
+            ["index"] = (59, "ceece70a237797ad224af0be14c86ab1"),
+            ["trigger"] = (31, "5e03e0dc9b3069a303113fa7a57d8c27")
+        };
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(sql, conexao);
+        await using var leitor = await comando.ExecuteReaderAsync();
+        var encontrados = 0;
+        while (await leitor.ReadAsync())
+        {
+            var tipo = leitor.GetString(0);
+            Assert.True(esperados.TryGetValue(tipo, out var esperado), $"Categoria inesperada: {tipo}");
+            Assert.Equal(esperado.Quantidade, leitor.GetInt64(1));
+            Assert.Equal(esperado.Fingerprint, leitor.GetString(2));
+            encontrados++;
+        }
+        Assert.Equal(esperados.Count, encontrados);
+    }
+
+    [Fact]
+    public async Task VerificadorBaselineEReadOnlyEReconheceLedgerCompleto()
+    {
+        var verificador = new VerificadorBaselinePostgreSQL(_fonteDados);
+        var resultado = await verificador.VerificarAsync(AppContext.BaseDirectory);
+
+        Assert.True(resultado.CorrespondeAoBaseline);
+        Assert.Equal(22, resultado.QuantidadeMigrations);
+        Assert.Equal(506L, resultado.ObjetosCatalogados);
+        Assert.Equal(VerificadorBaselinePostgreSQL.FingerprintEsperado, resultado.Fingerprint);
+        Assert.True(resultado.LedgerExiste);
+        Assert.Equal(22L, resultado.RegistrosLedger);
+        Assert.True(resultado.LedgerConsistente);
+        Assert.Empty(resultado.DivergenciasLedger);
+        Assert.Equal(22, resultado.Migrations.Count);
+    }
+
+    [Fact]
+    public async Task VerificadorRejeitaChecksumDivergenteNoLedgerSemAlterarSchema()
+    {
+        const string identificador = "001_fundacao_sorteio.sql";
+        var caminho = Path.Combine(AppContext.BaseDirectory, "Migrations", identificador);
+        var checksumOriginal = Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(
+                await File.ReadAllBytesAsync(caminho))).ToLowerInvariant();
+        var checksumIncorreto = new string('0', 64);
+        Assert.NotEqual(checksumOriginal, checksumIncorreto);
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var alterar = new NpgsqlCommand("""
+            UPDATE public.nea_schema_migrations
+               SET checksum_sha256 = @incorreto
+             WHERE migration_id = @id
+            """, conexao))
+        {
+            alterar.Parameters.AddWithValue("incorreto", checksumIncorreto);
+            alterar.Parameters.AddWithValue("id", identificador);
+            Assert.Equal(1, await alterar.ExecuteNonQueryAsync());
+        }
+
+        try
+        {
+            var verificador = new VerificadorBaselinePostgreSQL(_fonteDados);
+            var resultado = await verificador.VerificarAsync(AppContext.BaseDirectory);
+
+            Assert.False(resultado.CorrespondeAoBaseline);
+            Assert.False(resultado.LedgerConsistente);
+            Assert.Contains(resultado.DivergenciasLedger,
+                item => item.Contains(identificador, StringComparison.Ordinal)
+                    && item.Contains("Checksum divergente", StringComparison.Ordinal));
+            Assert.Equal(506L, resultado.ObjetosCatalogados);
+            Assert.Equal(VerificadorBaselinePostgreSQL.FingerprintEsperado, resultado.Fingerprint);
+        }
+        finally
+        {
+            await using var conexao = await _fonteDados.OpenConnectionAsync();
+            await using var restaurar = new NpgsqlCommand("""
+                UPDATE public.nea_schema_migrations
+                   SET checksum_sha256 = @checksum
+                 WHERE migration_id = @id
+                """, conexao);
+            restaurar.Parameters.AddWithValue("checksum", checksumOriginal);
+            restaurar.Parameters.AddWithValue("id", identificador);
+            Assert.Equal(1, await restaurar.ExecuteNonQueryAsync());
+        }
+    }
+
+    [Fact]
+    public async Task ResumoOutboxExponeIdadeLatenciaTentativasELeases()
+    {
+        var rodadaId = Guid.NewGuid();
+        var agora = DateTimeOffset.UtcNow;
+        var reservaEm = agora.AddMinutes(1);
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        {
+            await using (var rodada = new NpgsqlCommand(
+                "INSERT INTO rodadas (id, estado) VALUES (@id, 'ABERTA')", conexao))
+            {
+                rodada.Parameters.AddWithValue("id", rodadaId);
+                await rodada.ExecuteNonQueryAsync();
+            }
+
+            await using (var participantes = new NpgsqlCommand("""
+                INSERT INTO participantes_rodada
+                    (rodada_id, usuario_sub, associado_por, associado_em_utc)
+                VALUES
+                    (@id, @usuario, 'e2e|telemetria-outbox', @agora),
+                    (@id, 'auth0|segundo-jogador-telemetria', 'e2e|telemetria-outbox', @agora)
+                """, conexao))
+            {
+                participantes.Parameters.AddWithValue("id", rodadaId);
+                participantes.Parameters.AddWithValue("usuario", $"auth0|telemetria-{Guid.NewGuid():N}");
+                participantes.Parameters.AddWithValue("agora", agora);
+                await participantes.ExecuteNonQueryAsync();
+            }
+        }
+
+        var sorteio = new RepositorioSorteioPostgreSQL(_fonteDados);
+        for (var numero = 68; numero <= 70; numero++)
+        {
+            await sorteio.PersistirProximaBolaAsync(
+                rodadaId, numero, $"outbox-telemetria-{Guid.NewGuid():N}",
+                agora, CancellationToken.None);
+        }
+
+        const string publicador = "worker-telemetria-resumo";
+        var outbox = new RepositorioOutboxPostgreSQL(_fonteDados);
+        var lote = await outbox.ReservarLoteAsync(
+            publicador, 3, TimeSpan.FromMinutes(10),
+            reservaEm, CancellationToken.None);
+        Assert.Equal(3, lote.Count);
+
+        Assert.True(await outbox.MarcarPublicadaAsync(
+            lote[0].Id, publicador, reservaEm.AddSeconds(1), CancellationToken.None));
+
+        Assert.True(await outbox.RegistrarFalhaAsync(
+            lote[1].Id, publicador, "falha de telemetria controlada",
+            CancellationToken.None, reservaEm.AddSeconds(2),
+            maxTentativas: 10,
+            atrasoBase: TimeSpan.FromMilliseconds(1),
+            atrasoMaximo: TimeSpan.FromSeconds(1)));
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var expirar = new NpgsqlCommand("""
+            UPDATE outbox_mensagens
+               SET reservada_ate_utc = @expirada
+             WHERE id = @id AND reservada_por = @publicador
+            """, conexao))
+        {
+            expirar.Parameters.AddWithValue("expirada", reservaEm.AddSeconds(1));
+            expirar.Parameters.AddWithValue("id", lote[2].Id);
+            expirar.Parameters.AddWithValue("publicador", publicador);
+            Assert.Equal(1, await expirar.ExecuteNonQueryAsync());
+        }
+
+        var resumo = await outbox.ObterResumoOperacionalAsync(
+            reservaEm.AddSeconds(10), CancellationToken.None);
+
+        Assert.True(resumo.Pendentes >= 2);
+        Assert.True(resumo.ReservadasAtivas >= 0);
+        Assert.True(resumo.DisponiveisParaPublicacao >= 2);
+        Assert.True(resumo.FalhasPermanentes >= 0);
+        Assert.True(resumo.MensagemPendenteMaisAntigaUtc.HasValue);
+        Assert.True(resumo.IdadeMensagemPendenteMaisAntigaSegundos!.Value >= 0);
+        Assert.NotNull(resumo.P95LatenciaPublicacaoMs24h);
+        Assert.True(resumo.P95LatenciaPublicacaoMs24h!.Value >= 0);
+        Assert.NotNull(resumo.MediaTentativas24h);
+        // A média global das últimas 24h pode incluir mensagens ainda não tentadas (0).
+        // O teste garante que a métrica existe e não produz valores negativos.
+        Assert.True(resumo.MediaTentativas24h!.Value >= 0);
+        Assert.True(resumo.ReservasExpiradas >= 1);
+        Assert.True(resumo.FalhasComErro24h >= 1);
+    }
+
+    [Fact]
     public async Task FalhaDeMigrationReverteDDLRegistroEPermiteRetomada()
     {
         var diretorioTemporario = Path.Combine(

@@ -1,0 +1,57 @@
+groups:
+  - name: nea-loto-outbox
+    rules:
+      - alert: NeaOutboxPendingBacklogHigh
+        expr: nea_outbox_messages_pending > 100
+        for: 5m
+        labels:
+          severity: warning
+          service: nea-loto-bingo
+        annotations:
+          summary: Backlog Outbox acima do limite
+          description: A Outbox mantém mais de 100 mensagens pendentes por pelo menos cinco minutos.
+      - alert: NeaOutboxOldestMessageTooOld
+        expr: nea_outbox_messages_oldest_pending_age_seconds > 120
+        for: 2m
+        labels:
+          severity: critical
+          service: nea-loto-bingo
+        annotations:
+          summary: Mensagem Outbox pendente há mais de dois minutos
+          description: Verifique conectividade PostgreSQL/Redis, publicadores e leases.
+      - alert: NeaOutboxPermanentFailures
+        expr: nea_outbox_messages_permanent_failure > 0
+        for: 1m
+        labels:
+          severity: critical
+          service: nea-loto-bingo
+        annotations:
+          summary: Existem mensagens Outbox em falha permanente
+          description: Consulte a rota administrativa de falhas permanentes e a trilha de reativação.
+      - alert: NeaOutboxPublishFailures
+        expr: increase(nea_outbox_publish_failures_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: nea-loto-bingo
+        annotations:
+          summary: Falhas de publicação Outbox detectadas
+          description: O contador de falhas de publicação aumentou nos últimos cinco minutos.
+      - alert: NeaOutboxAckLost
+        expr: increase(nea_outbox_publish_ack_lost_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: nea-loto-bingo
+        annotations:
+          summary: ACK de publicação Outbox perdido
+          description: A semântica at-least-once pode causar reentrega; confirme deduplicação no consumidor.
+      - alert: NeaOutboxMetricsSnapshotStale
+        expr: nea_outbox_metrics_snapshot_available == 0 or nea_outbox_metrics_snapshot_age_seconds > 60
+        for: 2m
+        labels:
+          severity: warning
+          service: nea-loto-bingo
+        annotations:
+          summary: Snapshot operacional da Outbox ausente ou desatualizado
+          description: Verifique o coletor de métricas e a conectividade PostgreSQL.

@@ -7,7 +7,12 @@ public sealed record ResumoOutboxOperacional(
     long ReservadasAtivas,
     long DisponiveisParaPublicacao,
     long FalhasPermanentes,
-    DateTimeOffset? MensagemPendenteMaisAntigaUtc);
+    DateTimeOffset? MensagemPendenteMaisAntigaUtc,
+    double? IdadeMensagemPendenteMaisAntigaSegundos,
+    double? P95LatenciaPublicacaoMs24h,
+    double? MediaTentativas24h,
+    long ReservasExpiradas,
+    long FalhasComErro24h);
 
 public sealed record FalhaPermanenteOutbox(
     Guid Id,
@@ -228,7 +233,23 @@ public sealed class RepositorioOutboxPostgreSQL(NpgsqlDataSource fonteDados)
                 COUNT(*) FILTER (WHERE falha_permanente_em_utc IS NOT NULL),
                 MIN(criada_em_utc) FILTER (
                     WHERE publicada_em_utc IS NULL
-                      AND falha_permanente_em_utc IS NULL)
+                      AND falha_permanente_em_utc IS NULL),
+                EXTRACT(EPOCH FROM (
+                    @agora - MIN(criada_em_utc) FILTER (
+                        WHERE publicada_em_utc IS NULL
+                          AND falha_permanente_em_utc IS NULL)))::double precision,
+                PERCENTILE_CONT(0.95) WITHIN GROUP (
+                    ORDER BY (EXTRACT(EPOCH FROM (publicada_em_utc - criada_em_utc)) * 1000)::double precision)
+                    FILTER (WHERE publicada_em_utc >= @agora - INTERVAL '24 hours'),
+                (AVG(tentativas)
+                    FILTER (WHERE criada_em_utc >= @agora - INTERVAL '24 hours'))::double precision,
+                COUNT(*) FILTER (
+                    WHERE publicada_em_utc IS NULL
+                      AND reservada_por IS NOT NULL
+                      AND reservada_ate_utc <= @agora),
+                COUNT(*) FILTER (
+                    WHERE ultimo_erro IS NOT NULL
+                      AND criada_em_utc >= @agora - INTERVAL '24 hours')
             FROM outbox_mensagens
             """, conexao);
         comando.Parameters.AddWithValue("agora", agoraUtc);
@@ -241,7 +262,12 @@ public sealed class RepositorioOutboxPostgreSQL(NpgsqlDataSource fonteDados)
             leitor.GetInt64(1),
             leitor.GetInt64(2),
             leitor.GetInt64(3),
-            leitor.IsDBNull(4) ? null : leitor.GetFieldValue<DateTimeOffset>(4));
+            leitor.IsDBNull(4) ? null : leitor.GetFieldValue<DateTimeOffset>(4),
+            leitor.IsDBNull(5) ? null : leitor.GetDouble(5),
+            leitor.IsDBNull(6) ? null : leitor.GetDouble(6),
+            leitor.IsDBNull(7) ? null : leitor.GetDouble(7),
+            leitor.GetInt64(8),
+            leitor.GetInt64(9));
     }
 
     public async Task<IReadOnlyList<FalhaPermanenteOutbox>> ListarFalhasPermanentesAsync(
