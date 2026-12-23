@@ -151,3 +151,31 @@ Executar matriz em navegadores desktop/mobile e dispositivos reais; validar tecl
 7. Manter Production HOLD até todos os critérios e aceite formal.
 
 **Status final desta auditoria: integracao basica PASS; homologacao integral PENDENTE; Production HOLD.**
+
+
+## 9. Atualização — PR #21, baseline Neon e regressão multi-instância (2026-12-23)
+
+A PR #21 permanece Draft, sem merge ou deploy. A branch isolada agora possui as seguintes evidências:
+
+- CI Redis dedicado [51241050524](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51241050524): **5/5 PASS**. Inclui publicação cruzada, Outbox compartilhada, pausa temporária do Redis, reentrega após crash entre envio/ACK com mesmo \`eventoId\`, e duas instâncias de \`Program.cs\` completo via WebApplicationFactory/TestServer.
+- CI completo do servidor [51241058402](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51241058402): **184/184 PASS** (PostgreSQL 78/78, domínio 42/42, API 64/64), zero falhas/skips, build sem warnings/erros. Backup/restore deste workflow é PostgreSQL descartável, não Neon.
+- Os testes de reconexão do painel público e de reconexão autenticada/replay passaram na suíte completa. Testes que compartilham o banco/Redis descartável foram serializados na coleção \`BancoRuntime\` para evitar interferência entre cenários concorrentes.
+
+### Baseline Neon — somente leitura
+
+Na branch \`homologacao-neon-20261222\`, PostgreSQL 18, a inspeção do catálogo confirmou:
+- 20 tabelas, 151 colunas, 258 constraints, 59 índices, 7 funções e 31 registros de evento de trigger.
+- Fingerprint normalizado: \`91aa7b5027f248f89d7762f5009eb726\`.
+- Papéis Runtime e Auditor com privilégios mínimos; Runtime 20 SELECT/20 INSERT/8 UPDATE/0 DELETE/0 TRUNCATE; Auditor 20 SELECT/0 escrita.
+- As 22 migrations produzem o mesmo fingerprint no PostgreSQL 18 descartável; os testes \`BaselineCatalogoPublicoCorrespondeAsVinteEDuasMigrations\` e \`VerificadorBaselineEReadOnlyEReconheceLedgerCompleto\` passaram.
+- CLI de migrations agora exige \`--validar-baseline\` para inspeção read-only ou \`--aplicar\` explícito para DDL. Não foi executado contra Neon; o ledger segue ausente e não houve escrita na branch.
+
+### Pendências restantes
+
+- Redis gerenciado com TLS/autenticação, falha prolongada/failover e telemetria operacional.
+- Deduplicação precisa ser integrada aos clientes reais; o teste atual valida o contrato com consumidor de referência.
+- A prova do Program completo usa TestServer e autenticação de teste, não dois processos do SO nem OIDC real no mesmo teste.
+- Adoção do ledger Neon requer revisão final de checksums/ACLs e autorização específica.
+- PITR Neon, RPO/RTO, acessibilidade e dispositivos reais continuam pendentes.
+
+**Production permanece HOLD. Nenhuma migration foi executada no Neon e nenhum deploy foi realizado.**
