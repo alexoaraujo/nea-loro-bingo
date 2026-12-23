@@ -174,7 +174,7 @@ public sealed class BackplaneSignalRRedisTests
     }
 
     [Fact]
-    public async Task FalhaAposEnvioAntesDoAckReentregaMesmoEventoParaDeduplicacao()
+    public async Task SimulaJanelaDeFalhaAposEnvioAntesDoAckReentregaMesmoEventoParaDeduplicacao()
     {
         var redis = Environment.GetEnvironmentVariable("NEA_TEST_REDIS_CONNECTION")
             ?? throw new InvalidOperationException("NEA_TEST_REDIS_CONNECTION é obrigatório.");
@@ -229,7 +229,7 @@ public sealed class BackplaneSignalRRedisTests
 
         var outbox = new RepositorioOutboxPostgreSQL(fonteDados);
         var reservaInicial = await outbox.ReservarLoteAsync(
-            "worker-crash-apos-envio", 1, TimeSpan.FromMinutes(10), agora,
+            "worker-simulacao-falha-apos-envio", 1, TimeSpan.FromMinutes(10), agora,
             CancellationToken.None);
         var mensagem = Assert.Single(reservaInicial);
 
@@ -272,7 +272,8 @@ public sealed class BackplaneSignalRRedisTests
             conteudo
         };
 
-        // O primeiro envio chega ao cliente, mas o processo cai antes do ACK no banco.
+        // Simula a janela envio/ACK: o cliente recebe o evento e o lease é expirado
+        // explicitamente, sem alegar que um processo de sistema operacional foi encerrado.
         await hubA.Clients.Users(new[] { usuarioSub })
             .SendAsync("EventoRodada", envelope);
         var primeiraEntrega = await WaitForDeliveryAsync(entregas, 1, TimeSpan.FromSeconds(10));
@@ -292,7 +293,7 @@ public sealed class BackplaneSignalRRedisTests
         }
 
         var reservaRecuperada = await outbox.ReservarLoteAsync(
-            "worker-recuperado-apos-crash", 1, TimeSpan.FromMinutes(10),
+            "worker-recuperado-apos-lease-expirado", 1, TimeSpan.FromMinutes(10),
             agora.AddSeconds(1), CancellationToken.None);
         var mensagemRecuperada = Assert.Single(reservaRecuperada);
         Assert.Equal(mensagem.Id, mensagemRecuperada.Id);
