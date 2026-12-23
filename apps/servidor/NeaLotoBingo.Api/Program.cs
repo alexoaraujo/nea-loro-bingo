@@ -126,7 +126,7 @@ construtor.Services.AddAuthorization(opcoes =>
         politica.RequireAuthenticatedUser().RequireRole("administrador", "auditor"));
 });
 
-ConfiguracaoSignalR.Adicionar(construtor.Services, construtor.Configuration);
+ConfiguracaoSignalR.Adicionar(construtor.Services, construtor.Configuration, construtor.Environment);
 construtor.Services.AddSingleton<IUserIdProvider, IdentificadorSignalRPorSub>();
 
 var aplicacao = construtor.Build();
