@@ -11,7 +11,7 @@ Implementação em branch isolada \`infra/signalr-redis-outbox-multinstancia-202
 - Em modo \`multi\`, a API falha fechado se \`NEA_SIGNALR_REDIS_CONNECTION\` estiver ausente.
 - \`NEA_SIGNALR_REDIS_CHANNEL_PREFIX\` é configurável (padrão \`nea-loto-bingo\`). Cada ambiente deve usar prefixo exclusivo se compartilhar o mesmo Redis lógico.
 - Todas as réplicas compartilham o mesmo PostgreSQL e Redis lógico.
-- Endpoints e segredos reais Redis não são versionados. TLS, autenticação, rede privada e política de failover de Redis gerenciado ainda precisam ser validados em ambiente isolado.
+- Fora de Development/Testing, modo multi exige `ssl=true` e senha/ACL no `NEA_SIGNALR_REDIS_CONNECTION`; a inicialização falha fechada se TLS ou autenticação estiverem ausentes. O segredo não é versionado. Redis gerenciado, rede privada, certificado/hostname e política de failover ainda precisam ser validados em ambiente isolado.
 
 ## Outbox e semântica
 
