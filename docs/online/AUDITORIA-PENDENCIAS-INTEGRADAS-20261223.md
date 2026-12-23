@@ -106,9 +106,13 @@ Aceite: demonstrar continuidade do cursor, ausencia de perda e idempotencia com 
 
 ### P1.2 — Backup e restore Neon real
 
-O backup/restore atualmente aprovado usa PostgreSQL descartavel no CI. Nao e evidencia de backup/restore do Neon.
+**Validacao PITR isolada executada apos autorizacao operacional:** a API Neon recusou `create_snapshot` para a branch de homologacao por ser uma branch nao-raiz (`not allowed to snapshot non-root branch`). Para nao alterar a origem, foi criada a branch filha `nea-homologacao-pitr-restore-lab-20261223` (`br-royal-night-b6dtugm1`) a partir da homologacao, usando recuperacao point-in-time. A branch de origem permaneceu READY e sem escrita.
 
-Aceite: procedimento operacional aprovado, backup identificavel e verificavel, restauracao em branch isolada, comparacao de checksums/contagens/invariantes e medicao RPO/RTO. Nenhuma restauracao real foi iniciada nesta etapa; requer aprovacao operacional explicita.
+A branch restaurada ficou READY em PostgreSQL 18.7. A comparacao read-only de todas as 20 tabelas publicas encontrou as mesmas contagens e hashes MD5 agregados de linhas nas 20/20 tabelas; 24 linhas no total foram comparadas. A branch restaurada tambem nao possui `public.nea_schema_migrations`, como a origem.
+
+**Limites:** o timestamp efetivo retornado pela Neon foi `2026-12-23T01:37:09Z`, diferente do timestamp solicitado (`2026-12-23T01:47:31Z`). Portanto, esta evidencia valida a criacao de uma branch PITR isolada e a igualdade do conteudo no ponto retornado, mas nao certifica RPO/RTO, nao e uma restauracao de snapshot Neon, e nao autoriza troca/finalizacao de branch. A API de snapshots nao permite snapshot da branch nao-raiz; nenhum snapshot foi criado. O restore finalizado permanece proibido; a branch de origem e `main` nao foram substituidas.
+
+Aceite ainda pendente: definir ponto de recuperacao verificavel, medir RPO/RTO, validar dados/invariantes de negocio e documentar o procedimento suportado pela Neon para backup/restauracao de branch nao-raiz.
 
 ### P1.3 — Concorrencia e integridade do sorteio
 
@@ -120,7 +124,8 @@ Executar matriz em navegadores desktop/mobile e dispositivos reais; validar tecl
 
 ## 7. Governanca e limites desta etapa
 
-- Nenhuma migration ou dado foi escrito na branch Neon nesta auditoria.
+- Nenhuma migration ou dado foi escrito na branch Neon de homologacao; a consulta e a comparacao foram somente leitura.
+- Foi criada somente a branch isolada PITR `br-royal-night-b6dtugm1`; nenhum dado foi escrito nela.
 - Nenhuma alteracao foi feita na branch Neon `main`.
 - Nenhum merge foi realizado.
 - PR #18 e PR #16 permanecem Draft.
@@ -135,7 +140,7 @@ Executar matriz em navegadores desktop/mobile e dispositivos reais; validar tecl
 4. Executar CI completo em PostgreSQL 18 descartavel.
 5. Executar reconexao/replay e concorrencia com instrumentacao.
 6. Atualizar a descricao da PR #18 para reconciliar o erro historico 28P01 com a revalidacao posterior PASS.
-7. Solicitar aprovacao operacional especifica antes de backup/restore real do Neon.
+7. Resolver a limitacao de snapshot para branch nao-raiz e medir RPO/RTO no procedimento PITR suportado, sem finalizar/substituir a origem.
 8. Manter Production HOLD ate todos os criterios e aceite formal.
 
 **Status final desta auditoria: integracao basica PASS; homologacao integral PENDENTE; Production HOLD.**
