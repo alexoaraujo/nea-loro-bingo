@@ -168,7 +168,6 @@ jobs:
               const string sql = """
                   SELECT current_user,
                          current_database(),
-                         s.ssl,
                          r.rolsuper,
                          r.rolcreatedb,
                          r.rolcreaterole,
@@ -182,12 +181,11 @@ jobs:
                          count(*) FILTER (WHERE has_table_privilege(current_user, format('%I.%I', t.table_schema, t.table_name), 'DELETE'))::int,
                          count(*) FILTER (WHERE has_table_privilege(current_user, format('%I.%I', t.table_schema, t.table_name), 'TRUNCATE'))::int
                     FROM pg_roles r
-                    JOIN pg_stat_ssl s ON s.pid = pg_backend_pid()
                     CROSS JOIN information_schema.tables t
                    WHERE r.rolname = current_user
                      AND t.table_schema = 'public'
                      AND t.table_type = 'BASE TABLE'
-                   GROUP BY current_user, current_database(), s.ssl, r.rolsuper,
+                   GROUP BY current_user, current_database(), r.rolsuper,
                             r.rolcreatedb, r.rolcreaterole, r.rolreplication,
                             r.rolbypassrls,
                             has_database_privilege(current_user, current_database(), 'CREATE'),
@@ -201,18 +199,19 @@ jobs:
 
               var role = reader.GetString(0);
               var database = reader.GetString(1);
-              var ssl = reader.GetBoolean(2);
-              var adminFlags = Enumerable.Range(3, 5).Any(i => reader.GetBoolean(i));
-              var databaseCreate = reader.GetBoolean(8);
-              var schemaCreate = reader.GetBoolean(9);
-              var select = reader.GetInt32(10);
-              var insert = reader.GetInt32(11);
-              var update = reader.GetInt32(12);
-              var delete = reader.GetInt32(13);
-              var truncate = reader.GetInt32(14);
+              var adminFlags = Enumerable.Range(2, 5).Any(i => reader.GetBoolean(i));
+              var databaseCreate = reader.GetBoolean(7);
+              var schemaCreate = reader.GetBoolean(8);
+              var select = reader.GetInt32(9);
+              var insert = reader.GetInt32(10);
+              var update = reader.GetInt32(11);
+              var delete = reader.GetInt32(12);
+              var truncate = reader.GetInt32(13);
 
-              if (role != expectedRole || database != "nea_loto_bingo" || !ssl || adminFlags || databaseCreate || schemaCreate)
-                  throw new InvalidOperationException($"{expectedRole}: política negada; roleMatch={role == expectedRole}; databaseMatch={database == "nea_loto_bingo"}; ssl={ssl}; superuser={reader.GetBoolean(3)}; createdb={reader.GetBoolean(4)}; createrole={reader.GetBoolean(5)}; replication={reader.GetBoolean(6)}; bypassrls={reader.GetBoolean(7)}; databaseCreate={databaseCreate}; schemaCreate={schemaCreate}.");
+              // VerifyFull exige TLS e valida certificado + hostname no cliente.
+              // pg_stat_ssl não mede o trecho cliente-Neon: o proxy Neon termina TLS.
+              if (role != expectedRole || database != "nea_loto_bingo" || adminFlags || databaseCreate || schemaCreate)
+                  throw new InvalidOperationException($"{expectedRole}: política negada; roleMatch={role == expectedRole}; databaseMatch={database == "nea_loto_bingo"}; superuser={reader.GetBoolean(2)}; createdb={reader.GetBoolean(3)}; createrole={reader.GetBoolean(4)}; replication={reader.GetBoolean(5)}; bypassrls={reader.GetBoolean(6)}; databaseCreate={databaseCreate}; schemaCreate={schemaCreate}.");
 
               if (select < 20)
                   throw new InvalidOperationException($"{expectedRole}: SELECT disponível em apenas {select} tabelas; esperado ao menos 20.");
@@ -223,7 +222,7 @@ jobs:
               if (!audit && (insert == 0 || delete != 0 || truncate != 0))
                   throw new InvalidOperationException("Runtime sem INSERT ou com DELETE/TRUNCATE inesperado.");
 
-              Console.WriteLine($"{expectedRole}: conexão PASS; TLS PASS; SELECT em {select} tabelas; INSERT={insert}, UPDATE={update}, DELETE={delete}, TRUNCATE={truncate}; CREATE DB/schema negado; atributos administrativos negados.");
+              Console.WriteLine($"{expectedRole}: conexão PASS; TLS cliente-Neon PASS (Npgsql VerifyFull); Channel Binding Require; SELECT em {select} tabelas; INSERT={insert}, UPDATE={update}, DELETE={delete}, TRUNCATE={truncate}; CREATE DB/schema negado; atributos administrativos negados.");
               return (role, select, insert, update, delete, truncate);
           }
 
