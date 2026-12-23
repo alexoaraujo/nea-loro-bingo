@@ -67,7 +67,9 @@ Aceite: executar a cadeia integral em PostgreSQL 18 descartavel, duas execucoes 
 
 ### P0.2 — Minimo de dois participantes
 
-A regra deve ser imposta no dominio e no limite transacional que inicia a rodada; nao confiar apenas na interface.
+**Revisao do codigo concluida:** a regra ja esta implementada no backend. `RepositorioRodadaPostgreSQL.TransicionarAsync` bloqueia a linha da rodada com `FOR UPDATE` e conta participantes distintos com `revogado_em_utc IS NULL` antes de permitir `SORTEANDO`. `RepositorioSorteioPostgreSQL.PersistirProximaBolaAsync` tambem protege o primeiro sorteio. Portanto, a constraint SQL isolada nao expressa a cardinalidade, mas a regra de negocio nao depende da interface.
+
+O trabalho pendente e consolidar cobertura automatizada da transicao e da persistencia, inclusive concorrencia e revogacao.
 
 Casos obrigatorios:
 - zero participantes: inicio rejeitado;
@@ -78,7 +80,7 @@ Casos obrigatorios:
 - duas requisicoes concorrentes de inicio: apenas uma transicao valida;
 - participantes alterados apos inicio: regra de estado deve impedir inconsistencias.
 
-Aceite: testes unitarios do dominio, integracao PostgreSQL e API HTTP com as respostas contratuais documentadas. O teste de premiações especiais com dois jogadores nao cobre os casos negativos.
+Aceite: testes unitarios do dominio, integracao PostgreSQL e API HTTP com as respostas contratuais documentadas. O teste de persistencia existente cobre zero, um e dois participantes; a PR #20 adiciona teste explicito da transicao para `SORTEANDO` com zero, um e dois participantes. A homologacao desses novos testes depende do CI da PR #20.
 
 ## 6. Pendencias P1 — necessarias antes da homologacao integral
 
