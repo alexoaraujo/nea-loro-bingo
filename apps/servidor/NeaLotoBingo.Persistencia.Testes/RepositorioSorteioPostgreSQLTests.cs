@@ -169,13 +169,6 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal("SORTEANDO", await ObterEstadoAsync(rodadaId));
     }
 
-    private static async Task<T> ScalarAsync<T>(NpgsqlConnection conexao, string sql)
-    {
-        await using var comando = new NpgsqlCommand(sql, conexao);
-        var valor = await comando.ExecuteScalarAsync();
-        return (T)Convert.ChangeType(valor!, typeof(T));
-    }
-
     [Fact]
     public async Task PrimeiraBolaDiretaExigeDoisJogadoresAtivos()
     {
