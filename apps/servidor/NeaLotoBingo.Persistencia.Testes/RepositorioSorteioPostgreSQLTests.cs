@@ -230,6 +230,56 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task VerificadorRejeitaChecksumDivergenteNoLedgerSemAlterarSchema()
+    {
+        const string identificador = "001_fundacao_sorteio.sql";
+        var caminho = Path.Combine(AppContext.BaseDirectory, "Migrations", identificador);
+        var checksumOriginal = Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(
+                await File.ReadAllBytesAsync(caminho))).ToLowerInvariant();
+        var checksumIncorreto = new string('0', 64);
+        Assert.NotEqual(checksumOriginal, checksumIncorreto);
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var alterar = new NpgsqlCommand("""
+            UPDATE public.nea_schema_migrations
+               SET checksum_sha256 = @incorreto
+             WHERE migration_id = @id
+            """, conexao))
+        {
+            alterar.Parameters.AddWithValue("incorreto", checksumIncorreto);
+            alterar.Parameters.AddWithValue("id", identificador);
+            Assert.Equal(1, await alterar.ExecuteNonQueryAsync());
+        }
+
+        try
+        {
+            var verificador = new VerificadorBaselinePostgreSQL(_fonteDados);
+            var resultado = await verificador.VerificarAsync(AppContext.BaseDirectory);
+
+            Assert.False(resultado.CorrespondeAoBaseline);
+            Assert.False(resultado.LedgerConsistente);
+            Assert.Contains(resultado.DivergenciasLedger,
+                item => item.Contains(identificador, StringComparison.Ordinal)
+                    && item.Contains("Checksum divergente", StringComparison.Ordinal));
+            Assert.Equal(506L, resultado.ObjetosCatalogados);
+            Assert.Equal(VerificadorBaselinePostgreSQL.FingerprintEsperado, resultado.Fingerprint);
+        }
+        finally
+        {
+            await using var conexao = await _fonteDados.OpenConnectionAsync();
+            await using var restaurar = new NpgsqlCommand("""
+                UPDATE public.nea_schema_migrations
+                   SET checksum_sha256 = @checksum
+                 WHERE migration_id = @id
+                """, conexao);
+            restaurar.Parameters.AddWithValue("checksum", checksumOriginal);
+            restaurar.Parameters.AddWithValue("id", identificador);
+            Assert.Equal(1, await restaurar.ExecuteNonQueryAsync());
+        }
+    }
+
+    [Fact]
     public async Task FalhaDeMigrationReverteDDLRegistroEPermiteRetomada()
     {
         var diretorioTemporario = Path.Combine(
