@@ -86,7 +86,9 @@ Aceite: testes unitarios do dominio, integracao PostgreSQL e API HTTP com as res
 
 ### P1.1 — SignalR e recuperacao de eventos
 
-O teste atual comprova conexao WebSocket e replay autorizado em uma sessao; nao comprova tolerancia a interrupcao.
+**Cobertura existente revalidada no codigo:** o cliente web usa reconexao automatica e, em `onreconnected`, consulta novamente a API a partir do cursor; os eventos sao deduplicados por `eventoId`. O backend oferece replay persistido paginado. A suite PostgreSQL ja inclui `RecuperacaoDeEventosEmPaginasNaoPerdeNemDuplicaEventos` e `OutboxReservaMilMensagensEmDezPublicadoresSemDuplicidade`; a suite API inclui `ClienteReconectaReinscreveGrupoERecebeEstadoAtualizado` para o painel publico.
+
+A lacuna restante e um E2E do cliente autenticado no `HubBingo` que force desconexao durante eventos, reconecte e comprove que o hook recupera todos os eventos persistidos sem lacunas/duplicatas; tambem falta provar duas instancias completas da API/publicador compartilhando a mesma Outbox.
 
 Adicionar cenarios automatizados:
 - desconectar durante publicacao e reconectar com ultimo cursor confirmado;
