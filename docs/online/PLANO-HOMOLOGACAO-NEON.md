@@ -76,3 +76,29 @@ Nenhuma dessas strings deve ser commitada. Segredos devem ser adicionados direta
 ## Estado
 
 **APLICAÇÃO NO NEON: PENDENTE.** O banco permanece vazio e isolado. A implementação e os testes (CI 277: 86/86) continuam no PostgreSQL 18 efêmero; o script de papéis também foi testado, mas não aplicado ao Neon. **PRODUCTION: HOLD.**
+
+
+## Atualização de inventário — 22/12/2026
+
+Esta seção substitui as contagens e a sequência parcial de migrations descritas acima. A inspeção da branch de homologação encontrou **22 migrations**, não 17. A branch Neon main foi consultada em modo somente leitura: banco `nea_loto_bingo` sem tabelas da aplicação, sem migrations aplicadas e sem dados escritos. Existe somente o papel `nea_loto_owner`; os três papéis de aplicação planejados ainda não existem.
+
+Ordem completa observada no repositório:
+
+18. `018_politica_retentativa_outbox.sql`
+19. `019_reprocessamento_auditavel_outbox.sql`
+20. `020_configuracao_premiacao_rodada.sql`
+21. `021_resultado_acumulado_rodada.sql`
+22. `022_agendamento_rodadas.sql`
+
+As migrations 001–017 permanecem na ordem já listada acima. A aplicação de todas as 22 continua pendente e exige revisão dos checksums, privilégios e plano de recuperação em branch isolada antes de tocar qualquer ambiente compartilhado.
+
+## Atualização CI — 22/12/2026
+
+Commit validado: `5e08e7780fb89ba6ba2b420916453ced7f36000a`.
+
+- Web React/PWA: PASS, execução [51186445308](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51186445308), incluindo E2E de agendamento após correção de fuso horário.
+- Servidor .NET: PASS, execução [51186445311](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51186445311).
+- Auth0/RBAC real: PASS, execução [51186445331](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51186445331).
+- Backup e restauração: PASS em PostgreSQL 18 descartável de CI; isso não representa backup/restore real do projeto Neon.
+
+A aprovação de CI não equivale à homologação integrada com Neon/SignalR. Não executar migrations no branch main nem provisionar papéis sem autorização operacional explícita. Production permanece HOLD.

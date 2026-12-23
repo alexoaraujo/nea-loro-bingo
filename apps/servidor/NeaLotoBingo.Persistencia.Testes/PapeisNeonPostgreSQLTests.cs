@@ -95,6 +95,13 @@ public sealed class PapeisNeonPostgreSQLTests
             await using var conexaoExecucao = new NpgsqlConnection(adminCs.ConnectionString);
             await conexaoExecucao.OpenAsync();
 
+            // Simula papéis preexistentes com NOLOGIN: o script precisa normalizá-los.
+            await ExecuteAsync(conexaoExecucao, """
+                CREATE ROLE nea_loto_migrator NOLOGIN;
+                CREATE ROLE nea_loto_runtime NOLOGIN;
+                CREATE ROLE nea_loto_audit_reader NOLOGIN;
+                """);
+
             var scriptPath = Path.Combine(AppContext.BaseDirectory, "Seguranca", "01_papeis_e_grants_neon.sql");
             Assert.True(File.Exists(scriptPath), "O script de privilégios precisa estar publicado na saída dos testes.");
             await ExecuteAsync(conexaoExecucao, await File.ReadAllTextAsync(scriptPath), timeoutSeconds: 90);
@@ -120,6 +127,18 @@ public sealed class PapeisNeonPostgreSQLTests
             Assert.False(await ScalarAsync<bool>(
                 conexaoExecucao,
                 "SELECT rolcanlogin FROM pg_roles WHERE rolname = 'nea_loto_schema_owner';"));
+            Assert.True(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT rolcanlogin FROM pg_roles WHERE rolname = 'nea_loto_migrator';"));
+            Assert.True(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT rolcanlogin FROM pg_roles WHERE rolname = 'nea_loto_runtime';"));
+            Assert.True(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT rolcanlogin FROM pg_roles WHERE rolname = 'nea_loto_audit_reader';"));
+            Assert.False(await ScalarAsync<bool>(
+                conexaoExecucao,
+                "SELECT bool_or(rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls) FROM pg_roles WHERE rolname = ANY(ARRAY['nea_loto_migrator','nea_loto_runtime','nea_loto_audit_reader']);"));
             Assert.False(await ScalarAsync<bool>(
                 conexaoExecucao,
                 "SELECT rolsuper FROM pg_roles WHERE rolname = 'nea_loto_schema_owner';"));

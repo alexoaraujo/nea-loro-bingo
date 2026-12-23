@@ -78,7 +78,28 @@ test("converte filtros de data/hora de São Paulo para UTC e envia o estado", as
 });
 
 
+function dataHoraLocalParaInput(data: Date): string {
+  // O contexto Playwright usa America/Sao_Paulo, mas o processo Node do runner
+  // pode estar em UTC. Formata explicitamente no mesmo fuso do navegador.
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(data);
+  const valor = (tipo: string) => partes.find((parte) => parte.type === tipo)?.value ?? "";
+  return `${valor("year")}-${valor("month")}-${valor("day")}T${valor("hour")}:${valor("minute")}`;
+}
+
 test("cria, reagenda e cancela agendamento pelo painel do operador", async ({ page }) => {
+  // Datas relativas ao relógio do runner: o teste não pode depender de um
+  // horário fixo que eventualmente já esteja no passado quando o CI executar.
+  const instanteInicial = new Date(Date.now() + 2 * 60 * 60 * 1000);
+  instanteInicial.setSeconds(0, 0);
+  const instanteReagendado = new Date(instanteInicial.getTime() + 60 * 60 * 1000);
   const rodadaId = "00000000-0000-4000-8000-000000000099";
   const salaId = "00000000-0000-4000-8000-000000000098";
   let agendamento: ReturnType<typeof criarAgendamento> | null = null;
@@ -172,13 +193,13 @@ test("cria, reagenda e cancela agendamento pelo painel do operador", async ({ pa
   await page.getByRole("button", { name: "Listar rodadas" }).click();
   await consultaInicial;
   await expect(page.getByText("Agendamento de abertura")).toBeVisible();
-  await page.getByLabel("Data e hora local", { exact: true }).fill("2026-12-22T10:00");
+  await page.getByLabel("Data e hora local", { exact: true }).fill(dataHoraLocalParaInput(instanteInicial));
   await expect(page.getByRole("button", { name: "Agendar abertura" })).toBeEnabled();
   await page.getByRole("button", { name: "Agendar abertura" }).click();
   const secaoAgendamento = page.getByRole("region", { name: "Agendamento da rodada" });
   await expect(secaoAgendamento.getByText(/AGENDADO/)).toBeVisible();
 
-  await page.getByLabel("Data e hora local", { exact: true }).fill("2026-12-22T11:00");
+  await page.getByLabel("Data e hora local", { exact: true }).fill(dataHoraLocalParaInput(instanteReagendado));
   await page.getByRole("button", { name: "Reagendar" }).click();
   await expect(secaoAgendamento.getByText(/AGENDADO/)).toBeVisible();
 
@@ -187,6 +208,6 @@ test("cria, reagenda e cancela agendamento pelo painel do operador", async ({ pa
   await expect(secaoAgendamento.getByText(/CANCELADO/)).toBeVisible();
 
   expect(chamadas.map((x) => x.metodo)).toEqual(["GET", "POST", "PUT", "DELETE"]);
-  expect(chamadas[1].corpo?.programadaPara).toBe("2026-12-22T13:00:00.000Z");
-  expect(chamadas[2].corpo?.programadaPara).toBe("2026-12-22T14:00:00.000Z");
+  expect(chamadas[1].corpo?.programadaPara).toBe(instanteInicial.toISOString());
+  expect(chamadas[2].corpo?.programadaPara).toBe(instanteReagendado.toISOString());
 });
