@@ -25,22 +25,23 @@ O PostgreSQL continua sendo a fonte de verdade e o histórico persistido. Redis 
 
 ### CI dedicado Redis
 
-Workflow: \`.github/workflows/signalr-redis-multinstancia.yml\`.
+Workflow: `.github/workflows/signalr-redis-multinstancia.yml`.
 
-Execução [51241050524](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51241050524), SHA \`8aa67ef7f3b0bbae508b40180027385559b320e3\`: **5/5 PASS**, build Release com 0 warnings e 0 erros.
+Execução [51256274272](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51256274272), SHA `4a2953610b6316f51170efe5c10192b93dd98de3`: **6/6 PASS**. O TRX foi baixado e inspecionado; sem falhas, erros ou testes ignorados.
 
 Testes:
-1. \`EventoPublicadoNaInstanciaA_EEntregueAoClienteConectadoNaInstanciaB\`: publicação direta de um host ao cliente conectado no outro.
-2. \`OutboxPublicadaPorUmaDeDuasInstanciasChegaAoClienteDaOutra\`: duas instâncias de integração, dois trabalhadores reais, PostgreSQL e Redis compartilhados, persistência de bola e recebimento do evento no outro host.
-3. \`BackplaneSeRecuperaAposPausaTemporariaDoRedis\`: pausa temporária de processamento Redis e recuperação de publicações posteriores. Não equivale a failover ou perda prolongada do serviço.
-4. \`FalhaAposEnvioAntesDoAckReentregaMesmoEventoParaDeduplicacao\`: simula queda depois do envio e antes do ACK; o lease expira, a mensagem é reentregue com o mesmo ID e o consumidor de referência deduplica.
-5. \`DuasInstanciasCompletasProgramCompartilhamOutboxEBackplane\`: duas instâncias de \`Program.cs\` completo via \`WebApplicationFactory\`, com pipeline e rotas reais, esquema de autenticação de teste, dois trabalhadores Outbox, PostgreSQL e Redis compartilhados. O cliente autenticado conectado à instância B recebe a bola persistida. Health e readiness das duas instâncias também são verificados.
+1. `EventoPublicadoNaInstanciaA_EEntregueAoClienteConectadoNaInstanciaB`: publicação direta de um host ao cliente conectado no outro.
+2. `OutboxPublicadaPorUmaDeDuasInstanciasChegaAoClienteDaOutra`: dois hosts de integração, publicadores reais, PostgreSQL e Redis compartilhados.
+3. `BackplaneSeRecuperaAposPausaTemporariaDoRedis`: pausa temporária de processamento Redis e recuperação de publicações posteriores; não equivale a failover gerenciado.
+4. `SimulaJanelaDeFalhaAposEnvioAntesDoAckReentregaMesmoEventoParaDeduplicacao`: expiração controlada do lease após o envio; não encerra processo do sistema operacional.
+5. `DuasInstanciasCompletasProgramCompartilhamOutboxEBackplane`: duas instâncias completas de `Program.cs` via `WebApplicationFactory`, com TestServer no mesmo processo e autenticação de teste.
+6. `DoisProcessosReaisProgramRecuperamOutboxAposCrashEntreEnvioEAck`: inicia dois processos independentes da API. O processo A envia a mensagem ao painel conectado ao processo B e é encerrado abruptamente por failpoint exclusivo do ambiente Testing, antes do ACK. Após expiração do lease, o processo B recupera e reenvia a mesma mensagem. O TRX confirma duas entregas físicas com o mesmo ID e um único efeito lógico no consumidor de referência.
 
-O teste completo de Program usa duas instâncias WebApplicationFactory/TestServer no mesmo processo, não dois processos de sistema operacional. O esquema de autenticação é de teste; OIDC real é verificado separadamente pelos workflows Auth0. O OIDC real é verificado separadamente pelos workflows Auth0.
+A prova de dois processos reais e crash entre envio/ACK está concluída. O failpoint é ignorado fora do ambiente Testing. O OIDC real é validado separadamente pelos workflows Auth0.
 
 ### CI completo do servidor
 
-Execução [51241058402](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51241058402), SHA \`8aa67ef7f3b0bbae508b40180027385559b320e3\`: **184/184 PASS**, zero falhas e skips, build Release com 0 warnings e 0 erros.
+Execução [51256283197](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51256283197), SHA `4a2953610b6316f51170efe5c10192b93dd98de3`: **188/188 PASS**, sem falhas, erros ou testes ignorados.
 
 | Suíte | Resultado |
 |---|---:|
@@ -49,30 +50,31 @@ Execução [51241058402](https://github.com/alexoaraujo/nea-loto-bingo/actions/r
 | API HTTP | 66/66 |
 | **Total** | **188/188** |
 
-Os testes de catálogo e do verificador read-only da baseline também passaram. O job de backup/restore foi executado em PostgreSQL 18 descartável; não certifica restore Neon.
+A suíte API inclui os testes SignalR, os dois testes de Program e o teste MeterListener das métricas Outbox. O job de backup/restore foi executado em PostgreSQL 18 descartável; não certifica PITR Neon.
 
 ## Baseline Neon
 
-A branch \`homologacao-neon-20261222\` foi inspecionada em READ ONLY. O catálogo apresenta 20 tabelas, 151 colunas, 258 constraints, 59 índices, 7 funções e 31 registros de evento de trigger; fingerprint \`91aa7b5027f248f89d7762f5009eb726\`.
+A reconciliação READ ONLY foi executada contra a branch Neon pelo workflow [51256283208](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51256283208), SHA `4a2953610b6316f51170efe5c10192b93dd98de3`. O artefato `neon-baseline-readonly.txt` foi baixado e inspecionado.
 
-O teste de fingerprint das 22 migrations passou em PostgreSQL 18 descartável. Foi implementado \`VerificadorBaselinePostgreSQL\` em transação READ ONLY. O CLI agora exige \`--validar-baseline\` para validar e \`--aplicar\` para executar DDL; sem modo explícito apenas exibe ajuda.
+Resultado real:
+- Banco `nea_loto_bingo`, papel Runtime autenticado;
+- 506 objetos catalogados;
+- fingerprint `91aa7b5027f248f89d7762f5009eb726`, idêntico ao esperado;
+- 22 arquivos de migration encontrados, com SHA-256 individual registrado no artefato;
+- ledger `public.nea_schema_migrations` ausente, conforme esperado;
+- zero divergências de catálogo/ledger;
+- Runtime e Auditor passaram nas verificações de conexão, TLS VerifyFull, Channel Binding Require e privilégios;
+- API compilada e prontidão PostgreSQL confirmada usando exclusivamente Runtime.
 
-A auditoria read-only também confirmou:
-- quatro papéis de aplicação sem atributos administrativos;
-- schema, 20 tabelas e 7 funções sob \`nea_loto_schema_owner\`;
-- Runtime: SELECT/INSERT em 20 tabelas, UPDATE em 8, sem DELETE/TRUNCATE;
-- Auditor: SELECT em 20 tabelas, sem escrita;
-- nenhuma política RLS e nenhuma função SECURITY DEFINER.
-
-O ledger \`public.nea_schema_migrations\` ainda não existe na branch Neon. O verificador ainda não foi executado contra Neon via CLI e nenhuma adoção de ledger foi realizada. Permanecem pendentes a comparação final dos checksums do commit aprovado, a revisão formal de ACLs/ownership e autorização específica para registrar o baseline sem executar DDL.
+A estrutura real do Neon corresponde à baseline documentada. A ausência do ledger permanece explícita. Nenhuma migration, DDL, criação de ledger ou alteração de dados foi executada. A adoção do ledger exige revisão formal de ACLs/ownership e autorização específica.
 
 ## Pendências para homologação integral
 
-1. Validar Redis gerenciado com TLS, autenticação, rede privada, failover e métricas operacionais.
-2. Testar queda real de Redis e reconexão/failover; a pausa temporária atual não substitui esse cenário.
-3. Instrumentar reserva, backlog, idade da mensagem mais antiga, latência, retentativas e falhas permanentes.
-4. Implementar deduplicação por \`eventoId\` nos clientes reais e executar testes de reconexão/replay em dispositivos.
-5. Adotar o ledger na branch Neon somente após reconciliação final e aprovação específica.
-6. Certificar PITR, RPO e RTO e concluir testes multiplataforma/acessibilidade.
+1. Validar Redis gerenciado com TLS, autenticação, rede privada e failover.
+2. Configurar exporter Prometheus/OTLP, dashboards e alertas. Os instrumentos `System.Diagnostics.Metrics` e logs estruturados foram adicionados; backlog, idade, latência P95, tentativas, leases expirados e falhas também estão disponíveis no resumo operacional administrativo.
+3. Implementar deduplicação por `mensagemOutboxId`/`eventoId` nos clientes reais e validar reconexão/replay em dispositivos.
+4. Revisar ACLs/ownership e preparar proposta de adoção do ledger; não executar migrations sem autorização específica.
+5. Certificar PITR, RPO e RTO.
+6. Concluir testes físicos Android/iOS, tablets, navegadores e leitores de tela.
 
 **Production permanece HOLD.** Os testes de duas instâncias, dois processos reais, crash antes do ACK, reentrega, métricas locais e baseline Neon READ ONLY estão aprovados nas execuções indicadas. Redis gerenciado/failover, exporter e alertas centralizados, deduplicação nos clientes reais, PITR/RPO/RTO e homologação física multiplataforma continuam pendentes.
