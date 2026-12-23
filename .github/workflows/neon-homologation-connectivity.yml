@@ -210,9 +210,6 @@ jobs:
               var update = reader.GetInt32(11);
               var delete = reader.GetInt32(12);
               var truncate = reader.GetInt32(13);
-              // Libera a conexão antes de abrir a transação repeatable-read do catálogo.
-              await reader.DisposeAsync();
-
               // VerifyFull exige TLS e valida certificado + hostname no cliente.
               // pg_stat_ssl não mede o trecho cliente-Neon: o proxy Neon termina TLS.
               if (role != expectedRole || database != "nea_loto_bingo" || adminFlags || databaseCreate || schemaCreate)
@@ -226,6 +223,9 @@ jobs:
 
               if (!audit && (insert == 0 || delete != 0 || truncate != 0))
                   throw new InvalidOperationException("Runtime sem INSERT ou com DELETE/TRUNCATE inesperado.");
+
+              // Libera a conexão antes de abrir a transação repeatable-read do catálogo.
+              await reader.DisposeAsync();
 
               if (!audit)
               {
