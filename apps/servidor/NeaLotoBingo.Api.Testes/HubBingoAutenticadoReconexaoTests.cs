@@ -115,7 +115,8 @@ public sealed class HubBingoAutenticadoReconexaoTests
             using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
             var eventos = json.RootElement.GetProperty("eventos").EnumerateArray().ToArray();
             Assert.Equal(4, eventos.Length);
-            Assert.Equal(new[] { 1, 2, 3, 4 },
+            Assert.Equal(
+                Enumerable.Range(cursorInicial + 1, 4).ToArray(),
                 eventos.Select(item => item.GetProperty("sequencia").GetInt32()).ToArray());
             Assert.Equal(4, eventos.Select(item => item.GetProperty("eventoId").GetGuid()).Distinct().Count());
             Assert.Contains(eventos, item =>
