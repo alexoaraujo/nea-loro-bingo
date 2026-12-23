@@ -103,7 +103,7 @@ BEGIN
         EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public.nea_schema_migrations FROM nea_loto_audit_reader';
         EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public.nea_schema_migrations FROM nea_loto_migrator';
     END IF;
-END
+END;
 $ledger_privileges$;
 
 -- Nenhum papel de aplicação recebe privilégios de criação de objetos.
