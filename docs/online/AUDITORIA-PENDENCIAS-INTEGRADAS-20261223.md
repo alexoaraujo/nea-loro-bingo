@@ -44,6 +44,9 @@ Consultas read-only confirmaram:
 - A tabela `participantes_rodada` tem PK composta por `(rodada_id, usuario_sub)`, FK para `rodadas`, campos obrigatorios e checks de integridade textual/revogacao.
 - As constraints existentes em `participantes_rodada` nao expressam cardinalidade minima de dois participantes por rodada.
 - A consulta retornou dois registros de participantes na branch de homologacao. A existencia desses registros sinteticos nao comprova rejeicao de rodadas com zero ou um participante.
+- Inventario read-only do catalogo: 20 tabelas, 258 constraints (incluindo NOT NULL, PK, FK, UNIQUE, CHECK e triggers de constraint), 59 indexes, 7 funcoes e 24 triggers de usuario; 0 views e 0 sequences.
+- Fingerprint canonico do esquema publico (colunas/defaults, constraints, indexes, funcoes, triggers e views): `54327526075d8b5802e8415b909e473a` (MD5 do inventario catalogal). Este hash foi capturado na homologacao e ainda precisa ser comparado automaticamente com o schema gerado pelas 22 migrations em PostgreSQL descartavel; nao e checksum das migrations.
+- Revisao dos 22 arquivos de migration confirmou que os indices `ix_eventos_rodada_historico` e `ix_eventos_sala_sala_data` criados em etapas anteriores sao removidos/substituidos na migration 017, portanto sua ausencia no catalogo atual e esperada.
 - Nenhuma escrita foi executada nesta inspecao.
 
 ## 5. Pendencias P0 — bloqueiam aceite integral
