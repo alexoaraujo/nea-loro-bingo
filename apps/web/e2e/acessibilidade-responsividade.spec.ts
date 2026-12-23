@@ -48,9 +48,13 @@ test("painel não cria rolagem horizontal em larguras mobile, tablet e desktop",
     { width: 1280, height: 900 }
   ]) {
     await page.setViewportSize(viewport);
-    await expect.poll(async () => page.evaluate(() =>
+    const semRolagemHorizontal = await page.evaluate(() =>
       document.documentElement.scrollWidth <= window.innerWidth
-    )).toBe(true);
+    );
+    expect(
+      semRolagemHorizontal,
+      `rolagem horizontal indevida no viewport ${viewport.width}x${viewport.height}`
+    ).toBe(true);
     await expect(page.getByRole("button", { name: "Criar sala" })).toBeVisible();
     await expect(page.getByLabel("De", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Até", { exact: true })).toBeVisible();
