@@ -371,6 +371,7 @@ public sealed class BackplaneSignalRRedisTests
             .AddScheme<AuthenticationSchemeOptions, AutenticacaoOutboxTesteHandler>(
                 "Teste", _ => { });
         builder.Services.AddAuthorization();
+        builder.Services.AddSingleton<SinalizadorDesconexaoHub>();
         builder.Services.AddSignalR(opcoes => opcoes.AddFilter<SinalizadorDesconexaoHub>()).AddStackExchangeRedis(redis, options =>
         {
             options.Configuration.ChannelPrefix = RedisChannel.Literal(prefixo);
@@ -413,6 +414,7 @@ public sealed class BackplaneSignalRRedisTests
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls($"http://127.0.0.1:{porta}");
+        builder.Services.AddSingleton<SinalizadorDesconexaoHub>();
         builder.Services.AddSignalR(opcoes => opcoes.AddFilter<SinalizadorDesconexaoHub>()).AddStackExchangeRedis(redis, options =>
         {
             options.Configuration.ChannelPrefix = RedisChannel.Literal(prefixo);
