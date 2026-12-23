@@ -213,6 +213,21 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task VerificadorBaselineEReadOnlyEReconheceLedgerCompleto()
+    {
+        var verificador = new VerificadorBaselinePostgreSQL(_fonteDados);
+        var resultado = await verificador.VerificarAsync(AppContext.BaseDirectory);
+
+        Assert.True(resultado.CorrespondeAoBaseline);
+        Assert.Equal(22, resultado.QuantidadeMigrations);
+        Assert.Equal(506L, resultado.ObjetosCatalogados);
+        Assert.Equal(VerificadorBaselinePostgreSQL.FingerprintEsperado, resultado.Fingerprint);
+        Assert.True(resultado.LedgerExiste);
+        Assert.Equal(22L, resultado.RegistrosLedger);
+        Assert.Equal(22, resultado.Migrations.Count);
+    }
+
+    [Fact]
     public async Task FalhaDeMigrationReverteDDLRegistroEPermiteRetomada()
     {
         var diretorioTemporario = Path.Combine(
