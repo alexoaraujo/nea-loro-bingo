@@ -64,6 +64,9 @@ try
         Console.WriteLine($"Objetos catalogados: {resultado.ObjetosCatalogados}");
         Console.WriteLine($"Fingerprint: {resultado.Fingerprint}");
         Console.WriteLine($"Ledger existente: {resultado.LedgerExiste}; registros: {resultado.RegistrosLedger}");
+        Console.WriteLine($"Ledger consistente com os arquivos: {resultado.LedgerConsistente}");
+        foreach (var divergencia in resultado.DivergenciasLedger)
+            Console.WriteLine($"DIVERGÊNCIA {divergencia}");
         Console.WriteLine($"Baseline correspondente: {resultado.CorrespondeAoBaseline}");
 
         return resultado.CorrespondeAoBaseline ? 0 : 3;
