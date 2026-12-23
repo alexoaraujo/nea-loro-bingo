@@ -126,7 +126,24 @@ construtor.Services.AddAuthorization(opcoes =>
         politica.RequireAuthenticatedUser().RequireRole("administrador", "auditor"));
 });
 
-construtor.Services.AddSignalR();
+var modoInstancia = construtor.Configuration["NEA_API_INSTANCE_MODE"] ?? "single";
+if (modoInstancia is not ("single" or "multi"))
+    throw new InvalidOperationException("NEA_API_INSTANCE_MODE deve ser 'single' ou 'multi'.");
+
+var conexaoRedisSignalR = construtor.Configuration["NEA_SIGNALR_REDIS_CONNECTION"];
+if (modoInstancia == "multi" && string.IsNullOrWhiteSpace(conexaoRedisSignalR))
+    throw new InvalidOperationException(
+        "NEA_SIGNALR_REDIS_CONNECTION é obrigatório quando NEA_API_INSTANCE_MODE=multi; inicialização interrompida para evitar SignalR local sem backplane.");
+
+var signalR = construtor.Services.AddSignalR();
+if (!string.IsNullOrWhiteSpace(conexaoRedisSignalR))
+{
+    signalR.AddStackExchangeRedis(conexaoRedisSignalR, opcoes =>
+    {
+        opcoes.Configuration.ChannelPrefix =
+            StackExchange.Redis.RedisChannel.Literal("nea-loto-bingo");
+    });
+}
 construtor.Services.AddSingleton<IUserIdProvider, IdentificadorSignalRPorSub>();
 
 var aplicacao = construtor.Build();
