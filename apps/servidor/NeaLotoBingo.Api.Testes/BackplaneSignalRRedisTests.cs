@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Collections.Concurrent;
 using System.Security.Claims;
+using System.Text.Json;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
@@ -66,17 +67,24 @@ public sealed class BackplaneSignalRRedisTests
 
         var rodadaId = Guid.NewGuid();
         await using (var conexao = await fonteDados.OpenConnectionAsync())
-        await using (var comando = new NpgsqlCommand("""
-            INSERT INTO rodadas (id, estado) VALUES (@id, 'ABERTA');
-            INSERT INTO participantes_rodada
-                (rodada_id, usuario_sub, associado_por, associado_em_utc)
-            VALUES
-                (@id, 'auth0|cliente-outbox-multinstancia', 'e2e|fixture', NOW()),
-                (@id, 'auth0|segundo-jogador-outbox', 'e2e|fixture', NOW());
-            """, conexao))
         {
-            comando.Parameters.AddWithValue("id", rodadaId);
-            await comando.ExecuteNonQueryAsync();
+            await using (var rodada = new NpgsqlCommand(
+                "INSERT INTO rodadas (id, estado) VALUES (@id, 'ABERTA')", conexao))
+            {
+                rodada.Parameters.AddWithValue("id", rodadaId);
+                await rodada.ExecuteNonQueryAsync();
+            }
+            await using (var participantes = new NpgsqlCommand("""
+                INSERT INTO participantes_rodada
+                    (rodada_id, usuario_sub, associado_por, associado_em_utc)
+                VALUES
+                    (@id, 'auth0|cliente-outbox-multinstancia', 'e2e|fixture', NOW()),
+                    (@id, 'auth0|segundo-jogador-outbox', 'e2e|fixture', NOW())
+                """, conexao))
+            {
+                participantes.Parameters.AddWithValue("id", rodadaId);
+                await participantes.ExecuteNonQueryAsync();
+            }
         }
 
         var prefixo = $"nea-outbox-{Guid.NewGuid():N}";
