@@ -55,6 +55,54 @@ public sealed class BackplaneSignalRRedisTests
     }
 
     [Fact]
+    public async Task BackplaneSeRecuperaAposDesconexaoDosCanaisPubSub()
+    {
+        var redis = Environment.GetEnvironmentVariable("NEA_TEST_REDIS_CONNECTION")
+            ?? throw new InvalidOperationException("NEA_TEST_REDIS_CONNECTION é obrigatório.");
+        var prefixo = $"nea-recovery-{Guid.NewGuid():N}";
+        var (portaA, portaB) = ObterPortasLivres();
+        await using var instanciaA = await CriarInstanciaAsync(portaA, redis, prefixo);
+        await using var instanciaB = await CriarInstanciaAsync(portaB, redis, prefixo);
+        await using var clienteB = new HubConnectionBuilder()
+            .WithUrl($"http://127.0.0.1:{portaB}/hubs/distribuicao", opcoes =>
+            {
+                opcoes.Transports = HttpTransportType.WebSockets;
+            })
+            .Build();
+
+        var recebido = new TaskCompletionSource<string>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        clienteB.On<string>("Evento", payload => recebido.TrySetResult(payload));
+        await clienteB.StartAsync();
+
+        await using var administradorRedis = await ConnectionMultiplexer.ConnectAsync(redis);
+        var endpoint = administradorRedis.GetEndPoints().Single();
+        var servidorRedis = administradorRedis.GetServer(endpoint);
+        await servidorRedis.ExecuteAsync("CLIENT", "KILL", "TYPE", "PUBSUB");
+
+        var hubA = instanciaA.Services.GetRequiredService<IHubContext<HubDistribuicaoTeste>>();
+        var limite = DateTimeOffset.UtcNow.AddSeconds(30);
+        var tentativa = 0;
+        while (!recebido.Task.IsCompleted && DateTimeOffset.UtcNow < limite)
+        {
+            tentativa++;
+            try
+            {
+                await hubA.Clients.All.SendAsync("Evento", $"recuperado-{tentativa}");
+            }
+            catch (RedisException)
+            {
+                // O canal ainda está sendo restabelecido; o próximo ciclo tenta novamente.
+            }
+            await Task.Delay(500);
+        }
+
+        var payload = await recebido.Task.WaitAsync(TimeSpan.FromSeconds(1));
+        Assert.StartsWith("recuperado-", payload);
+        Assert.Equal(HubConnectionState.Connected, clienteB.State);
+    }
+
+    [Fact]
     public async Task OutboxPublicadaPorUmaDeDuasInstanciasChegaAoClienteDaOutra()
     {
         var redis = Environment.GetEnvironmentVariable("NEA_TEST_REDIS_CONNECTION")
