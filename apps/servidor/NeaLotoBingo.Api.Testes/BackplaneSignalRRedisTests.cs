@@ -54,6 +54,7 @@ public sealed class BackplaneSignalRRedisTests
 
         Assert.Equal(evento, await recebido.Task.WaitAsync(TimeSpan.FromSeconds(10)));
         await clienteB.StopAsync();
+        await instanciaB.Services.GetRequiredService<SinalizadorDesconexaoHub>().AguardarAsync();
     }
 
     [Fact]
@@ -103,6 +104,7 @@ public sealed class BackplaneSignalRRedisTests
         Assert.StartsWith("recuperado-", payload);
         Assert.Equal(HubConnectionState.Connected, clienteB.State);
         await clienteB.StopAsync();
+        await instanciaB.Services.GetRequiredService<SinalizadorDesconexaoHub>().AguardarAsync();
     }
 
     [Fact]
@@ -174,6 +176,7 @@ public sealed class BackplaneSignalRRedisTests
         await Task.Delay(TimeSpan.FromSeconds(2));
         Assert.Single(eventosRecebidos);
         await cliente.StopAsync();
+        await instanciaB.Services.GetRequiredService<SinalizadorDesconexaoHub>().AguardarAsync();
     }
 
     [Fact]
@@ -324,6 +327,7 @@ public sealed class BackplaneSignalRRedisTests
             mensagem.Id, "worker-recuperado-apos-lease-expirado",
             agora.AddSeconds(2), CancellationToken.None));
         await cliente.StopAsync();
+        await instanciaB.Services.GetRequiredService<SinalizadorDesconexaoHub>().AguardarAsync();
     }
 
     private static async Task<JsonElement> WaitForDeliveryAsync(
@@ -367,7 +371,7 @@ public sealed class BackplaneSignalRRedisTests
             .AddScheme<AuthenticationSchemeOptions, AutenticacaoOutboxTesteHandler>(
                 "Teste", _ => { });
         builder.Services.AddAuthorization();
-        builder.Services.AddSignalR().AddStackExchangeRedis(redis, options =>
+        builder.Services.AddSignalR(opcoes => opcoes.AddFilter<SinalizadorDesconexaoHub>()).AddStackExchangeRedis(redis, options =>
         {
             options.Configuration.ChannelPrefix = RedisChannel.Literal(prefixo);
         });
@@ -409,7 +413,7 @@ public sealed class BackplaneSignalRRedisTests
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls($"http://127.0.0.1:{porta}");
-        builder.Services.AddSignalR().AddStackExchangeRedis(redis, options =>
+        builder.Services.AddSignalR(opcoes => opcoes.AddFilter<SinalizadorDesconexaoHub>()).AddStackExchangeRedis(redis, options =>
         {
             options.Configuration.ChannelPrefix = RedisChannel.Literal(prefixo);
         });
