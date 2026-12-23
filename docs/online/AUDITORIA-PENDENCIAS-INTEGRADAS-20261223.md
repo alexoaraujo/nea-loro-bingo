@@ -9,7 +9,7 @@
 
 ## 1. Resultado executivo
 
-A integracao Auth0 + API .NET + PostgreSQL Neon + SignalR possui execucao ponta a ponta aprovada no CI. A regra de minimo de participantes e o ledger transacional foram implementados em PR #20, e o teste autenticado de reconexao/replay passou no CI. Permanecem pendentes a integracao dessas alteracoes, o backplane/teste multi-replica, a reconciliacao da baseline Neon e a certificacao de backup/restauracao real com RPO/RTO. Este documento registra apenas evidencias verificadas; nao autoriza merge, promocao ou deploy.
+A integracao Auth0 + API .NET + PostgreSQL Neon + SignalR possui execucao ponta a ponta aprovada no CI. A regra de minimo de participantes e o ledger transacional foram implementados em PR #20, e o teste autenticado de reconexao/replay passou no CI. Permanecem pendentes a integração das alterações, a prova com o Program.cs completo em múltiplas réplicas e os cenários de falha/recuperação Redis, a reconciliação da baseline Neon e a certificação de backup/restauração real com RPO/RTO. Este documento registra apenas evidencias verificadas; nao autoriza merge, promocao ou deploy.
 
 ## 2. Evidencias positivas revalidadas
 
@@ -95,7 +95,9 @@ Aceite verificado no PostgreSQL 18 descartável: o teste existente de primeira b
 
 A cobertura foi ampliada na PR #20 com um teste Kestrel que autentica o cliente SignalR, captura o cursor inicial, interrompe a primeira instância, persiste quatro eventos durante a desconexão, reconecta e consulta o replay persistido com o mesmo `sub`. O teste compara as quatro sequências posteriores ao cursor inicial e verifica IDs distintos. O teste passou no workflow [51230313010](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51230313010), no commit `35bbf6e9d159f12728c99b5ded2747ec8e35f6ca`. Resultado do CI: PostgreSQL integração 76/76, domínio 42/42, API HTTP 55/55; total 173/173, sem falhas ou skips. O job separado de backup/restauração PostgreSQL 18 descartável também passou; não é restauração Neon.
 
-Ainda falta comprovar duas instâncias completas da API/publicador compartilhando a mesma Outbox. A inspeção do `PublicadorOutboxSignalR` mostra que cada instância reserva uma mensagem e envia somente ao `IHubContext` local. O projeto da API não referencia atualmente um backplane SignalR (Redis/Azure SignalR). Portanto, em múltiplas réplicas, um publicador pode reservar a mensagem em uma réplica enquanto o jogador está conectado a outra; sem backplane, a entrega em tempo real nessa réplica não está garantida. O replay HTTP persistido pode recuperar o evento, mas não substitui a distribuição ao vivo. Tratar como bloqueio de arquitetura para escala horizontal, antes de declarar multi-instância pronta.
+**Atualização PR #21 — backplane Redis e Outbox em dois hosts:** a branch `infra/signalr-redis-outbox-multinstancia-20261223` adicionou o provider Redis SignalR 10.0.16, configuração `NEA_API_INSTANCE_MODE=multi` fail-closed sem connection string e prefixo de canal isolado. O CI [51232835620](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51232835620) passou com PostgreSQL 18.7 + Redis 7.4.12: build sem warnings/erros e 2/2 testes PASS. O teste Outbox cria uma bola real via `RepositorioSorteioPostgreSQL`, executa dois hosts com `PublicadorOutboxSignalR` real compartilhando PostgreSQL e Redis e confirma que o cliente conectado ao Hub B recebe o evento publicado por um dos workers. O teste também confirma a mensagem como publicada. A PR #21 está Draft, sem merge.
+
+**Limite restante:** os dois hosts de teste registram os Hubs e trabalhadores reais, mas não iniciam o `Program.cs` completo com OIDC, todos os middlewares e rotas. Ainda faltam os cenários de queda entre envio/ack, deduplicação após crash, indisponibilidade/recuperação Redis, teste fail-closed automatizado, telemetria e validação de TLS/autenticação contra Redis gerenciado. Portanto, a prova de backplane e Outbox entre hosts de integração passou, mas a homologação de produção multi-instância continua pendente.
 
 Adicionar cenarios automatizados:
 - validar o teste de reconexao/replay fortalecido no CI após commit `54151e324eb70314fe6330fcac309c97975b3d44`;
@@ -134,15 +136,15 @@ Executar matriz em navegadores desktop/mobile e dispositivos reais; validar tecl
 - Nenhuma migration ou dado foi escrito na branch Neon de homologacao; a consulta e a comparacao foram somente leitura.
 - Foi criada somente a branch isolada PITR `br-royal-night-b6dtugm1`; nenhum dado foi escrito nela.
 - Nenhuma alteracao foi feita na branch Neon `main`.
-- PR #19 permanece aberta para revisão documental; PR #20 permanece Draft. Nenhum merge foi realizado.
+- PR #19 permanece aberta para revisão documental; PR #20 e PR #21 permanecem Draft. Nenhum merge foi realizado.
 - Nenhum deploy foi iniciado.
 - Production permanece **HOLD**.
 
 ## 8. Proxima sequencia tecnica
 
 1. Preservar evidência do teste autenticado de reconexão/replay PASS no workflow 51230313010; ampliar o teste para duas instâncias completas.
-2. Desenhar e implementar backplane SignalR (Redis/Azure SignalR) com configuração fail-closed e testes entre réplicas.
-3. Implementar teste de duas instâncias API/publicador com Outbox PostgreSQL compartilhada, falha entre commit e broadcast, retentativa e ausência de perda/duplicidade lógica.
+2. Completar a validação do backplane/Outbox na PR #21: Program.cs completo, crash entre envio e ack, deduplicação, indisponibilidade/recuperação Redis e fail-closed automatizado.
+3. Validar Redis gerenciado com TLS/autenticação em ambiente isolado, revisar telemetria e executar a suíte completa de regressão.
 4. Preparar baseline auditável das 22 migrations manuais na homologação; não executar o CLI até a comparação de catálogo/checksums e autorização específica.
 5. Resolver o procedimento PITR/snapshot suportado para branch não-raiz e medir RPO/RTO.
 6. Executar testes de acessibilidade e dispositivos reais.
