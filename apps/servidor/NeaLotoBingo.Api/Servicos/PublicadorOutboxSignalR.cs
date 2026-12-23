@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Hosting;
 using NeaLotoBingo.Api.TempoReal;
 using NeaLotoBingo.Persistencia.PostgreSQL.Outbox;
 using NeaLotoBingo.Persistencia.PostgreSQL;
@@ -18,14 +19,32 @@ public sealed class PublicadorOutboxSignalR(
     IHubContext<HubPainelPublico> hubPainelPublico,
     RepositorioParticipacaoRodadaPostgreSQL participacoes,
     RepositorioPainelPublicoPostgreSQL painelPublico,
-    ILogger<PublicadorOutboxSignalR> logger) : BackgroundService
+    ILogger<PublicadorOutboxSignalR> logger,
+    IHostEnvironment ambiente,
+    IConfiguration configuracao) : BackgroundService
 {
     private readonly RepositorioOutboxPostgreSQL _repositorio = new(fonteDados);
     private readonly string _identificadorPublicador =
         $"nea-api-{Environment.MachineName}-{Guid.NewGuid():N}";
+    private readonly bool _encerrarAposEnvio =
+        ambiente.IsEnvironment("Testing") &&
+        bool.TryParse(configuracao["NEA_TEST_OUTBOX_CRASH_AFTER_SEND"], out var encerrar) &&
+        encerrar;
+    private readonly int _duracaoReservaSegundos = LerConfiguracaoTeste(
+        ambiente, configuracao, "NEA_TEST_OUTBOX_LEASE_SECONDS", 600, 1, 600);
+    private readonly int _atrasoInicialSegundos = LerConfiguracaoTeste(
+        ambiente, configuracao, "NEA_TEST_OUTBOX_START_DELAY_SECONDS", 0, 0, 60);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (_atrasoInicialSegundos > 0)
+        {
+            logger.LogWarning(
+                "Atraso inicial de teste do publicador Outbox: {AtrasoSegundos}s.",
+                _atrasoInicialSegundos);
+            await Task.Delay(TimeSpan.FromSeconds(_atrasoInicialSegundos), stoppingToken);
+        }
+
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -33,7 +52,7 @@ public sealed class PublicadorOutboxSignalR(
                 var lote = await _repositorio.ReservarLoteAsync(
                     _identificadorPublicador,
                     limite: 5,
-                    duracaoReserva: TimeSpan.FromMinutes(10),
+                    duracaoReserva: TimeSpan.FromSeconds(_duracaoReservaSegundos),
                     DateTimeOffset.UtcNow,
                     stoppingToken);
 
@@ -59,6 +78,26 @@ public sealed class PublicadorOutboxSignalR(
                 await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
             }
         }
+    }
+
+    private static int LerConfiguracaoTeste(
+        IHostEnvironment ambiente,
+        IConfiguration configuracao,
+        string chave,
+        int padrao,
+        int minimo,
+        int maximo)
+    {
+        if (!ambiente.IsEnvironment("Testing") ||
+            string.IsNullOrWhiteSpace(configuracao[chave]))
+            return padrao;
+
+        if (!int.TryParse(configuracao[chave], out var valor) ||
+            valor < minimo || valor > maximo)
+            throw new InvalidOperationException(
+                $"{chave} deve ser um inteiro entre {minimo} e {maximo} no ambiente Testing.");
+
+        return valor;
     }
 
     private async Task PublicarAsync(OutboxMensagem mensagem, CancellationToken cancellationToken)
@@ -116,6 +155,16 @@ public sealed class PublicadorOutboxSignalR(
                         tipoEvento = mensagem.TipoEvento,
                         criadoEmUtc = mensagem.CriadaEmUtc
                     }, cancellationToken);
+            }
+
+            // Failpoint exclusivo de testes: encerra o processo depois do envio ao
+            // SignalR e antes do ACK PostgreSQL, para exercitar recuperação por lease.
+            if (_encerrarAposEnvio)
+            {
+                logger.LogCritical(
+                    "Failpoint de teste: encerrando o processo após enviar a mensagem Outbox {MensagemId}, antes do ACK.",
+                    mensagem.Id);
+                Environment.FailFast("NEA_TEST_OUTBOX_CRASH_AFTER_SEND");
             }
 
             var confirmado = await _repositorio.MarcarPublicadaAsync(
