@@ -76,10 +76,16 @@ public sealed class DuasInstanciasApiProgramSignalRTests
 
         using var httpA = instanciaA.CreateClient();
         using var httpB = instanciaB.CreateClient();
+        Assert.NotNull(instanciaA.Services.GetService<NpgsqlDataSource>());
+        Assert.NotNull(instanciaB.Services.GetService<NpgsqlDataSource>());
         Assert.Equal(HttpStatusCode.OK, (await httpA.GetAsync("/api/v1/saude")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await httpB.GetAsync("/api/v1/saude")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await httpA.GetAsync("/api/v1/prontidao")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await httpB.GetAsync("/api/v1/prontidao")).StatusCode);
+        using var prontidaoA = await httpA.GetAsync("/api/v1/prontidao");
+        var corpoProntidaoA = await prontidaoA.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, prontidaoA.StatusCode, corpoProntidaoA);
+        using var prontidaoB = await httpB.GetAsync("/api/v1/prontidao");
+        var corpoProntidaoB = await prontidaoB.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, prontidaoB.StatusCode, corpoProntidaoB);
 
         await using var clienteB = new HubConnectionBuilder()
             .WithUrl(new Uri(instanciaB.Server.BaseAddress, "/hubs/bingo"), opcoes =>
@@ -134,6 +140,11 @@ public sealed class DuasInstanciasApiProgramSignalRTests
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
+            builder.UseSetting("NEA_DATABASE_URL", postgres);
+            builder.UseSetting("NEA_API_INSTANCE_MODE", "multi");
+            builder.UseSetting("NEA_SIGNALR_REDIS_CONNECTION", redis);
+            builder.UseSetting("NEA_SIGNALR_REDIS_CHANNEL_PREFIX", prefixo);
+            builder.UseSetting("NEA_OIDC_USE_LAST_KNOWN_GOOD_CONFIGURATION", "false");
             builder.ConfigureAppConfiguration((_, configuracao) =>
             {
                 configuracao.AddInMemoryCollection(new Dictionary<string, string?>
