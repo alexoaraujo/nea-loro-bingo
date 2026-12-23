@@ -32,7 +32,7 @@ public sealed class HubBingoAutenticadoReconexaoTests
 
         await using var fonteDados = NpgsqlDataSource.Create(connectionString);
         var aplicador = new AplicadorMigracoesPostgreSQL(fonteDados);
-        await aplicador.AplicarAsync(AppContext.BaseDirectory);
+        await aplicador.AplicarAsync(Path.Combine(AppContext.BaseDirectory, "Migrations"));
 
         var rodadaRepo = new RepositorioRodadaPostgreSQL(fonteDados);
         var participacoes = new RepositorioParticipacaoRodadaPostgreSQL(fonteDados);
