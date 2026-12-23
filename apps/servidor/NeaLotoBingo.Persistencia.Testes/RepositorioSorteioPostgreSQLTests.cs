@@ -147,7 +147,7 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         {
             foreach (var origem in Directory.GetFiles(AppContext.BaseDirectory, "*.sql")
                          .Where(path => System.Text.RegularExpressions.Regex.IsMatch(
-                             Path.GetFileName(path), @"^\\d{3,}_.+\\.sql$")))
+                             Path.GetFileName(path), @"^\d{3,}_.+\.sql$")))
             {
                 File.Copy(origem, Path.Combine(diretorioTemporario, Path.GetFileName(origem)));
             }
