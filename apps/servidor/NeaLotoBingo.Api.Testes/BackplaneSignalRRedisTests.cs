@@ -159,6 +159,7 @@ public sealed class BackplaneSignalRRedisTests
         builder.Services.AddSingleton<IUserIdProvider, IdentificadorSignalRPorSub>();
         builder.Services.AddSingleton(fonteDados);
         builder.Services.AddSingleton<RepositorioParticipacaoRodadaPostgreSQL>();
+        builder.Services.AddSingleton<RepositorioApuracaoPostgreSQL>();
         builder.Services.AddSingleton<RepositorioPainelPublicoPostgreSQL>();
         builder.Services.AddHostedService<PublicadorOutboxSignalR>();
 
