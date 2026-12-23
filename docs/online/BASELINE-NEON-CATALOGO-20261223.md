@@ -79,6 +79,15 @@ Consulta de catálogo em 2026-12-23 na mesma branch:
 
 A inspeção é read-only. Não foram alterados roles, grants, defaults ou ACLs.
 
+## Estado das branches Neon e PITR
+
+Releitura read-only do estado do provedor:
+- `main` (`br-fragrant-bird-b6uvmxao`): PostgreSQL 18, READY, branch primária/default, `written_data_bytes=0`.
+- `homologacao-neon-20261222` (`br-long-lab-b6tjaf0o`): PostgreSQL 18, READY, `written_data_bytes=0`.
+- `nea-homologacao-pitr-restore-lab-20261223` (`br-royal-night-b6dtugm1`): PostgreSQL 18, READY, filha da homologação, `written_data_bytes=0`; timestamp PITR efetivo `2026-12-23T01:37:09Z`.
+
+Nenhuma dessas branches recebeu escrita nesta continuação. O timestamp efetivo PITR divergiu do solicitado; por isso, a branch restaurada não certifica RPO/RTO. A medição formal continua pendente de objetivos de RPO/RTO aprovados, um ponto de recuperação controlado e validação de invariantes dos dados.
+
 ## Procedimento seguro pendente para adoção do ledger
 
 Não executar o CLI atual contra a branch Neon: sem ledger, ele tentaria executar DDL sobre objetos que já existem.
