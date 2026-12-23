@@ -34,12 +34,27 @@ O workflow dedicado `.github/workflows/signalr-redis-multinstancia.yml` provisio
 
 A suíte PostgreSQL existente também contém teste concorrente de reserva de 1.000 mensagens por 10 publicadores, verificando que as mensagens são reservadas sem duplicidade de ID. O teste novo cobre o fluxo Outbox → SignalR/Redis entre dois hosts de teste; não instancia o `Program.cs` completo com todas as rotas, middlewares e configuração OIDC de produção.
 
+
+## Resultado CI isolado
+
+- Workflow: `.github/workflows/signalr-redis-multinstancia.yml`.
+- Execução: [51232835620](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51232835620).
+- Commit testado: `687e733c816c448abb5a2005b9a6c1739567d652`.
+- Ambiente efêmero: PostgreSQL 18.7 e Redis 7.4.12.
+- Build Release: PASS, zero warnings e zero erros.
+- Testes Redis/Outbox: 2/2 PASS, zero falhas.
+  - `EventoPublicadoNaInstanciaA_EEntregueAoClienteConectadoNaInstanciaB`: PASS.
+  - `OutboxPublicadaPorUmaDeDuasInstanciasChegaAoClienteDaOutra`: PASS. O teste executa dois hosts ASP.NET Core, dois trabalhadores reais `PublicadorOutboxSignalR`, uma base PostgreSQL compartilhada, Redis compartilhado, persiste uma bola que gera uma mensagem Outbox e confirma recebimento no cliente conectado ao outro host.
+- Artefato TRX: `evidencia-signalr-redis-duas-instancias`, SHA-256 `9b4939963b09437e295e8b94b9f993d10daea889702a8013c47efcfe0a9f85f6`.
+
+O CI foi inicialmente bloqueado por advisories NuGet e depois por uma dependência ausente no host de teste. As causas foram corrigidas, sem desabilitar a auditoria de vulnerabilidades. O commit final compilou e os dois testes passaram.
+
 ## Critérios ainda necessários para aceite integral
 
-1. Executar e obter CI PASS do teste Redis em duas instâncias.
-2. Acrescentar teste end-to-end com dois processos completos da API, ambos executando `PublicadorOutboxSignalR`, usando o mesmo PostgreSQL e Redis; inserir um evento real na Outbox e confirmar entrega no cliente conectado à réplica diferente da que reservou/publicou.
-3. Exercitar queda do publicador entre envio e confirmação, demonstrando reentrega e deduplicação no consumidor.
-4. Exercitar indisponibilidade Redis e recuperação, verificando que a Outbox não é marcada como publicada antes da entrega ao backplane.
-5. Executar suíte completa do servidor e revisar logs/telemetria de reserva, atraso, tentativas e falhas permanentes.
+1. Repetir a prova usando os processos completos da API via `Program.cs`, com OIDC/middlewares/rotas e dois processos de produção-equivalentes; o teste atual usa dois hosts de integração com Hub e trabalhador reais.
+2. Exercitar queda do publicador entre envio e confirmação, demonstrando reentrega e deduplicação no consumidor.
+3. Exercitar indisponibilidade Redis e recuperação, verificando que a Outbox não é marcada como publicada antes da entrega ao backplane.
+4. Testar fail-closed do modo `multi` sem configuração Redis e telemetria operacional para reserva, atraso, tentativas e falhas permanentes.
+5. Executar a suíte completa do servidor e validar a configuração Redis TLS/autenticação em ambiente de homologação isolado.
 
 Até esses critérios serem comprovados, o backplane Redis possui teste de distribuição independente, mas a homologação multi-instância da Outbox permanece **PENDENTE**. Production permanece HOLD.
