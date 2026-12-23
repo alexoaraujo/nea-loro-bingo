@@ -62,6 +62,23 @@ O teste de baseline e a comparação por categoria passaram em PostgreSQL 18 des
 
 Também foi implementado `VerificadorBaselinePostgreSQL`, em transação READ ONLY, com visibilidade integral via `SET ROLE nea_loto_schema_owner` quando permitido. O CLI agora exige `--validar-baseline` para validar e `--aplicar` para executar DDL; sem modo explícito apenas mostra ajuda. O novo teste `VerificadorBaselineEReadOnlyEReconheceLedgerCompleto` está em CI.
 
+## Auditoria read-only de papéis e privilégios
+
+Consulta de catálogo em 2026-12-23 na mesma branch:
+
+- Os quatro papéis de aplicação existem e não possuem SUPERUSER, CREATEDB, CREATEROLE, REPLICATION ou BYPASSRLS.
+- `nea_loto_schema_owner`: NOLOGIN, NOINHERIT, sem atributos administrativos.
+- `nea_loto_migrator`: LOGIN, NOINHERIT, associação a `nea_loto_schema_owner` com `SET TRUE` e `INHERIT FALSE`.
+- `public` e as 20 tabelas pertencem a `nea_loto_schema_owner`; as 7 funções também pertencem a esse papel e nenhuma é SECURITY DEFINER.
+- Runtime: SELECT em 20/20 tabelas, INSERT em 20/20, UPDATE em 8/20, DELETE em 0 e TRUNCATE em 0.
+- Auditor: SELECT em 20/20 tabelas e nenhum privilégio de escrita.
+- Runtime e Auditor têm USAGE no schema `public`, sem CREATE.
+- Não existem políticas RLS em `public`; a autorização de negócio permanece na API e nas consultas de participação.
+- Única extensão instalada: `plpgsql`.
+- O owner de banco `nea_loto_owner` é uma identidade administrativa separada, com atributos elevados do provedor; não é concedido à aplicação. O banco concede CONNECT aos quatro papéis operacionais e ao owner.
+
+A inspeção é read-only. Não foram alterados roles, grants, defaults ou ACLs.
+
 ## Procedimento seguro pendente para adoção do ledger
 
 Não executar o CLI atual contra a branch Neon: sem ledger, ele tentaria executar DDL sobre objetos que já existem.
