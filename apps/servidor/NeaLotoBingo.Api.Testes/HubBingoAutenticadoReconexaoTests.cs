@@ -13,6 +13,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NeaLotoBingo.Api.TempoReal;
+using NeaLotoBingo.Dominio.Rodadas;
+using NeaLotoBingo.Persistencia.PostgreSQL;
+using Npgsql;
 using Xunit;
 
 namespace NeaLotoBingo.Api.Testes;
@@ -20,10 +23,27 @@ namespace NeaLotoBingo.Api.Testes;
 public sealed class HubBingoAutenticadoReconexaoTests
 {
     [Fact]
-    public async Task UsuarioAutenticadoReconectaERecebeEventoDirecionadoPeloSub()
+    public async Task UsuarioAutenticadoReconectaERecuperaEventosPersistidosDuranteDesconexao()
     {
         const string usuarioSub = "auth0|jogador-e2e";
-        var rodadaId = Guid.NewGuid();
+        var connectionString = Environment.GetEnvironmentVariable("NEA_TEST_DATABASE_URL")
+            ?? throw new InvalidOperationException("NEA_TEST_DATABASE_URL é obrigatório para o teste de recuperação.");
+
+        await using var fonteDados = NpgsqlDataSource.Create(connectionString);
+        var aplicador = new AplicadorMigracoesPostgreSQL(fonteDados);
+        await aplicador.AplicarAsync(AppContext.BaseDirectory);
+
+        var rodadaRepo = new RepositorioRodadaPostgreSQL(fonteDados);
+        var participacoes = new RepositorioParticipacaoRodadaPostgreSQL(fonteDados);
+        var sorteio = new RepositorioSorteioPostgreSQL(fonteDados);
+        var agora = DateTimeOffset.UtcNow;
+        var rodadaId = await rodadaRepo.CriarAsync(
+            "e2e|operador-reconexao", agora, CancellationToken.None);
+
+        await participacoes.AssociarAsync(rodadaId, usuarioSub,
+            "e2e|operador-reconexao", agora.AddMilliseconds(1), CancellationToken.None);
+        await participacoes.AssociarAsync(rodadaId, "auth0|segundo-jogador",
+            "e2e|operador-reconexao", agora.AddMilliseconds(2), CancellationToken.None);
 
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -31,7 +51,7 @@ public sealed class HubBingoAutenticadoReconexaoTests
         listener.Stop();
         var url = $"http://127.0.0.1:{porta}";
 
-        var primeiraAplicacao = await CriarAplicacaoAsync(porta);
+        var primeiraAplicacao = await CriarAplicacaoAsync(porta, fonteDados);
         await using var conexao = new HubConnectionBuilder()
             .WithUrl($"{url}/hubs/bingo", opcoes =>
             {
@@ -49,11 +69,6 @@ public sealed class HubBingoAutenticadoReconexaoTests
 
         var reconectada = new TaskCompletionSource<bool>(
             TaskCreationOptions.RunContinuationsAsynchronously);
-        var eventoRecebido = new TaskCompletionSource<JsonElement>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-
-        conexao.On<JsonElement>("EventoRodada", payload =>
-            eventoRecebido.TrySetResult(payload.Clone()));
         conexao.Reconnected += _ =>
         {
             reconectada.TrySetResult(true);
@@ -66,27 +81,40 @@ public sealed class HubBingoAutenticadoReconexaoTests
         await primeiraAplicacao.StopAsync();
         await primeiraAplicacao.DisposeAsync();
 
-        var segundaAplicacao = await CriarAplicacaoAsync(porta);
+        // A rodada persiste transições e bolas enquanto o cliente está desconectado.
+        await rodadaRepo.TransicionarAsync(rodadaId, EstadoRodada.Pronta, "Preparar",
+            "e2e|operador-reconexao", false, agora.AddSeconds(1), CancellationToken.None);
+        await rodadaRepo.TransicionarAsync(rodadaId, EstadoRodada.Aberta, "Abrir",
+            "e2e|operador-reconexao", false, agora.AddSeconds(2), CancellationToken.None);
+        await sorteio.PersistirProximaBolaAsync(rodadaId, 11, "e2e-reconexao-11",
+            agora.AddSeconds(3), CancellationToken.None);
+        await sorteio.PersistirProximaBolaAsync(rodadaId, 22, "e2e-reconexao-22",
+            agora.AddSeconds(4), CancellationToken.None);
+
+        var segundaAplicacao = await CriarAplicacaoAsync(porta, fonteDados);
         try
         {
             await reconectada.Task.WaitAsync(TimeSpan.FromSeconds(20));
-
-            var hub = segundaAplicacao.Services.GetRequiredService<IHubContext<HubBingo>>();
-            var eventoId = Guid.NewGuid();
-            await hub.Clients.User(usuarioSub).SendAsync("EventoRodada", new
-            {
-                eventoId,
-                rodadaId,
-                sequencia = 2,
-                tipoEvento = "BOLA_SORTEADA"
-            });
-
-            var payload = await eventoRecebido.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.Equal(eventoId, payload.GetProperty("eventoId").GetGuid());
-            Assert.Equal(rodadaId, payload.GetProperty("rodadaId").GetGuid());
-            Assert.Equal(2, payload.GetProperty("sequencia").GetInt32());
-            Assert.Equal("BOLA_SORTEADA", payload.GetProperty("tipoEvento").GetString());
             Assert.Equal(HubConnectionState.Connected, conexao.State);
+
+            using var http = new HttpClient { BaseAddress = new Uri(url) };
+            http.DefaultRequestHeaders.Add("X-Test-Auth", "valid");
+            var resposta = await http.GetAsync(
+                $"/api/v1/rodadas/{rodadaId}/eventos?aposSequencia=0&limite=100");
+            resposta.EnsureSuccessStatusCode();
+
+            using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+            var eventos = json.RootElement.GetProperty("eventos").EnumerateArray().ToArray();
+            Assert.Equal(4, eventos.Length);
+            Assert.Equal(new[] { 1, 2, 3, 4 },
+                eventos.Select(item => item.GetProperty("sequencia").GetInt32()).ToArray());
+            Assert.Equal(4, eventos.Select(item => item.GetProperty("eventoId").GetGuid()).Distinct().Count());
+            Assert.Contains(eventos, item =>
+                item.GetProperty("tipoEvento").GetString() == "BOLA_SORTEADA"
+                && item.GetProperty("numeroBola").GetInt32() == 11);
+            Assert.Contains(eventos, item =>
+                item.GetProperty("tipoEvento").GetString() == "BOLA_SORTEADA"
+                && item.GetProperty("numeroBola").GetInt32() == 22);
         }
         finally
         {
@@ -96,7 +124,8 @@ public sealed class HubBingoAutenticadoReconexaoTests
         }
     }
 
-    private static async Task<WebApplication> CriarAplicacaoAsync(int porta)
+    private static async Task<WebApplication> CriarAplicacaoAsync(
+        int porta, NpgsqlDataSource fonteDados)
     {
         var construtor = WebApplication.CreateBuilder();
         construtor.WebHost.UseUrls($"http://127.0.0.1:{porta}");
@@ -107,11 +136,44 @@ public sealed class HubBingoAutenticadoReconexaoTests
         construtor.Services.AddAuthorization();
         construtor.Services.AddSignalR();
         construtor.Services.AddSingleton<IUserIdProvider, IdentificadorSignalRPorSub>();
+        construtor.Services.AddSingleton(fonteDados);
+        construtor.Services.AddSingleton<RepositorioParticipacaoRodadaPostgreSQL>();
+        construtor.Services.AddSingleton<RepositorioEventosRodadaPostgreSQL>();
 
         var aplicacao = construtor.Build();
         aplicacao.UseAuthentication();
         aplicacao.UseAuthorization();
         aplicacao.MapHub<HubBingo>("/hubs/bingo").RequireAuthorization();
+        aplicacao.MapGet("/api/v1/rodadas/{rodadaId:guid}/eventos", async (
+            Guid rodadaId,
+            int? aposSequencia,
+            int? limite,
+            ClaimsPrincipal usuario,
+            RepositorioParticipacaoRodadaPostgreSQL participacoes,
+            RepositorioEventosRodadaPostgreSQL eventos,
+            CancellationToken cancellationToken) =>
+        {
+            var sub = usuario.FindFirst("sub")?.Value;
+            if (string.IsNullOrWhiteSpace(sub))
+                return Results.Unauthorized();
+
+            if (!await participacoes.UsuarioParticipaAsync(rodadaId, sub, cancellationToken))
+                return Results.Forbid();
+
+            var pagina = await eventos.ObterAposAsync(
+                rodadaId, aposSequencia ?? 0, limite ?? 100, cancellationToken);
+            return Results.Ok(new
+            {
+                rodadaId,
+                aposSequencia = aposSequencia ?? 0,
+                quantidade = pagina.Count,
+                ultimaSequencia = pagina.Count == 0
+                    ? aposSequencia ?? 0
+                    : pagina[^1].Sequencia,
+                eventos = pagina
+            });
+        }).RequireAuthorization();
+
         await aplicacao.StartAsync();
         return aplicacao;
     }
