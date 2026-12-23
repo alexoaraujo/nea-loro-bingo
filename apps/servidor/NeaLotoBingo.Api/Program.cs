@@ -126,29 +126,7 @@ construtor.Services.AddAuthorization(opcoes =>
         politica.RequireAuthenticatedUser().RequireRole("administrador", "auditor"));
 });
 
-var modoInstancia = construtor.Configuration["NEA_API_INSTANCE_MODE"] ?? "single";
-if (modoInstancia is not ("single" or "multi"))
-    throw new InvalidOperationException("NEA_API_INSTANCE_MODE deve ser 'single' ou 'multi'.");
-
-var conexaoRedisSignalR = construtor.Configuration["NEA_SIGNALR_REDIS_CONNECTION"];
-if (modoInstancia == "multi" && string.IsNullOrWhiteSpace(conexaoRedisSignalR))
-    throw new InvalidOperationException(
-        "NEA_SIGNALR_REDIS_CONNECTION é obrigatório quando NEA_API_INSTANCE_MODE=multi; inicialização interrompida para evitar SignalR local sem backplane.");
-
-var prefixoCanalRedis = construtor.Configuration["NEA_SIGNALR_REDIS_CHANNEL_PREFIX"] ?? "nea-loto-bingo";
-if (string.IsNullOrWhiteSpace(prefixoCanalRedis))
-    throw new InvalidOperationException("NEA_SIGNALR_REDIS_CHANNEL_PREFIX não pode ser vazio.");
-
-var signalR = construtor.Services.AddSignalR();
-if (!string.IsNullOrWhiteSpace(conexaoRedisSignalR))
-{
-    signalR.AddStackExchangeRedis(conexaoRedisSignalR, opcoes =>
-    {
-        opcoes.Configuration.ChannelPrefix =
-            StackExchange.Redis.RedisChannel.Literal(prefixoCanalRedis);
-    });
-}
-construtor.Services.AddSingleton<IUserIdProvider, IdentificadorSignalRPorSub>();
+ConfiguracaoSignalR.Adicionar(construtor.Services, construtor.Configuration);
 
 var aplicacao = construtor.Build();
 
