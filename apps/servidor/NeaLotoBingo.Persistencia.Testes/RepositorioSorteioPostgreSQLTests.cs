@@ -310,33 +310,58 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         }
 
         var sorteio = new RepositorioSorteioPostgreSQL(_fonteDados);
-        await sorteio.PersistirProximaBolaAsync(
-            rodadaId, 68, $"outbox-telemetria-{Guid.NewGuid():N}",
-            agora, CancellationToken.None);
+        for (var numero = 68; numero <= 70; numero++)
+        {
+            await sorteio.PersistirProximaBolaAsync(
+                rodadaId, numero, $"outbox-telemetria-{Guid.NewGuid():N}",
+                agora, CancellationToken.None);
+        }
 
+        const string publicador = "worker-telemetria-resumo";
         var outbox = new RepositorioOutboxPostgreSQL(_fonteDados);
-        var mensagem = Assert.Single(await outbox.ReservarLoteAsync(
-            "worker-telemetria-resumo", 1, TimeSpan.FromMinutes(10),
-            reservaEm, CancellationToken.None));
+        var lote = await outbox.ReservarLoteAsync(
+            publicador, 3, TimeSpan.FromMinutes(10),
+            reservaEm, CancellationToken.None);
+        Assert.Equal(3, lote.Count);
+
         Assert.True(await outbox.MarcarPublicadaAsync(
-            mensagem.Id, "worker-telemetria-resumo",
-            reservaEm.AddSeconds(1), CancellationToken.None));
+            lote[0].Id, publicador, reservaEm.AddSeconds(1), CancellationToken.None));
+
+        Assert.True(await outbox.RegistrarFalhaAsync(
+            lote[1].Id, publicador, "falha de telemetria controlada",
+            CancellationToken.None, reservaEm.AddSeconds(2),
+            maxTentativas: 10,
+            atrasoBase: TimeSpan.FromMilliseconds(1),
+            atrasoMaximo: TimeSpan.FromSeconds(1)));
+
+        await using (var conexao = await _fonteDados.OpenConnectionAsync())
+        await using (var expirar = new NpgsqlCommand("""
+            UPDATE outbox_mensagens
+               SET reservada_ate_utc = @expirada
+             WHERE id = @id AND reservada_por = @publicador
+            """, conexao))
+        {
+            expirar.Parameters.AddWithValue("expirada", reservaEm.AddSeconds(1));
+            expirar.Parameters.AddWithValue("id", lote[2].Id);
+            expirar.Parameters.AddWithValue("publicador", publicador);
+            Assert.Equal(1, await expirar.ExecuteNonQueryAsync());
+        }
 
         var resumo = await outbox.ObterResumoOperacionalAsync(
-            reservaEm.AddSeconds(2), CancellationToken.None);
+            reservaEm.AddSeconds(10), CancellationToken.None);
 
-        Assert.True(resumo.Pendentes >= 0);
+        Assert.True(resumo.Pendentes >= 2);
         Assert.True(resumo.ReservadasAtivas >= 0);
-        Assert.True(resumo.DisponiveisParaPublicacao >= 0);
+        Assert.True(resumo.DisponiveisParaPublicacao >= 2);
         Assert.True(resumo.FalhasPermanentes >= 0);
-        Assert.True(resumo.IdadeMensagemPendenteMaisAntigaSegundos is null
-            || resumo.IdadeMensagemPendenteMaisAntigaSegundos >= 0);
+        Assert.True(resumo.MensagemPendenteMaisAntigaUtc.HasValue);
+        Assert.True(resumo.IdadeMensagemPendenteMaisAntigaSegundos!.Value >= 0);
         Assert.NotNull(resumo.P95LatenciaPublicacaoMs24h);
         Assert.True(resumo.P95LatenciaPublicacaoMs24h!.Value >= 0);
         Assert.NotNull(resumo.MediaTentativas24h);
         Assert.True(resumo.MediaTentativas24h!.Value >= 1);
-        Assert.True(resumo.ReservasExpiradas >= 0);
-        Assert.True(resumo.FalhasComErro24h >= 0);
+        Assert.True(resumo.ReservasExpiradas >= 1);
+        Assert.True(resumo.FalhasComErro24h >= 1);
     }
 
     [Fact]
