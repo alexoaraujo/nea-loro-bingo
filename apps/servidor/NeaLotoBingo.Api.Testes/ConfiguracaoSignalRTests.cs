@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using NeaLotoBingo.Api;
 using Xunit;
@@ -52,6 +54,61 @@ public sealed class ConfiguracaoSignalRTests
 
         Assert.NotNull(resultado);
         Assert.NotEmpty(servicos);
+    }
+
+
+    [Fact]
+    public void ModoMultiEmProducaoRejeitaRedisSemTls()
+    {
+        var configuracao = CriarConfiguracao(
+            ("NEA_API_INSTANCE_MODE", "multi"),
+            ("NEA_SIGNALR_REDIS_CONNECTION", "localhost:6379,password=segredo"));
+        var erro = Assert.Throws<InvalidOperationException>(() =>
+            ConfiguracaoSignalR.Adicionar(new ServiceCollection(), configuracao, new AmbienteFake()));
+        Assert.Contains("exige TLS", erro.Message);
+    }
+
+    [Fact]
+    public void ModoMultiEmProducaoRejeitaRedisSemAutenticacao()
+    {
+        var configuracao = CriarConfiguracao(
+            ("NEA_API_INSTANCE_MODE", "multi"),
+            ("NEA_SIGNALR_REDIS_CONNECTION", "localhost:6379,ssl=true"));
+        var erro = Assert.Throws<InvalidOperationException>(() =>
+            ConfiguracaoSignalR.Adicionar(new ServiceCollection(), configuracao, new AmbienteFake()));
+        Assert.Contains("exige autenticação", erro.Message);
+    }
+
+    [Fact]
+    public void ModoMultiEmProducaoAceitaRedisComTlsEAutenticacao()
+    {
+        var configuracao = CriarConfiguracao(
+            ("NEA_API_INSTANCE_MODE", "multi"),
+            ("NEA_SIGNALR_REDIS_CONNECTION", "localhost:6379,ssl=true,password=segredo"),
+            ("NEA_SIGNALR_REDIS_CHANNEL_PREFIX", "nea-production-test"));
+        var resultado = ConfiguracaoSignalR.Adicionar(
+            new ServiceCollection(), configuracao, new AmbienteFake());
+        Assert.NotNull(resultado);
+    }
+
+    [Fact]
+    public void ModoMultiEmTestingPermiteRedisLocalSemTls()
+    {
+        var configuracao = CriarConfiguracao(
+            ("NEA_API_INSTANCE_MODE", "multi"),
+            ("NEA_SIGNALR_REDIS_CONNECTION", "localhost:6379"));
+        var ambiente = new AmbienteFake { EnvironmentName = Environments.Testing };
+        var resultado = ConfiguracaoSignalR.Adicionar(
+            new ServiceCollection(), configuracao, ambiente);
+        Assert.NotNull(resultado);
+    }
+
+    private sealed class AmbienteFake : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = Environments.Production;
+        public string ApplicationName { get; set; } = "NeaLotoBingo.Tests";
+        public string ContentRootPath { get; set; } = Directory.GetCurrentDirectory();
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
     private static IConfiguration CriarConfiguracao(
