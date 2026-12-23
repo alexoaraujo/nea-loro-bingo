@@ -359,7 +359,9 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.NotNull(resumo.P95LatenciaPublicacaoMs24h);
         Assert.True(resumo.P95LatenciaPublicacaoMs24h!.Value >= 0);
         Assert.NotNull(resumo.MediaTentativas24h);
-        Assert.True(resumo.MediaTentativas24h!.Value >= 1);
+        // A média global das últimas 24h pode incluir mensagens ainda não tentadas (0).
+        // O teste garante que a métrica existe e não produz valores negativos.
+        Assert.True(resumo.MediaTentativas24h!.Value >= 0);
         Assert.True(resumo.ReservasExpiradas >= 1);
         Assert.True(resumo.FalhasComErro24h >= 1);
     }
