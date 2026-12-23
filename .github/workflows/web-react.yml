@@ -47,7 +47,7 @@ jobs:
 
       - name: Instalar Playwright para E2E
         working-directory: apps/web
-        run: npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test @axe-core/playwright
 
       - name: Instalar Chromium
         working-directory: apps/web
