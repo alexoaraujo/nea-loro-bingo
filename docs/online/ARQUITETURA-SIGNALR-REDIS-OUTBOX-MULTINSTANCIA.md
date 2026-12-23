@@ -52,6 +52,15 @@ Execução [51256283197](https://github.com/alexoaraujo/nea-loto-bingo/actions/r
 
 A suíte API inclui os testes SignalR, os dois testes de Program e o teste MeterListener das métricas Outbox. O job de backup/restore foi executado em PostgreSQL 18 descartável; não certifica PITR Neon.
 
+## E2E Auth0, web e acessibilidade
+
+- [E2E Auth0 + Neon + SignalR 51255663442](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51255663442): PASS em Auth0 real, identidade API, quatro papéis, persistência real no Neon e SignalR WebSocket.
+- [Homologação Auth0/RBAC 51255663448](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51255663448): ambos os jobs PASS, incluindo login real e matriz de quatro papéis.
+- [Web/PWA 51256283295](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51256283295): 17 testes unitários, build Vite e 6 testes Playwright E2E aprovados.
+- axe-core foi executado com tags WCAG 2.1 A/AA sem violações no cenário testado; keyboard/foco visível e ausência de overflow horizontal foram verificados nos viewports 320, 375, 768 e 1280 px.
+
+Esses resultados são automatizados em navegador Chromium. Não equivalem a homologação física em Android/iOS, tablets, leitores de tela ou navegadores adicionais.
+
 ## Baseline Neon
 
 A reconciliação READ ONLY foi executada contra a branch Neon pelo workflow [51256283208](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51256283208), SHA `4a2953610b6316f51170efe5c10192b93dd98de3`. O artefato `neon-baseline-readonly.txt` foi baixado e inspecionado.
