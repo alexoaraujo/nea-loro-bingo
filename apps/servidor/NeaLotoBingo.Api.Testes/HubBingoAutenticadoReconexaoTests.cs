@@ -106,6 +106,7 @@ public sealed class HubBingoAutenticadoReconexaoTests
         try
         {
             await reconectada.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            await AguardarEstadoConectadoAsync(conexao, TimeSpan.FromSeconds(10));
             Assert.Equal(HubConnectionState.Connected, conexao.State);
 
             var resposta = await http.GetAsync(
@@ -132,6 +133,17 @@ public sealed class HubBingoAutenticadoReconexaoTests
             await segundaAplicacao.StopAsync();
             await segundaAplicacao.DisposeAsync();
         }
+    }
+
+    private static async Task AguardarEstadoConectadoAsync(
+        HubConnection conexao, TimeSpan limite)
+    {
+        var encerraEm = DateTimeOffset.UtcNow.Add(limite);
+        while (conexao.State != HubConnectionState.Connected &&
+               DateTimeOffset.UtcNow < encerraEm)
+            await Task.Delay(50);
+
+        Assert.Equal(HubConnectionState.Connected, conexao.State);
     }
 
     private static async Task<WebApplication> CriarAplicacaoAsync(
