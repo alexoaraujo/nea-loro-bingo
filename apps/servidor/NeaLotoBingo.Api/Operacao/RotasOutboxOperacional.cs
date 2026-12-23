@@ -22,7 +22,7 @@ public static class RotasOutboxOperacional
             return Results.Ok(resumo);
         })
         .WithName("ConsultarResumoOperacionalOutbox")
-        .WithSummary("Administrador consulta contagens, reservas ativas e disponibilidade da Outbox.");
+        .WithSummary("Administrador consulta backlog, idade, latência P95, tentativas, reservas expiradas e falhas da Outbox.");
 
         grupo.MapGet("/falhas-permanentes", async (
             int? limite,
