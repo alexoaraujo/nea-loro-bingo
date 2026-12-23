@@ -18,10 +18,15 @@ Na raiz do repositório:
 
 ```bash
 dotnet build apps/servidor/NeaLotoBingo.Migracoes/NeaLotoBingo.Migracoes.csproj --configuration Release
-dotnet run --project apps/servidor/NeaLotoBingo.Migracoes/NeaLotoBingo.Migracoes.csproj --configuration Release
+dotnet run --project apps/servidor/NeaLotoBingo.Migracoes/NeaLotoBingo.Migracoes.csproj --configuration Release -- --validar-baseline
+# Somente após revisão, backup validado e autorização explícita:
+dotnet run --project apps/servidor/NeaLotoBingo.Migracoes/NeaLotoBingo.Migracoes.csproj --configuration Release -- --aplicar
 ```
 
-O executável procura as migrations numeradas no diretório publicado. É possível fornecer outro diretório como primeiro argumento para cenários controlados de teste.
+Sem modo explícito, o executável apenas mostra ajuda; não aplica migrations por padrão.
+- `--validar-baseline [diretorio]`: abre transação READ ONLY, calcula fingerprint do catálogo e SHA-256 de cada arquivo, sem gravar dados.
+- `--aplicar [diretorio]`: aplica migrations transacionalmente. Exige decisão operacional explícita.
+O diretório é opcional; quando omitido, usa o diretório de migrations publicado.
 
 ## Garantias implementadas
 
@@ -38,7 +43,7 @@ O executável procura as migrations numeradas no diretório publicado. É possí
 
 A branch Neon `homologacao-neon-20261222` recebeu anteriormente as 22 migrations por execução manual e **não possui ledger compatível**. Não executar o novo CLI nessa branch: ele não deve presumir que o schema já existente corresponde ao histórico versionado, e tentaria aplicar a cadeia sem baseline.
 
-A adoção do ledger nessa branch exige uma etapa separada de baseline: comparar cada objeto/catálogo com o resultado esperado das 22 migrations, validar checksums do commit exato que originou o schema e inserir o baseline com trilha auditável. Essa operação deve ser preparada e aprovada separadamente; não foi executada.
+A inspeção read-only de 2026-12-23 encontrou 20 tabelas, 151 colunas, 258 constraints, 59 índices, 7 funções e 31 registros de evento de trigger; 506 objetos no fingerprint `91aa7b5027f248f89d7762f5009eb726`. O teste PostgreSQL 18 `BaselineCatalogoPublicoCorrespondeAsVinteEDuasMigrations` passou em CI comparando o catálogo criado pelas 22 migrations. O comando `--validar-baseline` formaliza essa verificação sem escrita. Ainda é necessário revisar roles, ownership, grants, políticas e extensões, e criar um procedimento explícito para adoção do ledger sem DDL. Essa adoção exige aprovação separada; não foi executada.
 
 ## Segurança operacional
 
