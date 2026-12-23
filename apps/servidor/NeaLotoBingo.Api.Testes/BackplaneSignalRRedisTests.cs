@@ -288,7 +288,7 @@ public sealed class BackplaneSignalRRedisTests
         {
             expirar.Parameters.AddWithValue("expirada", agora.AddSeconds(-1));
             expirar.Parameters.AddWithValue("id", mensagem.Id);
-            expirar.Parameters.AddWithValue("publicador", "worker-crash-apos-envio");
+            expirar.Parameters.AddWithValue("publicador", "worker-simulacao-falha-apos-envio");
             Assert.Equal(1, await expirar.ExecuteNonQueryAsync());
         }
 
@@ -318,7 +318,7 @@ public sealed class BackplaneSignalRRedisTests
             idsProcessados.Add(evento.GetProperty("eventoId").GetGuid()));
         Assert.Equal(1, efeitosLogicos);
         Assert.True(await outbox.MarcarPublicadaAsync(
-            mensagem.Id, "worker-recuperado-apos-crash",
+            mensagem.Id, "worker-recuperado-apos-lease-expirado",
             agora.AddSeconds(2), CancellationToken.None));
     }
 
