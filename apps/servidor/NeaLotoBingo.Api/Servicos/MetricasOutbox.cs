@@ -96,6 +96,8 @@ public static class MetricasOutbox
     public static void RegistrarAckPerdido(string tipoEvento) =>
         AckPerdido.Add(1, new KeyValuePair<string, object?>("event.type", tipoEvento));
 
+    public static void Inicializar() => _ = Meter;
+
     public static void AtualizarResumo(ResumoOutboxOperacional resumo, DateTimeOffset atualizadoEmUtc)
     {
         ArgumentNullException.ThrowIfNull(resumo);

@@ -35,6 +35,7 @@ var otlpHabilitado = string.IsNullOrWhiteSpace(valorOtlpHabilitado)
 
 if (otlpHabilitado)
 {
+    MetricasOutbox.Inicializar();
     var endpointOtlp = construtor.Configuration["OTEL_EXPORTER_OTLP_METRICS_ENDPOINT"]
         ?? construtor.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"];
 
