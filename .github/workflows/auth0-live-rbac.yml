@@ -143,6 +143,8 @@ jobs:
     timeout-minutes: 25
     env:
       NEA_DATABASE_URL: ${{ secrets.NEA_HOMOLOGATION_RUNTIME_DATABASE_URL }}
+      ASPNETCORE_URLS: http://127.0.0.1:7001
+      ASPNETCORE_ENVIRONMENT: Production
       NEA_OIDC_AUTHORITY: https://nea-loto-bingo.us.auth0.com/
       NEA_OIDC_AUDIENCE: https://api.nea-loto-bingo.com
       NEA_E2E_WEB_URL: http://localhost:5173/
