@@ -52,7 +52,25 @@ test("painel não cria rolagem horizontal em larguras mobile, tablet e desktop",
       document.documentElement.scrollWidth <= window.innerWidth
     )).toBe(true);
     await expect(page.getByRole("button", { name: "Criar sala" })).toBeVisible();
-    await expect(page.getByLabel("Data e hora local", { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel("De", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Até", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Estado")).toBeVisible();
   }
+});
+
+
+test("operador permite navegação por teclado com foco visível", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4173/e2e/operador.html");
+  const nome = page.getByLabel("Nome da sala");
+  const descricao = page.getByLabel("Descrição");
+
+  await page.keyboard.press("Tab");
+  await expect(nome).toBeFocused();
+  const sombraDeFoco = await nome.evaluate((element) =>
+    getComputedStyle(element).boxShadow
+  );
+  expect(sombraDeFoco).not.toBe("none");
+
+  await page.keyboard.press("Tab");
+  await expect(descricao).toBeFocused();
 });
