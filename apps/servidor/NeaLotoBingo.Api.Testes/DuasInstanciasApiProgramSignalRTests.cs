@@ -135,6 +135,7 @@ public sealed class DuasInstanciasApiProgramSignalRTests
         }
         Assert.True(publicada, "A Outbox não foi confirmada como publicada pelas instâncias completas da API.");
         await clienteB.StopAsync();
+        await instanciaB.Services.GetRequiredService<SinalizadorDesconexaoHub>().AguardarAsync();
     }
 
 
@@ -424,6 +425,8 @@ public sealed class DuasInstanciasApiProgramSignalRTests
 
             builder.ConfigureTestServices(servicos =>
             {
+                servicos.AddSingleton<SinalizadorDesconexaoHub>();
+                servicos.Configure<HubOptions>(opcoes => opcoes.AddFilter<SinalizadorDesconexaoHub>());
                 servicos.AddAuthentication(opcoes =>
                 {
                     opcoes.DefaultAuthenticateScheme = "TesteApiCompleta";
