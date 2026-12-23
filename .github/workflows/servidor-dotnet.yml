@@ -2,7 +2,9 @@ name: Testes do servidor .NET
 
 on:
   push:
-    branches: [platform/online-foundation]
+    branches:
+      - platform/online-foundation
+      - infra/signalr-redis-outbox-multinstancia-20261223
     paths:
       - "apps/servidor/**"
       - ".github/workflows/servidor-dotnet.yml"
