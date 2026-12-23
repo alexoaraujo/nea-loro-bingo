@@ -3276,6 +3276,132 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task RodadaEspecialApuraQuadraDuplaLinhaBingoEConsolacaoNaOrdemCorreta()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        const string operador = "oidc|operador-premiacao-especial";
+        const string jogador = "oidc|jogador-premiacao-especial";
+        const string segundoJogador = "oidc|jogador-premiacao-especial-dois";
+        var rodadaId = await _rodadas.CriarAsync(operador, agora, CancellationToken.None);
+
+        await _participacoes.AssociarAsync(rodadaId, jogador, operador, agora, CancellationToken.None);
+        await _participacoes.AssociarAsync(rodadaId, segundoJogador, operador, agora, CancellationToken.None);
+        await _jogadores.SalvarPerfilAsync(jogador, "Jogador com duas cartelas", agora, CancellationToken.None);
+        await _jogadores.SalvarPerfilAsync(segundoJogador, "Segundo participante", agora, CancellationToken.None);
+
+        var cartelaPrincipal = GeradorCartela15.GerarCartela90();
+        var (cartelaConsolacao, numeroExclusivo) =
+            CriarCartelaComUmNumeroDiferente(cartelaPrincipal);
+        var idCartelaPrincipal = Guid.NewGuid();
+        var idCartelaConsolacao = Guid.NewGuid();
+
+        await _cartelas.DistribuirAsync(
+            CartelaDistribuida.Criar(
+                idCartelaPrincipal, rodadaId, jogador, 1, cartelaPrincipal, agora),
+            CancellationToken.None);
+        await _cartelas.DistribuirAsync(
+            CartelaDistribuida.Criar(
+                idCartelaConsolacao, rodadaId, jogador, 2, cartelaConsolacao, agora),
+            CancellationToken.None);
+
+        await _rodadas.ConfigurarPremiacaoAsync(
+            rodadaId,
+            new ConfiguracaoPremiacaoRodada(
+                quadraHabilitada: true,
+                duplaLinhaHabilitada: true,
+                bingoConsolacaoHabilitado: true),
+            operador, agora.AddMilliseconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Pronta,
+            "Preparada.", operador, false, agora.AddSeconds(1), CancellationToken.None);
+        await _rodadas.TransicionarAsync(
+            rodadaId, NeaLotoBingo.Dominio.Rodadas.EstadoRodada.Aberta,
+            "Aberta.", operador, false, agora.AddSeconds(2), CancellationToken.None);
+
+        var numeros = cartelaPrincipal.Compacta3x5.Numeros;
+        var sequencia = new List<int>
+        {
+            numeros[0], numeros[4], numeros[10], numeros[14], // Quadra: quatro cantos
+            numeros[1], numeros[2], numeros[3],              // Linha 1 completa
+            numeros[5], numeros[6], numeros[7], numeros[8], numeros[9], // Duas linhas
+            numeros[11], numeros[12], numeros[13]             // Bingo principal
+        };
+        Assert.Equal(15, sequencia.Count);
+        Assert.DoesNotContain(numeroExclusivo, sequencia);
+
+        for (var indice = 0; indice < sequencia.Count; indice++)
+        {
+            await _repositorio.PersistirProximaBolaAsync(
+                rodadaId, sequencia[indice], $"premiacao-especial-{indice}",
+                agora.AddSeconds(3 + indice), CancellationToken.None);
+        }
+
+        Assert.Equal("SORTEANDO", await ObterEstadoAsync(rodadaId));
+
+        await _repositorio.PersistirProximaBolaAsync(
+            rodadaId, numeroExclusivo, "premiacao-especial-consolacao",
+            agora.AddSeconds(20), CancellationToken.None);
+
+        Assert.Equal("CONCLUIDA", await ObterEstadoAsync(rodadaId));
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        var etapas = new Dictionary<string, (string Estado, short Sequencia)>();
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT etapa_codigo, estado, sequencia_bola
+              FROM etapas_premiacao_rodada
+             WHERE rodada_id = @rodada
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("rodada", rodadaId);
+            await using var leitor = await comando.ExecuteReaderAsync();
+            while (await leitor.ReadAsync())
+                etapas[leitor.GetString(0)] = (leitor.GetString(1), leitor.GetInt16(2));
+        }
+
+        Assert.Equal(("ENCERRADA", (short)4), etapas["QUADRA"]);
+        Assert.Equal(("ENCERRADA", (short)7), etapas["UMA_LINHA"]);
+        Assert.Equal(("ENCERRADA", (short)12), etapas["DUAS_LINHAS"]);
+        Assert.Equal(("ENCERRADA", (short)15), etapas["CARTELA_CHEIA"]);
+        Assert.Equal(("ENCERRADA", (short)16), etapas["BINGO_CONSOLACAO"]);
+
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT etapa_codigo, cartela_id
+              FROM ganhadores
+             WHERE rodada_id = @rodada
+               AND etapa_codigo IN ('CARTELA_CHEIA', 'BINGO_CONSOLACAO')
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("rodada", rodadaId);
+            var ganhadores = new Dictionary<string, Guid>();
+            await using var leitor = await comando.ExecuteReaderAsync();
+            while (await leitor.ReadAsync())
+                ganhadores[leitor.GetString(0)] = leitor.GetGuid(1);
+
+            Assert.Equal(idCartelaPrincipal, ganhadores["CARTELA_CHEIA"]);
+            Assert.Equal(idCartelaConsolacao, ganhadores["BINGO_CONSOLACAO"]);
+            Assert.NotEqual(ganhadores["CARTELA_CHEIA"], ganhadores["BINGO_CONSOLACAO"]);
+        }
+
+        await using (var comando = new NpgsqlCommand(
+            """
+            SELECT resultado_codigo, sequencia_bola, cartelas_vencedoras, jogadores_distintos
+              FROM resultados_acumulado_rodada
+             WHERE rodada_id = @rodada
+            """, conexao))
+        {
+            comando.Parameters.AddWithValue("rodada", rodadaId);
+            await using var leitor = await comando.ExecuteReaderAsync();
+            Assert.True(await leitor.ReadAsync());
+            Assert.Equal("ELEGIVEL", leitor.GetString(0));
+            Assert.Equal(15, Convert.ToInt32(leitor.GetInt16(1)));
+            Assert.Equal(1, leitor.GetInt32(2));
+            Assert.Equal(1, leitor.GetInt32(3));
+        }
+    }
+
     private static (Cartela90 Cartela, int NumeroDiferente) CriarCartelaComUmNumeroDiferente(
         Cartela90 original)
     {
