@@ -98,3 +98,17 @@ A branch isolada da PR #21 concluiu:
 - E2E integrado Auth0 + Neon + SignalR [51233441799](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51233441799): SUCCESS.
 
 A prova Redis/Outbox continua em dois hosts de integração com os componentes reais Hub e PublicadorOutboxSignalR; não inicia o Program.cs completo com OIDC e todas as rotas. Crash entre envio/ack, deduplicação pós-crash, indisponibilidade/recuperação Redis, fail-closed automatizado e Redis gerenciado TLS permanecem pendentes. PR #21 Draft, sem merge. O backup/restore do CI é PostgreSQL descartável, não Neon. Production HOLD.
+
+
+## 9. Atualização posterior — validação multi-instância e baseline (2026-12-23)
+
+A PR #21 concluiu a prova ampliada:
+- CI Redis dedicado [51241050524](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51241050524): 5/5 PASS.
+- CI completo [51241058402](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51241058402): PostgreSQL 78/78, domínio 42/42, API 64/64; total **184/184 PASS**, sem falhas/skips, build 0 warnings/0 errors.
+- O teste da API completa instancia duas fábricas \`Program.cs\` com o pipeline e rotas reais, esquema de autenticação de teste, Outbox/Redis compartilhados e cliente conectado a uma instância. Não representa dois processos de SO nem OIDC real dentro desse teste.
+- Cenário de crash entre envio e ACK demonstrou reentrega com o mesmo \`eventoId\`; a deduplicação foi simulada em consumidor de referência, ainda pendente no cliente real.
+- Pausa temporária do Redis seguida de publicação PASS; failover/indisponibilidade prolongada não foi certificado.
+
+A baseline da branch Neon foi examinada sem escrita. Catálogo: 20 tabelas, 151 colunas, 258 constraints, 59 índices, 7 funções, 31 eventos de trigger e fingerprint \`91aa7b5027f248f89d7762f5009eb726\`. Os papéis Runtime/Auditor foram verificados como mínimos. O fingerprint das 22 migrations foi reproduzido em PostgreSQL 18 descartável e o verificador read-only passou no CI. O ledger \`nea_schema_migrations\` continua ausente no Neon; não foi adotado e o CLI não foi executado contra essa branch.
+
+Permanecem pendentes: Redis gerenciado TLS/autenticação e failover, telemetria Outbox, deduplicação no cliente real, adoção autorizada do ledger Neon, certificação PITR/RPO/RTO, dispositivos reais e acessibilidade. Nenhuma migration foi executada no Neon. Production continua HOLD.
