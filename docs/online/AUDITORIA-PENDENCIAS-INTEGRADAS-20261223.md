@@ -97,17 +97,17 @@ A cobertura foi ampliada na PR #20 com um teste Kestrel que autentica o cliente 
 
 **Atualização PR #21 — backplane Redis e Outbox em dois hosts:** a branch `infra/signalr-redis-outbox-multinstancia-20261223` adicionou o provider Redis SignalR 10.0.16, configuração `NEA_API_INSTANCE_MODE=multi` fail-closed sem connection string e prefixo de canal isolado. O CI [51232835620](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51232835620) passou com PostgreSQL 18.7 + Redis 7.4.12: build sem warnings/erros e 2/2 testes PASS. O teste Outbox cria uma bola real via `RepositorioSorteioPostgreSQL`, executa dois hosts com `PublicadorOutboxSignalR` real compartilhando PostgreSQL e Redis e confirma que o cliente conectado ao Hub B recebe o evento publicado por um dos workers. O teste também confirma a mensagem como publicada. A PR #21 está Draft, sem merge. A suíte completa do servidor passou em [51234449049](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51234449049), SHA `659f7fa1241ce230747415852fa302b5a0cbafbe`: PostgreSQL 76/76, domínio 42/42, API HTTP 61/61; total 179/179, zero falhas/skips, build sem warnings/erros. O TRX confirma os quatro testes `ConfiguracaoSignalRTests`, o teste Outbox multi-host e o teste de reconexão autenticada como PASS. O CI dedicado Redis passou em [51234449050](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51234449050) (2/2). O E2E Auth0 + Neon + SignalR 51233441799 e Auth0 live RBAC 51233441789 também passaram. O backup/restore continua restrito a PostgreSQL descartável.
 
-**Limite restante:** os dois hosts de teste registram os Hubs e trabalhadores reais, mas não iniciam o `Program.cs` completo com OIDC, todos os middlewares e rotas. Ainda faltam os cenários de queda entre envio/ack, deduplicação após crash, indisponibilidade/recuperação Redis, teste fail-closed automatizado, telemetria e validação de TLS/autenticação contra Redis gerenciado. Portanto, a prova de backplane e Outbox entre hosts de integração passou, mas a homologação de produção multi-instância continua pendente.
+**Limite restante:** os dois hosts de teste registram os Hubs e trabalhadores reais, mas não iniciam o `Program.cs` completo com OIDC, todos os middlewares e rotas. Ainda faltam os cenários de queda entre envio/ack, deduplicação após crash, indisponibilidade/recuperação Redis, telemetria e validação de TLS/autenticação contra Redis gerenciado. O fail-closed foi coberto por quatro testes no CI completo 51234449049. Portanto, a prova de backplane e Outbox entre hosts de integração passou, mas a homologação de produção multi-instância continua pendente.
 
 Adicionar cenarios automatizados:
-- validar o teste de reconexao/replay fortalecido no CI após commit `54151e324eb70314fe6330fcac309c97975b3d44`;
+- validar o teste de reconexão/replay fortalecido, incluindo espera do estado Connected, PASS no CI 51234449049 (commit `659f7fa1241ce230747415852fa302b5a0cbafbe`);
 - desconectar durante publicacao e reconectar com ultimo cursor confirmado;
 - recuperar eventos perdidos sem lacunas;
 - nao duplicar efeitos ao receber evento repetido;
 - ordenar eventos por sequencia persistida;
 - dois clientes concorrentes na mesma rodada;
 - reiniciar API durante uma publicacao;
-- duas instancias API com outbox compartilhada e distribuicao coordenada via backplane SignalR;
+- Program.cs completo com duas instâncias API, OIDC/middlewares/rotas, Outbox compartilhada e distribuição coordenada via backplane SignalR; o teste atual usa dois hosts de integração com Hubs e publicadores reais;
 - publicar com jogador conectado em replica diferente da que reservou a mensagem;
 - validar isolamento de grupos/salas e autorizacao apos reconexao.
 
