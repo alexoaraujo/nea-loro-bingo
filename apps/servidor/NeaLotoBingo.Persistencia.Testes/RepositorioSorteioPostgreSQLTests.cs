@@ -137,6 +137,64 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task BaselineCatalogoPublicoCorrespondeAsVinteEDuasMigrations()
+    {
+        const string sql = """
+            WITH objetos AS (
+                SELECT 'column'::text AS tipo, table_name||'.'||column_name AS nome,
+                       ordinal_position::text||'|'||data_type||'|'||udt_name||'|'||
+                       is_nullable||'|'||COALESCE(column_default,'') AS definicao
+                  FROM information_schema.columns
+                 WHERE table_schema='public' AND table_name <> 'nea_schema_migrations'
+                UNION ALL
+                SELECT 'constraint', c.relname||'.'||con.conname,
+                       con.contype::text||'|'||pg_get_constraintdef(con.oid)
+                  FROM pg_constraint con
+                  JOIN pg_class c ON c.oid=con.conrelid
+                  JOIN pg_namespace n ON n.oid=c.relnamespace
+                 WHERE n.nspname='public' AND c.relname <> 'nea_schema_migrations'
+                UNION ALL
+                SELECT 'index', tablename||'.'||indexname, indexdef
+                  FROM pg_indexes
+                 WHERE schemaname='public' AND tablename <> 'nea_schema_migrations'
+                UNION ALL
+                SELECT 'function', p.proname||'('||pg_get_function_identity_arguments(p.oid)||')',
+                       pg_get_functiondef(p.oid)
+                  FROM pg_proc p
+                  JOIN pg_namespace n ON n.oid=p.pronamespace
+                 WHERE n.nspname='public' AND p.prokind IN ('f','p')
+                UNION ALL
+                SELECT 'trigger', event_object_table||'.'||trigger_name,
+                       action_timing||'|'||event_manipulation||'|'||action_statement
+                  FROM information_schema.triggers
+                 WHERE trigger_schema='public'
+                   AND event_object_table <> 'nea_schema_migrations'
+                UNION ALL
+                SELECT 'view', table_name, COALESCE(view_definition,'')
+                  FROM information_schema.views
+                 WHERE table_schema='public'
+                UNION ALL
+                SELECT 'sequence', sequence_name,
+                       data_type||'|'||start_value||'|'||minimum_value||'|'||
+                       maximum_value||'|'||increment
+                  FROM information_schema.sequences
+                 WHERE sequence_schema='public'
+            )
+            SELECT COUNT(*)::bigint,
+                   md5(string_agg(tipo||'|'||nome||'|'||definicao,
+                                  E'\\n' ORDER BY tipo,nome,definicao))
+              FROM objetos
+            """;
+
+        await using var conexao = await _fonteDados.OpenConnectionAsync();
+        await using var comando = new NpgsqlCommand(sql, conexao);
+        await using var leitor = await comando.ExecuteReaderAsync();
+        Assert.True(await leitor.ReadAsync());
+        Assert.Equal(506L, leitor.GetInt64(0));
+        Assert.Equal("91aa7b5027f248f89d7762f5009eb726", leitor.GetString(1));
+    }
+
+    [Fact]
     public async Task FalhaDeMigrationReverteDDLRegistroEPermiteRetomada()
     {
         var diretorioTemporario = Path.Combine(
