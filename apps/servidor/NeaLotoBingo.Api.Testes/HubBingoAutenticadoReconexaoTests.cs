@@ -119,10 +119,9 @@ public sealed class HubBingoAutenticadoReconexaoTests
     private sealed class AutenticacaoTesteHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> opcoes,
         ILoggerFactory logger,
-        UrlEncoder codificador,
-        ISystemClock relogio)
+        UrlEncoder codificador)
         : AuthenticationHandler<AuthenticationSchemeOptions>(
-            opcoes, logger, codificador, relogio)
+            opcoes, logger, codificador)
     {
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
