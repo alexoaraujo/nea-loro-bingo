@@ -23,6 +23,19 @@ jobs:
     name: Redis backplane entre duas instâncias ASP.NET Core
     runs-on: ubuntu-latest
     services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: nea_loto_bingo_teste
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nea_loto_bingo_teste"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
       redis:
         image: redis:7-alpine
         ports:
@@ -34,6 +47,7 @@ jobs:
           --health-retries 15
     env:
       NEA_TEST_REDIS_CONNECTION: localhost:6379,abortConnect=true,connectRetry=5,connectTimeout=5000
+      NEA_TEST_DATABASE_URL: Host=localhost;Port=5432;Database=nea_loto_bingo_teste;Username=postgres;Password=postgres
     steps:
       - name: Obter código
         uses: actions/checkout@v5
