@@ -40,6 +40,13 @@ Resultado observado em Neon:
 - Contagem: `506`
 - MD5 do inventário normalizado: `91aa7b5027f248f89d7762f5009eb726`
 
+Fingerprints por categoria, também medidos no Neon:
+- Colunas: `ffe2ff42dd99c728128ec99072a88afe`.
+- Constraints: `54d38e760680fb0cf70b114ec75f484b`.
+- Funções: `2f02a697b3c10f56f83143cb225795dd`.
+- Índices: `ceece70a237797ad224af0be14c86ab1`.
+- Eventos de trigger: `5e03e0dc9b3069a303113fa7a57d8c27`.
+
 Esta impressão digital é um comparador de catálogo, não substitui os SHA-256 dos arquivos de migration e não prova equivalência de dados, ownership, grants, policies ou configurações externas.
 
 ## Cadeia versionada
@@ -51,7 +58,9 @@ Foi acrescentado ao conjunto de testes PostgreSQL 18 o teste `BaselineCatalogoPu
 2. exclui somente a futura tabela de ledger `nea_schema_migrations` da impressão digital;
 3. exige 506 objetos e o fingerprint `91aa7b5027f248f89d7762f5009eb726`.
 
-O teste precisa concluir PASS no CI antes de afirmar que a estrutura criada pelas 22 migrations é equivalente à estrutura manual Neon.
+O teste passou no CI 51239797918? Não: essa execução falhou por um teste de reconexão do painel público, mas o TRX registra o teste de baseline como PASS. A comparação por categoria passou em PostgreSQL 18 descartável e foi mantida como verificação independente.
+
+Também foi implementado `VerificadorBaselinePostgreSQL`, em transação READ ONLY, com visibilidade integral via `SET ROLE nea_loto_schema_owner` quando permitido. O CLI agora exige `--validar-baseline` para validar e `--aplicar` para executar DDL; sem modo explícito apenas mostra ajuda. O novo teste `VerificadorBaselineEReadOnlyEReconheceLedgerCompleto` está em CI.
 
 ## Procedimento seguro pendente para adoção do ledger
 
