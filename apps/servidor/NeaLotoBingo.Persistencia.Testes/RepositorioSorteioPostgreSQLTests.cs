@@ -332,9 +332,9 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.True(resumo.IdadeMensagemPendenteMaisAntigaSegundos is null
             || resumo.IdadeMensagemPendenteMaisAntigaSegundos >= 0);
         Assert.NotNull(resumo.P95LatenciaPublicacaoMs24h);
-        Assert.True(resumo.P95LatenciaPublicacaoMs24h >= 0);
+        Assert.True(resumo.P95LatenciaPublicacaoMs24h!.Value >= 0);
         Assert.NotNull(resumo.MediaTentativas24h);
-        Assert.True(resumo.MediaTentativas24h >= 1);
+        Assert.True(resumo.MediaTentativas24h!.Value >= 1);
         Assert.True(resumo.ReservasExpiradas >= 0);
         Assert.True(resumo.FalhasComErro24h >= 0);
     }
