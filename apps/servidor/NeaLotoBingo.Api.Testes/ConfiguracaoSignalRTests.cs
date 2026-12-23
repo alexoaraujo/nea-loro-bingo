@@ -97,7 +97,7 @@ public sealed class ConfiguracaoSignalRTests
         var configuracao = CriarConfiguracao(
             ("NEA_API_INSTANCE_MODE", "multi"),
             ("NEA_SIGNALR_REDIS_CONNECTION", "localhost:6379"));
-        var ambiente = new AmbienteFake { EnvironmentName = Environments.Testing };
+        var ambiente = new AmbienteFake { EnvironmentName = "Testing" };
         var resultado = ConfiguracaoSignalR.Adicionar(
             new ServiceCollection(), configuracao, ambiente);
         Assert.NotNull(resultado);
