@@ -67,6 +67,10 @@ public sealed class HubPainelPublicoReconexaoTests
         {
             await reconectada.Task.WaitAsync(TimeSpan.FromSeconds(15));
 
+            // Reafirma a inscrição no novo transporte. O método é idempotente e
+            // elimina a janela entre o callback Reconnected e a primeira publicação.
+            await conexao.InvokeAsync("InscreverRodada", rodadaId);
+
             var hub = segundaAplicacao.Services.GetRequiredService<IHubContext<HubPainelPublico>>();
             await hub.Clients.Group(HubPainelPublico.Grupo(rodadaId))
                 .SendAsync("PainelAtualizado", new
