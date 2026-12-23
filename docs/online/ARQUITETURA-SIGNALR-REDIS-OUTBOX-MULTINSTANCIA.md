@@ -27,7 +27,7 @@ O PostgreSQL continua sendo a fonte de verdade e o histórico persistido. Redis 
 
 Workflow: `.github/workflows/signalr-redis-multinstancia.yml`.
 
-Execução [51257276369](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51257276369), SHA `e9f5324e98747eea38c69b95bb009a112feca1f2`: **6/6 PASS**. O TRX foi baixado e inspecionado; sem falhas, erros ou testes ignorados.
+Execução [51330046332](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51330046332), SHA `817129b32076efccca08d191ee8bf63e9090d796`: **6/6 PASS**. O log bruto foi inspecionado; sem falhas, erros, testes ignorados, `ObjectDisposedException` ou `IServiceProvider`.
 
 Testes:
 1. `EventoPublicadoNaInstanciaA_EEntregueAoClienteConectadoNaInstanciaB`: publicação direta de um host ao cliente conectado no outro.
@@ -39,31 +39,35 @@ Testes:
 
 A prova de dois processos reais e crash entre envio/ACK está concluída. O failpoint é ignorado fora do ambiente Testing. O OIDC real é validado separadamente pelos workflows Auth0.
 
+### Encerramento determinístico das conexões nos testes
+
+A regressão SignalR havia passado com exceções `ObjectDisposedException: IServiceProvider` durante o encerramento de conexões. `StopAsync()` isoladamente não garantia que o callback do servidor terminasse antes do descarte do host. O harness agora registra `SinalizadorDesconexaoHub` como `IHubFilter`, aguarda a conclusão de `OnDisconnectedAsync` (timeout de 5 s) e só então descarta cada host. O teste falha se o callback não concluir. A execução 51330046332 confirmou 6/6 PASS e zero ocorrências dessas exceções no log.
+
 ### CI completo do servidor
 
-Execução [51257276430](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51257276430), SHA `e9f5324e98747eea38c69b95bb009a112feca1f2`: **192/192 PASS**, sem falhas, erros ou testes ignorados.
+Execução [51330046411](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51330046411), SHA `817129b32076efccca08d191ee8bf63e9090d796`: **193/193 PASS**, sem falhas, erros ou testes ignorados.
 
 | Suíte | Resultado |
 |---|---:|
 | PostgreSQL integração | 80/80 |
 | Domínio | 42/42 |
-| API HTTP | 70/70 |
-| **Total** | **192/192** |
+| API HTTP | 71/71 |
+| **Total** | **193/193** |
 
 A suíte API inclui os testes SignalR, os dois testes de Program, o teste MeterListener das métricas Outbox e quatro testes de política Redis: produção rejeita TLS ausente ou autenticação ausente, aceita TLS+senha, e Testing permite Redis local sem TLS. O job de backup/restore foi executado em PostgreSQL 18 descartável; não certifica PITR Neon.
 
 ## E2E Auth0, web e acessibilidade
 
-- [E2E Auth0 + Neon + SignalR 51255663442](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51255663442): PASS em Auth0 real, identidade API, quatro papéis, persistência real no Neon e SignalR WebSocket.
-- [Homologação Auth0/RBAC 51255663448](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51255663448): ambos os jobs PASS, incluindo login real e matriz de quatro papéis.
-- [Web/PWA 51257276303](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51257276303): 17 testes unitários, build Vite e 6 testes Playwright E2E aprovados.
+- [E2E Auth0 + Neon + SignalR 51274897589](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51274897589): PASS em quatro papéis, persistência real no Neon e WebSocket.
+- [Homologação Auth0/RBAC 51274897717](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51274897717): ambos os jobs PASS, incluindo login real e matriz de quatro papéis.
+- [Web/PWA 51274897718](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51274897718): 21 testes Vitest, build Vite e 6 testes Playwright E2E aprovados.
 - axe-core foi executado com tags WCAG 2.1 A/AA sem violações no cenário testado; keyboard/foco visível e ausência de overflow horizontal foram verificados nos viewports 320, 375, 768 e 1280 px.
 
 Esses resultados são automatizados em navegador Chromium. Não equivalem a homologação física em Android/iOS, tablets, leitores de tela ou navegadores adicionais.
 
 ## Baseline Neon
 
-A reconciliação READ ONLY foi executada contra a branch Neon pelo workflow [51257217070](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51257217070), SHA `b8bfdf3d974f0e5b981aa99c53489d33f7b8aa17`. O artefato `neon-baseline-readonly.txt` foi baixado e inspecionado.
+A reconciliação READ ONLY foi executada contra a branch Neon pelo workflow [51274897513](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51274897513), SHA `2c2a4f2e53f934ffe1e46b4fcfd07e66f4e0dc30`. O artefato `neon-baseline-readonly.txt` foi baixado e inspecionado.
 
 Resultado real:
 - Banco `nea_loto_bingo`, papel Runtime autenticado;
@@ -90,16 +94,16 @@ Arquivos operacionais em infra/observabilidade/:
 - dashboard Grafana da Outbox;
 - Compose local com portas limitadas a loopback.
 
-O workflow observabilidade-outbox.yml valida as configurações do Collector (Development e Production), Prometheus, regras, Compose e JSON do dashboard; também compila a API e executa smoke test real OTLP -> Collector -> Prometheus no GitHub Actions. O ambiente Windows conectado não possui Docker, portanto a validação local do Collector/Prometheus não foi executada.
+O workflow observabilidade-outbox.yml valida as configurações do Collector (Development e Production), Prometheus, regras, Compose e JSON do dashboard; também compila a API e executa smoke test real OTLP -> Collector -> Prometheus no GitHub Actions. A execução [51330046621](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51330046621) concluiu SUCCESS no HEAD `817129b3`.
 
 Os instrumentos não incluem IDs de usuário, mensagem ou rodada como labels. PostgreSQL continua sendo a fonte de verdade; métricas são telemetria operacional e não substituem auditoria, Outbox ou replay persistido.
 ## Pendências para homologação integral
 
-1. Validar Redis gerenciado com TLS, autenticação, rede privada e failover.
-2. Executar e inspecionar o workflow de validação do Collector/Prometheus e um smoke test OTLP end-to-end; Docker não está instalado no ambiente local.
+1. Provisionar e validar Redis gerenciado com TLS, autenticação/ACL, rede privada, rotação de credenciais e failover real.
+2. Configurar destino de notificações Alertmanager (webhook/e-mail/mensageria), validar entrega e política de escalonamento; Prometheus já avalia as regras.
 3. Validar reconexão/replay em navegadores e dispositivos físicos; replicar o contrato de idempotência em clientes nativos futuros.
 4. Revisar ACLs/ownership e preparar proposta de adoção do ledger; não executar migrations sem autorização específica.
 5. Certificar PITR, RPO e RTO.
 6. Concluir testes físicos Android/iOS, tablets, navegadores e leitores de tela.
 
-**Production permanece HOLD.** Backplane Redis multi-instância, dois processos reais, crash antes do ACK, replay/deduplicação do cliente Web, E2E Auth0 + Neon + SignalR e smoke OTLP/Prometheus estão aprovados. Permanecem pendentes Redis gerenciado/failover do provedor, validação física multiplataforma e certificação PITR/RPO/RTO.
+**Production permanece HOLD.** Backplane Redis multi-instância, dois processos reais, crash antes do ACK, teardown SignalR limpo, replay/deduplicação do cliente Web, E2E Auth0 + Neon + SignalR, smoke OTLP/Prometheus e regressão completa do servidor 193/193 estão aprovados. Permanecem pendentes Redis gerenciado/failover do provedor, destino Alertmanager, validação física multiplataforma, decisão formal sobre o ledger e certificação PITR/RPO/RTO.
