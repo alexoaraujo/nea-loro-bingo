@@ -9,7 +9,7 @@
 
 ## 1. Resultado executivo
 
-A integracao Auth0 + API .NET + PostgreSQL Neon + SignalR possui execucao ponta a ponta aprovada no CI. Permanecem lacunas de integridade de migrations, regra de minimo de participantes, reconexao/replay sob falha e backup/restauracao real do Neon. Este documento registra apenas evidencias verificadas; nao autoriza merge, promocao ou deploy.
+A integracao Auth0 + API .NET + PostgreSQL Neon + SignalR possui execucao ponta a ponta aprovada no CI. A regra de minimo de participantes e o ledger transacional foram implementados em PR #20, e o teste autenticado de reconexao/replay passou no CI. Permanecem pendentes a integracao dessas alteracoes, o backplane/teste multi-replica, a reconciliacao da baseline Neon e a certificacao de backup/restauracao real com RPO/RTO. Este documento registra apenas evidencias verificadas; nao autoriza merge, promocao ou deploy.
 
 ## 2. Evidencias positivas revalidadas
 
@@ -74,7 +74,7 @@ Evidência: workflow [51221101005](https://github.com/alexoaraujo/nea-loto-bingo
 
 **Revisao do codigo concluida:** a regra ja esta implementada no backend. `RepositorioRodadaPostgreSQL.TransicionarAsync` bloqueia a linha da rodada com `FOR UPDATE` e conta participantes distintos com `revogado_em_utc IS NULL` antes de permitir `SORTEANDO`. `RepositorioSorteioPostgreSQL.PersistirProximaBolaAsync` tambem protege o primeiro sorteio. Portanto, a constraint SQL isolada nao expressa a cardinalidade, mas a regra de negocio nao depende da interface.
 
-O trabalho pendente e consolidar cobertura automatizada da transicao e da persistencia, inclusive concorrencia e revogacao.
+A cobertura automatizada para zero/um/dois participantes na transição e na primeira bola passou no workflow 51230313010. Permanecem necessários testes adicionais de concorrência e revogação em cenários de múltiplas instâncias.
 
 Casos obrigatorios:
 - zero participantes: inicio rejeitado;
@@ -93,7 +93,7 @@ Aceite verificado no PostgreSQL 18 descartável: o teste existente de primeira b
 
 **Cobertura existente revalidada no codigo:** o cliente web usa reconexao automatica e, em `onreconnected`, consulta novamente a API a partir do cursor; os eventos sao deduplicados por `eventoId`. O backend oferece replay persistido paginado. A suite PostgreSQL ja inclui `RecuperacaoDeEventosEmPaginasNaoPerdeNemDuplicaEventos` e `OutboxReservaMilMensagensEmDezPublicadoresSemDuplicidade`; a suite API inclui `ClienteReconectaReinscreveGrupoERecebeEstadoAtualizado` para o painel publico.
 
-A cobertura foi ampliada na PR #20 com um teste Kestrel que autentica o cliente SignalR, força a queda da primeira instância, persiste transições e bolas enquanto o cliente está desconectado, reconecta e consulta o replay paginado com o mesmo `sub`. O primeiro teste autenticado (execução 51222618048) passou 55/55 na suite API, mas exercitava somente envio direto após reconexão; o teste foi então fortalecido para persistir quatro eventos durante a indisponibilidade e recuperá-los por HTTP, validando sequência 1..4 e IDs distintos. O commit atualizado é `54151e324eb70314fe6330fcac309c97975b3d44`; sua execução CI ainda não foi observada/concluída neste registro.
+A cobertura foi ampliada na PR #20 com um teste Kestrel que autentica o cliente SignalR, captura o cursor inicial, interrompe a primeira instância, persiste quatro eventos durante a desconexão, reconecta e consulta o replay persistido com o mesmo `sub`. O teste compara as quatro sequências posteriores ao cursor inicial e verifica IDs distintos. O teste passou no workflow [51230313010](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51230313010), no commit `35bbf6e9d159f12728c99b5ded2747ec8e35f6ca`. Resultado do CI: PostgreSQL integração 76/76, domínio 42/42, API HTTP 55/55; total 173/173, sem falhas ou skips. O job separado de backup/restauração PostgreSQL 18 descartável também passou; não é restauração Neon.
 
 Ainda falta comprovar duas instâncias completas da API/publicador compartilhando a mesma Outbox. A inspeção do `PublicadorOutboxSignalR` mostra que cada instância reserva uma mensagem e envia somente ao `IHubContext` local. O projeto da API não referencia atualmente um backplane SignalR (Redis/Azure SignalR). Portanto, em múltiplas réplicas, um publicador pode reservar a mensagem em uma réplica enquanto o jogador está conectado a outra; sem backplane, a entrega em tempo real nessa réplica não está garantida. O replay HTTP persistido pode recuperar o evento, mas não substitui a distribuição ao vivo. Tratar como bloqueio de arquitetura para escala horizontal, antes de declarar multi-instância pronta.
 
@@ -134,13 +134,13 @@ Executar matriz em navegadores desktop/mobile e dispositivos reais; validar tecl
 - Nenhuma migration ou dado foi escrito na branch Neon de homologacao; a consulta e a comparacao foram somente leitura.
 - Foi criada somente a branch isolada PITR `br-royal-night-b6dtugm1`; nenhum dado foi escrito nela.
 - Nenhuma alteracao foi feita na branch Neon `main`.
-- PR #19 e PR #20 permanecem Draft; nenhum merge foi realizado.
+- PR #19 permanece aberta para revisão documental; PR #20 permanece Draft. Nenhum merge foi realizado.
 - Nenhum deploy foi iniciado.
 - Production permanece **HOLD**.
 
 ## 8. Proxima sequencia tecnica
 
-1. Observar CI do teste fortalecido de reconexão/replay no commit `54151e324eb70314fe6330fcac309c97975b3d44` e corrigir falhas reais.
+1. Preservar evidência do teste autenticado de reconexão/replay PASS no workflow 51230313010; ampliar o teste para duas instâncias completas.
 2. Desenhar e implementar backplane SignalR (Redis/Azure SignalR) com configuração fail-closed e testes entre réplicas.
 3. Implementar teste de duas instâncias API/publicador com Outbox PostgreSQL compartilhada, falha entre commit e broadcast, retentativa e ausência de perda/duplicidade lógica.
 4. Preparar baseline auditável das 22 migrations manuais na homologação; não executar o CLI até a comparação de catálogo/checksums e autorização específica.
