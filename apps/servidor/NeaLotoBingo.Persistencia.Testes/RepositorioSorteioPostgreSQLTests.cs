@@ -137,6 +137,56 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task FalhaDeMigrationReverteDDLRegistroEPermiteRetomada()
+    {
+        var diretorioTemporario = Path.Combine(
+            Path.GetTempPath(), $"nea-migrations-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(diretorioTemporario);
+
+        try
+        {
+            foreach (var origem in Directory.GetFiles(AppContext.BaseDirectory, "*.sql")
+                         .Where(path => System.Text.RegularExpressions.Regex.IsMatch(
+                             Path.GetFileName(path), @"^\\d{3,}_.+\\.sql$")))
+            {
+                File.Copy(origem, Path.Combine(diretorioTemporario, Path.GetFileName(origem)));
+            }
+
+            var migrationFalha = Path.Combine(diretorioTemporario, "023_falha_controlada.sql");
+            await File.WriteAllTextAsync(migrationFalha, """
+                CREATE TABLE public.nea_migration_atomicity_probe (
+                    id INTEGER PRIMARY KEY
+                );
+                SELECT 1 / 0;
+                """);
+
+            var aplicador = new AplicadorMigracoesPostgreSQL(_fonteDados);
+            await Assert.ThrowsAsync<PostgresException>(
+                () => aplicador.AplicarAsync(diretorioTemporario));
+
+            await using var conexao = await _fonteDados.OpenConnectionAsync();
+            var tabelaCriada = await ScalarAsync<bool>(
+                conexao,
+                "SELECT to_regclass('public.nea_migration_atomicity_probe') IS NOT NULL;");
+            Assert.False(tabelaCriada);
+
+            var registroParcial = await ScalarAsync<long>(
+                conexao,
+                "SELECT COUNT(*) FROM public.nea_schema_migrations WHERE migration_id = '023_falha_controlada.sql';");
+            Assert.Equal(0L, registroParcial);
+
+            File.Delete(migrationFalha);
+            var retomada = await aplicador.AplicarAsync(diretorioTemporario);
+            Assert.Equal(22, retomada.Count);
+            Assert.All(retomada, item => Assert.False(item.AplicadaNestaExecucao));
+        }
+        finally
+        {
+            Directory.Delete(diretorioTemporario, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task TransicaoParaSorteandoExigeDoisJogadoresDistintosEAtivos()
     {
         var agora = DateTimeOffset.UtcNow;
