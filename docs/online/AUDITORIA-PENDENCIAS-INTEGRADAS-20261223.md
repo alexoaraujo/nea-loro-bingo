@@ -90,16 +90,20 @@ Aceite verificado no PostgreSQL 18 descartável: o teste existente de primeira b
 
 **Cobertura existente revalidada no codigo:** o cliente web usa reconexao automatica e, em `onreconnected`, consulta novamente a API a partir do cursor; os eventos sao deduplicados por `eventoId`. O backend oferece replay persistido paginado. A suite PostgreSQL ja inclui `RecuperacaoDeEventosEmPaginasNaoPerdeNemDuplicaEventos` e `OutboxReservaMilMensagensEmDezPublicadoresSemDuplicidade`; a suite API inclui `ClienteReconectaReinscreveGrupoERecebeEstadoAtualizado` para o painel publico.
 
-A lacuna restante e um E2E do cliente autenticado no `HubBingo` que force desconexao durante eventos, reconecte e comprove que o hook recupera todos os eventos persistidos sem lacunas/duplicatas; tambem falta provar duas instancias completas da API/publicador compartilhando a mesma Outbox.
+A cobertura foi ampliada na PR #20 com um teste Kestrel que autentica o cliente SignalR, força a queda da primeira instância, persiste transições e bolas enquanto o cliente está desconectado, reconecta e consulta o replay paginado com o mesmo `sub`. O primeiro teste autenticado (execução 51222618048) passou 55/55 na suite API, mas exercitava somente envio direto após reconexão; o teste foi então fortalecido para persistir quatro eventos durante a indisponibilidade e recuperá-los por HTTP, validando sequência 1..4 e IDs distintos. O commit atualizado é `54151e324eb70314fe6330fcac309c97975b3d44`; sua execução CI ainda não foi observada/concluída neste registro.
+
+Ainda falta comprovar duas instâncias completas da API/publicador compartilhando a mesma Outbox. A inspeção do `PublicadorOutboxSignalR` mostra que cada instância reserva uma mensagem e envia somente ao `IHubContext` local. O projeto da API não referencia atualmente um backplane SignalR (Redis/Azure SignalR). Portanto, em múltiplas réplicas, um publicador pode reservar a mensagem em uma réplica enquanto o jogador está conectado a outra; sem backplane, a entrega em tempo real nessa réplica não está garantida. O replay HTTP persistido pode recuperar o evento, mas não substitui a distribuição ao vivo. Tratar como bloqueio de arquitetura para escala horizontal, antes de declarar multi-instância pronta.
 
 Adicionar cenarios automatizados:
+- validar o teste de reconexao/replay fortalecido no CI após commit `54151e324eb70314fe6330fcac309c97975b3d44`;
 - desconectar durante publicacao e reconectar com ultimo cursor confirmado;
 - recuperar eventos perdidos sem lacunas;
 - nao duplicar efeitos ao receber evento repetido;
 - ordenar eventos por sequencia persistida;
 - dois clientes concorrentes na mesma rodada;
 - reiniciar API durante uma publicacao;
-- duas instancias API com outbox compartilhada e distribuicao coordenada;
+- duas instancias API com outbox compartilhada e distribuicao coordenada via backplane SignalR;
+- publicar com jogador conectado em replica diferente da que reservou a mensagem;
 - validar isolamento de grupos/salas e autorizacao apos reconexao.
 
 Aceite: demonstrar continuidade do cursor, ausencia de perda e idempotencia com logs correlacionados por rodada/evento.
@@ -127,20 +131,18 @@ Executar matriz em navegadores desktop/mobile e dispositivos reais; validar tecl
 - Nenhuma migration ou dado foi escrito na branch Neon de homologacao; a consulta e a comparacao foram somente leitura.
 - Foi criada somente a branch isolada PITR `br-royal-night-b6dtugm1`; nenhum dado foi escrito nela.
 - Nenhuma alteracao foi feita na branch Neon `main`.
-- Nenhum merge foi realizado.
-- PR #18 e PR #16 permanecem Draft.
+- PR #19 e PR #20 permanecem Draft; nenhum merge foi realizado.
 - Nenhum deploy foi iniciado.
 - Production permanece **HOLD**.
 
 ## 8. Proxima sequencia tecnica
 
-1. Localizar e revisar os pontos exatos de entrada do executor de migrations e do inicio/transicao de rodada no repositorio.
-2. Implementar ledger e testes no branch de trabalho isolado.
-3. Implementar a validacao de dois participantes no dominio/API e testes negativos.
-4. Executar CI completo em PostgreSQL 18 descartavel.
-5. Executar reconexao/replay e concorrencia com instrumentacao.
-6. Atualizar a descricao da PR #18 para reconciliar o erro historico 28P01 com a revalidacao posterior PASS.
-7. Resolver a limitacao de snapshot para branch nao-raiz e medir RPO/RTO no procedimento PITR suportado, sem finalizar/substituir a origem.
-8. Manter Production HOLD ate todos os criterios e aceite formal.
+1. Observar CI do teste fortalecido de reconexão/replay no commit `54151e324eb70314fe6330fcac309c97975b3d44` e corrigir falhas reais.
+2. Desenhar e implementar backplane SignalR (Redis/Azure SignalR) com configuração fail-closed e testes entre réplicas.
+3. Implementar teste de duas instâncias API/publicador com Outbox PostgreSQL compartilhada, falha entre commit e broadcast, retentativa e ausência de perda/duplicidade lógica.
+4. Preparar baseline auditável das 22 migrations manuais na homologação; não executar o CLI até a comparação de catálogo/checksums e autorização específica.
+5. Resolver o procedimento PITR/snapshot suportado para branch não-raiz e medir RPO/RTO.
+6. Executar testes de acessibilidade e dispositivos reais.
+7. Manter Production HOLD até todos os critérios e aceite formal.
 
 **Status final desta auditoria: integracao basica PASS; homologacao integral PENDENTE; Production HOLD.**
