@@ -53,6 +53,7 @@ public sealed class BackplaneSignalRRedisTests
         await hub.Clients.All.SendAsync("Evento", evento);
 
         Assert.Equal(evento, await recebido.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+        await clienteB.StopAsync();
     }
 
     [Fact]
@@ -101,6 +102,7 @@ public sealed class BackplaneSignalRRedisTests
         var payload = await recebido.Task.WaitAsync(TimeSpan.FromSeconds(1));
         Assert.StartsWith("recuperado-", payload);
         Assert.Equal(HubConnectionState.Connected, clienteB.State);
+        await clienteB.StopAsync();
     }
 
     [Fact]
@@ -171,6 +173,7 @@ public sealed class BackplaneSignalRRedisTests
         await AguardarOutboxPublicadaAsync(fonteDados, rodadaId);
         await Task.Delay(TimeSpan.FromSeconds(2));
         Assert.Single(eventosRecebidos);
+        await cliente.StopAsync();
     }
 
     [Fact]
@@ -320,6 +323,7 @@ public sealed class BackplaneSignalRRedisTests
         Assert.True(await outbox.MarcarPublicadaAsync(
             mensagem.Id, "worker-recuperado-apos-lease-expirado",
             agora.AddSeconds(2), CancellationToken.None));
+        await cliente.StopAsync();
     }
 
     private static async Task<JsonElement> WaitForDeliveryAsync(
