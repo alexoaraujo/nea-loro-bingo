@@ -224,6 +224,8 @@ public sealed class RepositorioSorteioPostgreSQLTests : IAsyncLifetime
         Assert.Equal(VerificadorBaselinePostgreSQL.FingerprintEsperado, resultado.Fingerprint);
         Assert.True(resultado.LedgerExiste);
         Assert.Equal(22L, resultado.RegistrosLedger);
+        Assert.True(resultado.LedgerConsistente);
+        Assert.Empty(resultado.DivergenciasLedger);
         Assert.Equal(22, resultado.Migrations.Count);
     }
 
