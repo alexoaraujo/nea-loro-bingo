@@ -27,7 +27,7 @@ O PostgreSQL continua sendo a fonte de verdade e o histórico persistido. Redis 
 
 Workflow: `.github/workflows/signalr-redis-multinstancia.yml`.
 
-Execução [51256274272](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51256274272), SHA `4a2953610b6316f51170efe5c10192b93dd98de3`: **6/6 PASS**. O TRX foi baixado e inspecionado; sem falhas, erros ou testes ignorados.
+Execução [51257276369](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51257276369), SHA `e9f5324e98747eea38c69b95bb009a112feca1f2`: **6/6 PASS**. O TRX foi baixado e inspecionado; sem falhas, erros ou testes ignorados.
 
 Testes:
 1. `EventoPublicadoNaInstanciaA_EEntregueAoClienteConectadoNaInstanciaB`: publicação direta de um host ao cliente conectado no outro.
@@ -41,29 +41,29 @@ A prova de dois processos reais e crash entre envio/ACK está concluída. O fail
 
 ### CI completo do servidor
 
-Execução [51256283197](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51256283197), SHA `4a2953610b6316f51170efe5c10192b93dd98de3`: **188/188 PASS**, sem falhas, erros ou testes ignorados.
+Execução [51257276430](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51257276430), SHA `e9f5324e98747eea38c69b95bb009a112feca1f2`: **192/192 PASS**, sem falhas, erros ou testes ignorados.
 
 | Suíte | Resultado |
 |---|---:|
 | PostgreSQL integração | 80/80 |
 | Domínio | 42/42 |
-| API HTTP | 66/66 |
-| **Total** | **188/188** |
+| API HTTP | 70/70 |
+| **Total** | **192/192** |
 
-A suíte API inclui os testes SignalR, os dois testes de Program e o teste MeterListener das métricas Outbox. O job de backup/restore foi executado em PostgreSQL 18 descartável; não certifica PITR Neon.
+A suíte API inclui os testes SignalR, os dois testes de Program, o teste MeterListener das métricas Outbox e quatro testes de política Redis: produção rejeita TLS ausente ou autenticação ausente, aceita TLS+senha, e Testing permite Redis local sem TLS. O job de backup/restore foi executado em PostgreSQL 18 descartável; não certifica PITR Neon.
 
 ## E2E Auth0, web e acessibilidade
 
 - [E2E Auth0 + Neon + SignalR 51255663442](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51255663442): PASS em Auth0 real, identidade API, quatro papéis, persistência real no Neon e SignalR WebSocket.
 - [Homologação Auth0/RBAC 51255663448](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51255663448): ambos os jobs PASS, incluindo login real e matriz de quatro papéis.
-- [Web/PWA 51256283295](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51256283295): 17 testes unitários, build Vite e 6 testes Playwright E2E aprovados.
+- [Web/PWA 51257276303](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51257276303): 17 testes unitários, build Vite e 6 testes Playwright E2E aprovados.
 - axe-core foi executado com tags WCAG 2.1 A/AA sem violações no cenário testado; keyboard/foco visível e ausência de overflow horizontal foram verificados nos viewports 320, 375, 768 e 1280 px.
 
 Esses resultados são automatizados em navegador Chromium. Não equivalem a homologação física em Android/iOS, tablets, leitores de tela ou navegadores adicionais.
 
 ## Baseline Neon
 
-A reconciliação READ ONLY foi executada contra a branch Neon pelo workflow [51256283208](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51256283208), SHA `4a2953610b6316f51170efe5c10192b93dd98de3`. O artefato `neon-baseline-readonly.txt` foi baixado e inspecionado.
+A reconciliação READ ONLY foi executada contra a branch Neon pelo workflow [51257217070](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51257217070), SHA `b8bfdf3d974f0e5b981aa99c53489d33f7b8aa17`. O artefato `neon-baseline-readonly.txt` foi baixado e inspecionado.
 
 Resultado real:
 - Banco `nea_loto_bingo`, papel Runtime autenticado;
