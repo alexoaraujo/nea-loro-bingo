@@ -212,7 +212,7 @@ jobs:
               var truncate = reader.GetInt32(14);
 
               if (role != expectedRole || database != "nea_loto_bingo" || !ssl || adminFlags || databaseCreate || schemaCreate)
-                  throw new InvalidOperationException($"{expectedRole}: identidade, TLS ou privilégio administrativo fora da política.");
+                  throw new InvalidOperationException($"{expectedRole}: política negada; roleMatch={role == expectedRole}; databaseMatch={database == "nea_loto_bingo"}; ssl={ssl}; superuser={reader.GetBoolean(3)}; createdb={reader.GetBoolean(4)}; createrole={reader.GetBoolean(5)}; replication={reader.GetBoolean(6)}; bypassrls={reader.GetBoolean(7)}; databaseCreate={databaseCreate}; schemaCreate={schemaCreate}.");
 
               if (select < 20)
                   throw new InvalidOperationException($"{expectedRole}: SELECT disponível em apenas {select} tabelas; esperado ao menos 20.");
@@ -241,6 +241,11 @@ jobs:
               catch (NpgsqlException exception)
               {
                   Console.WriteLine($"{probe.Item2}: FAIL; PostgreSQL SQLSTATE={exception.SqlState ?? "unknown"}; detalhes omitidos.");
+                  failures.Add(probe.Item2);
+              }
+              catch (InvalidOperationException exception)
+              {
+                  Console.WriteLine($"{probe.Item2}: FAIL; {exception.Message}");
                   failures.Add(probe.Item2);
               }
               catch (Exception)
