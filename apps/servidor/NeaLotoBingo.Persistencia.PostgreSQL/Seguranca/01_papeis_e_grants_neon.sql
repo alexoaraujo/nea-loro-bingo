@@ -92,6 +92,20 @@ TO nea_loto_runtime;
 -- Leitor de auditoria: somente SELECT.
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO nea_loto_audit_reader;
 
+-- O ledger de migrations contém checksums e controle de execução; somente o proprietário
+-- pode consultá-lo ou alterá-lo. A condição preserva compatibilidade com bootstrap anterior
+-- no qual o ledger ainda não foi criado.
+DO $ledger_privileges$
+BEGIN
+    IF to_regclass('public.nea_schema_migrations') IS NOT NULL THEN
+        EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public.nea_schema_migrations FROM PUBLIC';
+        EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public.nea_schema_migrations FROM nea_loto_runtime';
+        EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public.nea_schema_migrations FROM nea_loto_audit_reader';
+        EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public.nea_schema_migrations FROM nea_loto_migrator';
+    END IF;
+END
+$ledger_privileges$;
+
 -- Nenhum papel de aplicação recebe privilégios de criação de objetos.
 REVOKE CREATE ON SCHEMA public FROM nea_loto_runtime, nea_loto_audit_reader, nea_loto_migrator;
 
