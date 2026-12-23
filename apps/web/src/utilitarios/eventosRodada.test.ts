@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { EventoRodada } from "../modelos";
-import { mesclarEventosRodada } from "./eventosRodada";
+import {
+  deveBuscarProximaPagina,
+  mesclarEventosRodada
+} from "./eventosRodada";
 
 function criarEvento(
   eventoId: string,
@@ -58,5 +61,14 @@ describe("mesclarEventosRodada", () => {
 
     expect(mesclarEventosRodada([], eventos).map(evento => evento.sequencia))
       .toEqual([1, 2, 3]);
+  });
+});
+
+describe("deveBuscarProximaPagina", () => {
+  it("continua somente com página cheia e cursor avançado", () => {
+    expect(deveBuscarProximaPagina(200, 0, 200)).toBe(true);
+    expect(deveBuscarProximaPagina(200, 200, 200)).toBe(false);
+    expect(deveBuscarProximaPagina(200, 200, 199)).toBe(false);
+    expect(deveBuscarProximaPagina(199, 0, 199)).toBe(false);
   });
 });

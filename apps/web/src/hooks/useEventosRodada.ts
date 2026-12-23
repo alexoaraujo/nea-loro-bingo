@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useRef, useState } from "react";
 import {
   HubConnectionBuilder,
   HubConnectionState,
@@ -7,7 +7,7 @@ import {
 } from "@microsoft/signalr";
 import { obterEventos } from "../api/cliente";
 import type { EventoRodada } from "../modelos";
-import { mesclarEventosRodada } from "../utilitarios/eventosRodada";
+import { deveBuscarProximaPagina, mesclarEventosRodada } from "../utilitarios/eventosRodada";
 
 const baseApi = import.meta.env.VITE_API_URL ?? "";
 
@@ -24,12 +24,17 @@ export function useEventosRodada(token: string | undefined, rodadaId: string) {
     try {
       let continuar = true;
       while (continuar) {
-        const resposta = await obterEventos(token, rodadaId, cursor.current);
+        const cursorAnterior = cursor.current;
+        const resposta = await obterEventos(token, rodadaId, cursorAnterior);
         if (resposta.eventos.length > 0) {
           setEventos((atuais) => mesclarEventosRodada(atuais, resposta.eventos));
         }
-        cursor.current = Math.max(cursor.current, resposta.ultimaSequencia);
-        continuar = resposta.eventos.length === 200 && resposta.ultimaSequencia > 0;
+        cursor.current = Math.max(cursorAnterior, resposta.ultimaSequencia);
+        continuar = deveBuscarProximaPagina(
+          resposta.eventos.length,
+          cursorAnterior,
+          resposta.ultimaSequencia
+        );
       }
       setErro(null);
     } catch (falha) {

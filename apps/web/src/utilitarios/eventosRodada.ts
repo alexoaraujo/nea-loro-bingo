@@ -23,3 +23,12 @@ export function mesclarEventosRodada(
 
   return [...porId.values()].sort((a, b) => a.sequencia - b.sequencia);
 }
+
+/** Impede loop infinito se a API repetir uma página sem avançar o cursor. */
+export function deveBuscarProximaPagina(
+  quantidadeEventos: number,
+  cursorAtual: number,
+  ultimaSequencia: number
+): boolean {
+  return quantidadeEventos === 200 && ultimaSequencia > cursorAtual;
+}
