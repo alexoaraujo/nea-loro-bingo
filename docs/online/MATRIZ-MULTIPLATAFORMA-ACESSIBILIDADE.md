@@ -50,3 +50,12 @@ Registrar para cada execução:
 ## Regra de certificação
 
 CI headless e emulação de viewport são evidências automatizadas úteis, mas não substituem dispositivos reais. Não declarar multiplataforma homologado até completar a matriz aplicável e corrigir defeitos críticos/altos. Production permanece HOLD.
+
+
+## Revalidação automatizada — 2026-12-23
+
+A primeira execução axe-core/Playwright encontrou:
+- contraste insuficiente em textos auxiliares de agendamento (impacto serious);
+- overflow horizontal em pelo menos um viewport do conjunto mobile/tablet/desktop.
+
+Correções aplicadas na branch técnica PR #21: escurecimento de texto auxiliar, filtros em coluna até 900 px, grid de formulário adaptável, landmark \`main\`, e teste de teclado/foco visível. O workflow atualizado [51243056134](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51243056134) está pendente na última consulta. Portanto, as correções ainda não são consideradas aprovadas.
