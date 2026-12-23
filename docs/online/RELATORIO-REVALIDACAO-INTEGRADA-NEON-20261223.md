@@ -66,7 +66,7 @@ Este teste cobre o cenário de premiação especial da branch indicada; não sub
 1. Ledger persistente de migrations com versão, SHA-256, execução transacional, bloqueio concorrente e detecção de checksum divergente ainda não foi comprovado como implementado.
 2. A cadeia completa das 22 migrations deve ter uma execução única e rastreável em PostgreSQL 18 descartável, com relatório de constraints, triggers e rollback.
 3. A regra de mínimo de dois jogadores por rodada precisa de evidência específica no domínio/API e teste negativo com zero e um participante. O teste especial usa dois jogadores, mas isso isoladamente não comprova a regra de bloqueio.
-4. Reconexão, replay e deduplicação sob interrupção real e múltiplas instâncias ainda requerem homologação específica.
+4. Reconexão/replay persistido em uma instância passou no CI 51230313010. A PR #21 também comprovou no CI 51232835620 o backplane Redis e o fluxo Outbox entre dois hosts de integração com PostgreSQL e Redis compartilhados (2/2 PASS). A prova ainda não inicia o Program.cs completo com OIDC/todas as rotas e não cobre crash entre envio/ack, deduplicação pós-crash ou indisponibilidade/recuperação Redis; homologação de produção multi-instância permanece pendente.
 5. Backup/restore real da branch Neon, com medição RPO/RTO, permanece pendente. O job de backup/restore aprovado opera somente em bancos descartáveis do CI.
 6. Homologação multiplataforma, acessibilidade e dispositivos reais permanece pendente.
 
@@ -87,4 +87,4 @@ Após a consolidação deste relatório, a PR #20 recebeu teste autenticado de r
 
 Workflow [51230313010](https://github.com/alexoaraujo/nea-loto-bingo/actions/runs/51230313010), HEAD `35bbf6e9d159f12728c99b5ded2747ec8e35f6ca`: PostgreSQL integração 76/76; domínio 42/42; API HTTP 55/55; total 173/173, sem falhas ou skips. O job independente de backup/restauração PostgreSQL 18 descartável também passou. Essa evidência não é backup/restore real do Neon.
 
-O ledger transacional e a regra de mínimo de dois participantes também estão implementados/testados na PR #20, ainda Draft e não integrada. O backplane SignalR, o teste de duas instâncias completas, a reconciliação da baseline das 22 migrations manuais no Neon, e a certificação PITR/RPO/RTO permanecem pendentes. Production continua HOLD.
+O ledger transacional e a regra de mínimo de dois participantes também estão implementados/testados na PR #20, ainda Draft e não integrada. O backplane Redis e o fluxo Outbox entre dois hosts de integração passaram na PR #21/CI 51232835620; a validação com Program.cs completo, falhas/recuperação Redis e configuração gerenciada permanecem pendentes. A reconciliação da baseline das 22 migrations manuais no Neon e a certificação PITR/RPO/RTO também permanecem pendentes. PR #21 está Draft e sem merge. Production continua HOLD.
